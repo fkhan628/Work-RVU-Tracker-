@@ -4975,6 +4975,20 @@ if (sb) {
     const oddBad = odd.filter(x => { try { const r = P(x); return !(r && Array.isArray(r.lines) && r.lines.length === (Array.isArray(x) ? x.length : 0) && typeof r.totalBefore === "number" && !isNaN(r.totalBefore) && !isNaN(r.totalAfter)); } catch (e) { return true; } });
     check("proposeCaseModifiers: fixed result shape, ASCII texts, input untouched and never shared, no list shared inside the result either, the same answer twice, totals are the lines' sums priced by calcAdj; odd input (not a list, empty lines, non-string codes and modifiers, inherited names, values whose own toString is not a function) gives a result and never throws",
       shapeOk && pure && oddBad.length === 0, J({ shapeOk: shapeOk, pure: pure, odd: oddBad.map(x => J(x)) }));
+    // -22 takes no part in the rank: the leader is the line with the highest
+    // BASE (x1.5 only for an allowed -50). Since ASSET_V 72 counts -22 at 1.25,
+    // a smaller code entered as the leader with -22 is still told to take -51,
+    // and that proposal totals LESS than the order entered (made-up bases 9
+    // and 10: 9 x 1.25 + 10 x 0.5 = 16.25 entered, 9 x 1.25 x 0.5 + 10 = 15.625
+    // proposed). That is the rule as written (CLAUDE.md), pinned here so that
+    // ranking a -22 line at x1.25 is a decision and never a side effect.
+    // Entered with the higher base leading, nothing is proposed.
+    const r22a = P([ln("44970", ["-22"], 9), ln("47562", ["-51"], 10)]), r22b = P([ln("47562", ["-22"], 10), ln("44970", ["-51"], 9)]), r22c = P([ln("47562", [], 10), ln("44970", ["-22", "-51"], 9)]);
+    check("proposeCaseModifiers and -22: the leader is found by base, never by the -22 figure - a smaller code leading with -22 is told to take -51 (16.25 entered, 15.625 proposed, the higher-base line flagged 51-on-lead); with the higher base leading, -22 on either line changes nothing (17 and 15.625)",
+      prop(r22a) === "-22 -51 | " && leads(r22a) === "1" && kinds(r22a) === " | 51-on-lead" && r22a.changed === true && r22a.settled === false && !r22a.alt && near(r22a.totalBefore, 16.25) && near(r22a.totalAfter, 15.625) &&
+      prop(r22b) === "-22 | -51" && leads(r22b) === "0" && r22b.changed === false && r22b.settled === true && near(r22b.totalBefore, 17) && near(r22b.totalAfter, 17) &&
+      prop(r22c) === " | -22 -51" && leads(r22c) === "0" && r22c.changed === false && r22c.settled === true && near(r22c.totalAfter, 15.625),
+      show(r22a) + " " + show(r22b) + " " + show(r22c));
 
     // Batch 2, for Log's card: the second order survives Apply (3F4), the
     // `followed` mark, a note where the other order is not offered, and texts
@@ -7306,6 +7320,10 @@ if (sb) {
       ["initials cleared in the panel", inShape, { patient: "" }],
     ];
     const badKeep = [], written = [];
+    // The rows that stand for a stored figure today's table would not give
+    // must be off it by more than float noise (12.7625 on 10.21 with -22 was
+    // one until ASSET_V 72 made it today's figure).
+    ["k1", "k1b", "k1c", "k2", "k9"].forEach(id => { const e = KEEP.map(r => r[1]).filter(x => x.id === id)[0]; if (!e || Math.abs(e.adjustedRVU - calc(e.baseRVU, e.modifiers)) < 0.01) badKeep.push("fixture " + id + " is missing or is today's own price"); });
     KEEP.forEach(r => {
       const e = r[1], p = panel(e, r[2]), eJ = J(e), pJ = J(p);
       const f = fields(e, p), m = Object.assign({}, e, f);
@@ -7388,13 +7406,14 @@ if (sb) {
       const mk9 = (id, mods, adj) => ({ id: id, date: "2026-09-20", cptCode: "47562", description: "x", category: "General", baseRVU: 10.21, modifiers: mods, adjustedRVU: adj, notes: "AB - n", encounterId: "AB", isCall: false, imported: false });
       const stale = [mk9("p1", ["-22"], 13.273), mk9("p1b", ["-22"], 12.252), mk9("p1c", ["-22"], 10.21), mk9("p2", ["-AS"], 1.37835), mk9("p3", ["51"], 10.21), mk9("p4", ["-51", "-51"], 2.5525), mk9("p5", [], 9.9)];
       const want = JSON.stringify(stale);
+      const staleOnTable = stale.filter(e => e.id !== "p3" && e.id !== "p4" && Math.abs(e.adjustedRVU - sb.calcAdj(e.baseRVU, e.modifiers)) < 0.01).map(e => e.id);
       mem[SK9] = JSON.stringify(entStore7(JSON.parse(want)));
       const d9 = sb.loadData();
       const loadOk = !!d9 && JSON.stringify(d9.entries) === want && writes.length === 0;
       sb.saveData(d9);
       const saveOk = JSON.stringify(JSON.parse(mem[SK9]).entries) === want;
       check("loadData / saveData: a store of cases priced unlike today's table loads, and saves, with every case byte for byte (no write during the load)",
-        loadOk && saveOk, JSON.stringify({ loadOk: loadOk, saveOk: saveOk, writes: writes, got: d9 && d9.entries ? d9.entries.map(e => e.adjustedRVU) : null }));
+        loadOk && saveOk && staleOnTable.length === 0, JSON.stringify({ loadOk: loadOk, saveOk: saveOk, fixturesThatAreTodaysOwnPrice: staleOnTable, writes: writes, got: d9 && d9.entries ? d9.entries.map(e => e.adjustedRVU) : null }));
     } finally { sb.localStorage = realLS9; sb.console = realConsole9; sb.showDataAlert = realAlert9; }
   }
 
@@ -7448,7 +7467,7 @@ if (sb) {
       const RATE = 50;
       const CPT = { "47562": { code: "47562", desc: "DB DESC", wRVU: 10.21, category: "DB CAT" }, "49650": { code: "49650", desc: "DB DESC 2", wRVU: 6.2, category: "DB CAT 2" } };
       const mk = (id, mods, adj, more) => Object.assign({ id: id, date: "2026-09-20", cptCode: "47562", description: "x", category: "General", baseRVU: 10.21, modifiers: mods, adjustedRVU: adj, notes: "AB - n", encounterId: "AB", isCall: false, imported: false }, more || {});
-      // A second stored case, never opened, priced under an older factor: no
+      // A second stored case, never opened, at a figure no version of the table gave: no
       // save of another case may touch it.
       const bystander = () => mk("z9", ["-22"], 13.273, { date: "2026-08-03", notes: "ZZ - x", encounterId: "ZZ" });
       const boot = cases => make(JSON.parse(J({ entries: cases, settings: { ratePerRVU: RATE }, paySites: [] })), CPT);
@@ -7469,12 +7488,20 @@ if (sb) {
         ["-22 tapped off and on again on a case saved while -22 counted 1.0", mk("a2e", ["-22"], 10.21), [["mod", "-22"], ["mod", "-22"], ["notes", "AB - n1b"]]],
         ["a note edit on a case whose modifier the table no longer holds", mk("a3", ["-AS"], 1.37835), [["notes", "AB - typo fixed"]]],
         ["a note edit on a case with a dashless modifier", mk("a4", ["51"], 10.21), [["notes", "AB - typo fixed"]]],
-        ["-22 tapped off and on again on an older-factor case", mk("a5", ["-22", "-51"], 6.6365), [["mod", "-22"], ["mod", "-22"], ["notes", "AB - n2"]]],
+        ["-22 tapped off and on again on a case stored at a figure no version of the table gave", mk("a5", ["-22", "-51"], 6.6365), [["mod", "-22"], ["mod", "-22"], ["notes", "AB - n2"]]],
         ["-51 tapped on and off again beside a modifier the table does not hold", mk("a6", ["-AS"], 1.37835), [["mod", "-51"], ["mod", "-51"], ["notes", "AB - n3"]]],
         ["a repeated modifier tapped off and on", mk("a7", ["-51", "-51"], 2.5525), [["mod", "-51"], ["mod", "-51"], ["notes", "AB - n4"]]],
-        ["a note edit on an imported row whose code is not in the database", mk("a8", ["-22"], 5, { cptCode: "99999", description: "CPT 99999", category: "Imported", baseRVU: 4, imported: true }), [["notes", "AB - typo fixed"]]],
+        ["a note edit on an imported row whose code is not in the database", mk("a8", ["-22"], 5.2, { cptCode: "99999", description: "CPT 99999", category: "Imported", baseRVU: 4, imported: true }), [["notes", "AB - typo fixed"]]],
         ["the code changed and changed back", mk("a9", ["-22"], 13.273), [["code", "49650"], ["code", "47562"], ["notes", "AB - n5"]]],
       ];
+      // A fixture that stands for "priced unlike today's table" must BE unlike
+      // it, by more than float noise: at ASSET_V 72 two of them (12.7625 on
+      // 10.21 and 5 on 4, both with -22) had become today's own figure, and
+      // their cases would have passed with the keep rule broken.
+      const onTable = e => Math.abs(e.adjustedRVU - sb.calcAdj(e.baseRVU, e.modifiers)) < 0.01;
+      const OFF_TABLE = ["a2", "a2b", "a2c", "a2d", "a2e", "a3", "a5", "a6", "a8", "a9"];
+      KEPT.map(r => r[1]).concat([bystander()]).filter(e => (OFF_TABLE.indexOf(e.id) !== -1 || e.id === "z9") && onTable(e)).forEach(e => bad.push("fixture " + e.id + " is meant to be priced unlike today's table, but " + e.adjustedRVU + " is what the table gives for " + J(e.modifiers) + " on " + e.baseRVU + " - pick a figure no version of the table gave"));
+      if (OFF_TABLE.some(id => !KEPT.some(r => r[1].id === id))) bad.push("OFF_TABLE names a KEPT case that is not there");
       KEPT.forEach(r => run(r[0], () => {
         const h = open([r[1], bystander()]), was = ents(h);
         r[2].forEach(t => tap(h, t));
@@ -7495,7 +7522,7 @@ if (sb) {
         ["-22 added to a plain case: 125% of the base", mk("b1e", [], 10, { baseRVU: 10 }), [["mod", "-22"]], "Saved 10.00 wRVU, after save 12.50", { modifiers: ["-22"], adjustedRVU: 12.5 }],
         ["-82 added to a plain case", mk("b1c", [], 10, { baseRVU: 10 }), [["mod", "-82"]], "Saved 10.00 wRVU, after save 1.60", { modifiers: ["-82"], adjustedRVU: 1.6 }],
         ["-51 added to a plain case", mk("b2", [], 10.21), [["mod", "-51"]], "Saved 10.21 wRVU, after save 5.11", { modifiers: ["-51"], adjustedRVU: 5.105 }],
-        ["-22 removed from an older-factor case", mk("b3", ["-22"], 13.273), [["mod", "-22"]], "Saved 13.27 wRVU, after save 10.21", { modifiers: [], adjustedRVU: 10.21 }],
+        ["-22 removed from a case stored at a figure no version of the table gave", mk("b3", ["-22"], 13.273), [["mod", "-22"]], "Saved 13.27 wRVU, after save 10.21", { modifiers: [], adjustedRVU: 10.21 }],
         ["-59 added beside a modifier the table does not hold", mk("b4", ["-AS"], 1.37835), [["mod", "-59"]], "Saved 1.38 wRVU, after save 10.21", { modifiers: ["-AS", "-59"], adjustedRVU: 10.21 }],
         ["the code changed to a database code", mk("b5", ["-51"], 5.105), [["code", "49650"]], "Saved 5.11 wRVU, after save 3.10", { cptCode: "49650", description: "DB DESC 2", category: "DB CAT 2", baseRVU: 6.2, adjustedRVU: 3.1 }],
         ["the code changed to one outside the database, wRVU typed", mk("b6", [], 10.21), [["code", "99998"], ["manual", "7.5"]], "Saved 10.21 wRVU, after save 7.50", { cptCode: "99998", description: "CPT 99998", category: "Other", baseRVU: 7.5, adjustedRVU: 7.5 }],
@@ -7702,7 +7729,7 @@ if (sb) {
     const ents = [cur, m1, m2, m3, m4, m5, m6], entsJ = JSON.stringify(ents);
     const keysOf = p => Object.keys(p).sort().join(",");
     // A plan changes a mate's call fields and nothing else - its modifiers and
-    // adjusted wRVU included (lit7 is priced under an older -22 factor, so a
+    // adjusted wRVU included (lit7 holds a figure no version of the table gave, so a
     // recalculation would show).
     const planSame7 = (plan, src) => Object.keys(plan).every(id => otherSame7(plan[id], src.filter(e => e && e.id === id)[0]));
     const pN = sb.entryEncounterCallPlan(ents, cur, true, "st-n", S7, false);
@@ -7716,7 +7743,7 @@ if (sb) {
     const q0 = Object.assign(lit7("2026-10-05"), { id: "q0", isCall: false, encounterId: "QQ" }), q1 = Object.assign(lit7("2026-10-05"), { id: "q1", isCall: false, encounterId: "QQ" });
     const pToCall = sb.entryEncounterCallPlan([q0, q1], q0, true, "", [], false);
     check("entryEncounterCallPlan: only same-date exact-initials mates whose call fields change, credit by each mate's own date; nothing when the picks are unchanged; a mate's other fields (its modifiers and adjusted wRVU too) and the inputs untouched",
-      planSame7(pN, ents) && planSame7(pRe, ents) && planSame7(pPriv, ents) && planSame7(pOld, [o0, o1]) && planSame7(pToCall, [q0, q1]) && lit7("2026-10-05").adjustedRVU !== sb.calcAdj(10.21, ["-22"]) &&
+      planSame7(pN, ents) && planSame7(pRe, ents) && planSame7(pPriv, ents) && planSame7(pOld, [o0, o1]) && planSame7(pToCall, [q0, q1]) && Math.abs(lit7("2026-10-05").adjustedRVU - sb.calcAdj(10.21, ["-22"])) > 0.01 &&
       keysOf(pN) === "c1,c2,c6" && sb.isNoCredit(pN.c1) && pN.c1.siteId === "st-n" && pN.c2.isCall === true && sb.isNoCredit(pN.c2) && sb.isNoCredit(pN.c6) &&
       keysOf(pSame) === "" && keysOf(pPriv) === "c0,c1,c6" && pPriv.c0.isCall === false && !hasK7(pPriv.c0, "siteId") && !hasK7(pPriv.c1, "noCredit") &&
       keysOf(pRe) === "c0,c1,c2,c6" && [pRe.c0, pRe.c1, pRe.c2, pRe.c6].every(x => sb.isNoCredit(x) && x.siteName === "North") &&
@@ -7740,7 +7767,7 @@ if (sb) {
     const fixedEnts = fEnts.map(e => (e && pNC[e.id]) || e);
     const back = sb.entryRestoreInPlace(fixedEnts, [f1, f2]);
     // The fix-up writes the call fields only: a case's modifiers and adjusted
-    // wRVU (lit7: priced under an older -22 factor) come out as they went in.
+    // wRVU (lit7: a figure no version of the table gave) come out as they went in.
     const fixSame7 = plan => Object.keys(plan).every(id => otherSame7(plan[id], fEnts.filter(e => e && e.id === id)[0]));
     check("call-site fix-up: only siteless Call cases dated on/after the start; at a no-credit site they lose credit, at a crediting site they keep it (every other field, pricing included, untouched); unknown site does nothing; Undo restores in place",
       fixSame7(pNC) && fixSame7(pCR) &&

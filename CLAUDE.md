@@ -1053,7 +1053,11 @@ the per-file gates below. Run it after EVERY file change.
   cases puts the stored adjustedRVU beside them, and what a save then writes
   is History's keep rule. The owner's choice of 2026-11-13: the LEADER is the
   ranked line with the highest WORK RVU - the line's own base, x1.5 for -50
-  where BILAT SURG is 1 - not CMS's facility total. A tie in work RVU goes to
+  where BILAT SURG is 1 - not CMS's facility total. -22 takes no part in the
+  rank: since ASSET_V 72 counts it at 1.25, a smaller code entered as the
+  leader with -22 is still told to take -51, and that proposal totals less
+  than the order entered (check.js pins it, so ranking a -22 line at x1.25
+  stays a decision, never a side effect). A tie in work RVU goes to
   a line without -51 (a case entered in order is never re-sequenced for no
   gain), then to the higher facility total, then to the earlier line; both
   ranks are compared to four decimals. When the facility total would name
