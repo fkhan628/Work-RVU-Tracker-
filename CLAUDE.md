@@ -1166,10 +1166,16 @@ the per-file gates below. Run it after EVERY file change.
   value, Log hernia picker P1-P4 (taps, guard, place, state) and Log hooks.
   The card's words are not tested: review them by eye. Not in History's
   + Add.
-- MODIFIERS since ASSET_V 67: -22 counts 1.0 and its chip reads "no wRVU
-  change" (cases saved at 1.2 keep their stored figure - the History keep
-  rule - so the panel of such a case shows that chip beside the kept
-  figure); -82 (0.16) sits beside -80. History's chips show each modifier's
+- MODIFIERS: -22 counts 1.25 since ASSET_V 72 and its chip reads "125% of
+  base" (owner's choice, 2026-12-10). It counted 1.2 up to ASSET_V 66 and 1.0
+  ("no wRVU change") from 67 to 71: a case saved under either keeps its
+  stored figure - the History keep rule - so its panel shows today's chip
+  beside the kept figure, and only a save that changes the case's code or
+  modifier set re-prices it (to bring one case to 125%: save it without -22,
+  then again with it). 10.21 x 1.25 is 12.7625, so a check.js "stale" -22
+  fixture is a figure no version of the table gave (13.273) or one of the
+  two real older ones (12.252, 10.21). Since ASSET_V 67 -82 (0.16) sits
+  beside -80. History's chips show each modifier's
   desc line like Log's (check.js pins both grids whole, and every row's
   code, label and desc). Both importers follow the table, so an "82" in a
   file is now read as -82. CSV import never takes a row's ADJUSTED wRVU from
@@ -1193,7 +1199,7 @@ the per-file gates below. Run it after EVERY file change.
   each to keep the columns import reads, an adjusted column the note
   compares, no wRVU column of its own, and Credit last: renaming one of
   those arrays or functions fails the first CSV-import check. check.js's
-  ASSET_V floor (67) rises with this table.
+  ASSET_V floor (72) rises with this table.
 
 ## Working protocol
 

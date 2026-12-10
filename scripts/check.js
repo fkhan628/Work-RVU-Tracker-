@@ -177,7 +177,7 @@ if (plainArrMatch && jsArrMatch) {
   // plain loader, the Babel loader): a typed ?v= would pin a file to an old
   // build or fetch the data file twice. And the constant never goes back
   // below the build whose modifier table check.js pins (MODS_PIN, ASSET_V
-  // 67): raise this floor together with that table.
+  // 72): raise this floor together with that table.
   // The three stamped lines are pinned as TEXTS, once each: a count of stamps
   // cannot see a preload that names another file than the data file. They,
   // and any further ?v=, are looked for in the page with its comments blanked
@@ -192,8 +192,8 @@ if (plainArrMatch && jsArrMatch) {
   const vNow = parseInt((/var ASSET_V = "([^"]+)"/.exec(html) || [])[1], 10);
   const stampBad = STAMPS.filter(s => htmlCode.split(s[1]).length !== 2).map(s => s[0] + " is there " + (htmlCode.split(s[1]).length - 1) + " times, want it once as: " + s[1]);
   htmlCode.split("\n").forEach((l, i) => { if (STAMPS.reduce((t, s) => t.split(s[1]).join(""), l).indexOf("?v=") !== -1) stampBad.push("line " + (i + 1) + " holds a ?v= that is not one of the three stamps: " + l.trim().slice(0, 140)); });
-  if (!(vNow >= 67)) stampBad.push("ASSET_V is " + vNow + ", want 67 or later");
-  check("index.html stamps its three local script URLs from ASSET_V (no typed ?v=), and ASSET_V is 67 or later", stampBad.length === 0, stampBad.join(" | "));
+  if (!(vNow >= 72)) stampBad.push("ASSET_V is " + vNow + ", want 72 or later");
+  check("index.html stamps its three local script URLs from ASSET_V (no typed ?v=), and ASSET_V is 72 or later", stampBad.length === 0, stampBad.join(" | "));
 }
 
 // 4c. Startup robustness (CLAUDE.md "Startup"). Each unpkg tag is DIRECTLY
@@ -2378,7 +2378,7 @@ const COMP_MONEY_PIN = 8;
 //   nothing more, `adj` is named twice (declared, stored), the ONE
 //   adjustedRVU key that save writes holds `adj`, and save assigns to none of
 //   p, info and adj. The counts below cannot see arithmetic added to that
-//   line: a -22 counted at 1.2 again by a `* 1.2` after the call moved none
+//   line: a -22 counted higher by a `* 1.2` after the call moved none
 //   of them.
 {
   const isId = (n, name) => !!n && n.type === "Identifier" && n.name === name;
@@ -2909,7 +2909,7 @@ const COMP_MONEY_PIN = 8;
 
 // 5f-20. A modifier chip says what the modifier does to the wRVU: in Log and
 // in History's edit / add panel every chip of the grid prints the table's
-// code, label AND desc ("no wRVU change" for -22, "16% of base" for -82), in
+// code, label AND desc ("125% of base" for -22, "16% of base" for -82), in
 // that order, straight from MODIFIERS.map - never a typed list of chips.
 {
   const CHIP = "<span style={S.modCode}>{m.code}</span><span style={S.modLabel}>{m.label}</span><span style={S.modFactor}>{m.desc}</span></button>";
@@ -5480,6 +5480,9 @@ if (sb) {
     const first = t => { const e = msgs(t); return e.length ? e[0] : ""; };
     const same = SET_H + row("47562", "", Wv("47562").toFixed(2)) + row("44970", "-51", (Wv("44970") * 0.5).toFixed(2)) + row("49650", "-50;-51", (Wv("49650") * 1.5 * 0.5).toFixed(2));
     const old22 = SET_H + row("47562", "-22", (Wv("47562") * 1.2).toFixed(2)) + row("44970", "", Wv("44970").toFixed(2));
+    // A -22 case exported while -22 counted 1.0, and one exported at today's 1.25.
+    const flat22 = SET_H + row("47562", "-22", Wv("47562").toFixed(2)) + row("44970", "", Wv("44970").toFixed(2));
+    const now22 = SET_H + row("47562", "-22", (Wv("47562") * 1.25).toFixed(2)) + row("44970", "", Wv("44970").toFixed(2));
     const otherYear = SET_H + row("47562", "", (Wv("47562") + 0.26).toFixed(2)) + row("44970", "-51", ((Wv("44970") + 0.24) * 0.5).toFixed(2)) + row("49650", "", Wv("49650").toFixed(2));
     const unknown = SET_H + row("99999", "-22", "5.00");
     const blank = SET_H + row("47562", "-22", "") + row("44970", "", "n/a");
@@ -5562,12 +5565,12 @@ if (sb) {
       ["01/16/2025", "44970", "Appendectomy, lap", "9.45", "", "9.45"].join("\t") + "\n" + ["01/17/2025", "49650", "Hernia repair, lap", "6.27", "", "6.27"].join("\t") + "\n";
     // What moved, in words: each case whose answer is not the expected one.
     const offOf = (g, w) => Object.keys(Object.assign({}, w, g)).filter(k => JSON.stringify(g[k]) !== JSON.stringify(w[k])).map(k => k + ": got " + JSON.stringify(g[k]) + ", want " + JSON.stringify(w[k]));
-    const got = { same: count(same), old22: count(old22), otherYear: count(otherYear), unknown: count(unknown), blank: count(blank), halfCent: count(halfCent), noAdjCol: count(noAdjCol), wal: count(wal),
+    const got = { same: count(same), old22: count(old22), flat22: count(flat22), now22: count(now22), otherYear: count(otherYear), unknown: count(unknown), blank: count(blank), halfCent: count(halfCent), noAdjCol: count(noAdjCol), wal: count(wal),
       cent: count(cent), centBelow: count(centBelow), junkCell: count(junkCell), threeDec: count(threeDec), twoCols: count(twoCols), errRow: count(errRow), heads: heads,
       wal3same: count(wal3(perCode)), wal3off: count(wal3(perCode + 0.03)), walJunk: count(walJunk), unreadOnly: count(unreadOnly), unreadAndDiff: count(unreadAndDiff),
       negSame: count(negSame), negFive: count(negFive), walShort: count(walShort), walExtra: count(walExtra), walTab: count(walTab), noAdjExtra: count(noAdjExtra) };
     const gotApart = { same: apart(same), old22: apart(old22), unreadOnly: apart(unreadOnly), unreadAndDiff: apart(unreadAndDiff), unreadTwo: apart(unreadTwo), walExtra: apart(walExtra), walTab: apart(walTab), noAdjExtra: apart(noAdjExtra) };
-    const offCount = offOf(got, { same: 0, old22: 1, otherYear: 2, unknown: 1, blank: 0, halfCent: 0, noAdjCol: 0, wal: 1, cent: 1, centBelow: 1, junkCell: 0, threeDec: 1, twoCols: 0, errRow: 0, heads: "111111111111",
+    const offCount = offOf(got, { same: 0, old22: 1, flat22: 1, now22: 0, otherYear: 2, unknown: 1, blank: 0, halfCent: 0, noAdjCol: 0, wal: 1, cent: 1, centBelow: 1, junkCell: 0, threeDec: 1, twoCols: 0, errRow: 0, heads: "111111111111",
       wal3same: 0, wal3off: 1, walJunk: 0, unreadOnly: 0, unreadAndDiff: 1, negSame: 1, negFive: 1, walShort: 1, walExtra: 0, walTab: 0, noAdjExtra: 0 }).map(s => "rows that differ, case " + s)
       .concat(offOf(gotApart, { same: 0, old22: 0, unreadOnly: 1, unreadAndDiff: 1, unreadTwo: 2, walExtra: 1, walTab: 1, noAdjExtra: 0 }).map(s => "rows set apart, case " + s))
       .concat(msgs(noAdjExtra).length === 0 ? [] : ["a file with no adjusted column was given a message: " + JSON.stringify(msgs(noAdjExtra))]);
@@ -5578,7 +5581,7 @@ if (sb) {
     // cell once).
     const CELL_TEST = "/^-?(\\d+(\\.\\d+)?|\\.\\d+)$/.test(cell || \"\")", cellTests = String(sb.parseImport).split(CELL_TEST).length - 1;
     if (!oddCode) offCount.push("fixture: the data holds no code whose wRVU has an odd number of cents (the half-cent case needs one)");
-    check("CSV import wRVU note, which rows count: none when every row comes in at the file's figure (half a cent of rounding is the same figure; in an RVU Wallet row's total, half a cent per CODE read - an item too short to be a code brings none); one row for a -22 case exported at 1.2, for another year's values, for a code not in the database, for one cent above or below, for a three-decimal figure, for a negative figure; blank or non-numeric cells, skipped rows and files with no adjusted column never count; all twelve adjusted headers are read and the first of two is compared; a row with more cells than the header is set apart and never compared, once per row in both branches, and only in a file with an adjusted column; the cell pattern is the linear one",
+    check("CSV import wRVU note, which rows count: none when every row comes in at the file's figure (half a cent of rounding is the same figure; in an RVU Wallet row's total, half a cent per CODE read - an item too short to be a code brings none); one row for a -22 case exported at 1.2 or at 1.0 (none for one exported at 1.25), for another year's values, for a code not in the database, for one cent above or below, for a three-decimal figure, for a negative figure; blank or non-numeric cells, skipped rows and files with no adjusted column never count; all twelve adjusted headers are read and the first of two is compared; a row with more cells than the header is set apart and never compared, once per row in both branches, and only in a file with an adjusted column; the cell pattern is the linear one",
       offCount.length === 0 && cellTests === 1,
       offCount.concat(cellTests === 1 ? [] : ["parseImport holds the linear cell test " + CELL_TEST + " " + cellTests + " times, want once (a pattern that backtracks gives the same answers, slowly)"]).join("; "));
     // The words. The three sentences typed whole are the owner-facing texts
@@ -5602,9 +5605,9 @@ if (sb) {
     // What import stores. 9.95 / 9.45 and 3.5 are the fixtures' own figures;
     // the database's are read, so next year's values need no edit here.
     const bases = t => sb.parseImport(t, impMap).entries.map(e => e.baseRVU), adjs = t => sb.parseImport(t, impMap).entries.map(e => e.adjustedRVU);
-    const offStored = offOf({ old22: adjs(old22), ownBase: [bases(ownBase), adjs(ownBase)[0]], ownUnknown: [bases(ownUnknown), adjs(ownUnknown)], ownNone: bases(ownNone), walOwn: bases(walOwn), madeUpCodeIsInDatabase: !!impMap["99999"] },
-      { old22: [Wv("47562"), Wv("44970")], ownBase: [[9.95, 9.45], 9.95], ownUnknown: [[3.5], [3.5]], ownNone: [Wv("47562"), Wv("44970"), Wv("49650"), 0, 0], walOwn: [Wv("47562")], madeUpCodeIsInDatabase: false });
-    check("CSV import, what is stored: never the file's adjusted figure (a -22 row exported at 1.2 comes in at 1.0); a wRVU column of the file's own is the base where the row's cell holds a figure - also for a code not in the database - and today's database value where the cell is blank, 0 or not a number (0 for a code not in the database); an RVU Wallet row is priced from the database even beside a wRVU-named column; an 82 in a file is -82 in both importers",
+    const offStored = offOf({ old22: adjs(old22), flat22: adjs(flat22), ownBase: [bases(ownBase), adjs(ownBase)[0]], ownUnknown: [bases(ownUnknown), adjs(ownUnknown)], ownNone: bases(ownNone), walOwn: bases(walOwn), madeUpCodeIsInDatabase: !!impMap["99999"] },
+      { old22: [Wv("47562") * 1.25, Wv("44970")], flat22: [Wv("47562") * 1.25, Wv("44970")], ownBase: [[9.95, 9.45], 12.4375], ownUnknown: [[3.5], [3.5]], ownNone: [Wv("47562"), Wv("44970"), Wv("49650"), 0, 0], walOwn: [Wv("47562")], madeUpCodeIsInDatabase: false });
+    check("CSV import, what is stored: never the file's adjusted figure (a -22 row exported at 1.2 or at 1.0 comes in at 1.25); a wRVU column of the file's own is the base where the row's cell holds a figure - also for a code not in the database - and today's database value where the cell is blank, 0 or not a number (0 for a code not in the database); an RVU Wallet row is priced from the database even beside a wRVU-named column; an 82 in a file is -82 in both importers",
       offStored.length === 0 && is82(e82) && is82(w82),
       offStored.join("; ") + " | an 82 in a generic file: " + JSON.stringify(e82 ? [e82.modifiers, e82.adjustedRVU] : null) + ", in an RVU Wallet file: " + JSON.stringify(w82 ? [w82.modifiers, w82.adjustedRVU] : null));
   }
@@ -7059,7 +7062,7 @@ if (sb) {
   const N7 = { id: "st-n", name: "North", weekendDays: [0, 6], casesEarnRVU: false, rates: [] };
   const C7 = { id: "st-c", name: "South", weekendDays: [0, 6], casesEarnRVU: true, rates: [] };
   const S7 = [N7, C7];
-  const lit7 = d => ({ id: "w-" + d, date: d, cptCode: "47562", description: "x", category: "General", baseRVU: 10.21, modifiers: ["-22"], adjustedRVU: 12.7625, notes: "AB", encounterId: "AB", isCall: true, imported: false });
+  const lit7 = d => ({ id: "w-" + d, date: d, cptCode: "47562", description: "x", category: "General", baseRVU: 10.21, modifiers: ["-22"], adjustedRVU: 13.273, notes: "AB", encounterId: "AB", isCall: true, imported: false });
   const BNC = BI.filter(d => d.id === sb.PAY_CREDIT_RULE_ID)[0], BCR = BI.filter(d => d.id !== sb.PAY_CREDIT_RULE_ID)[0];
   const hasK7 = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const ascii7 = s => typeof s === "string" && !/[^\x00-\x7f]/.test(s);
@@ -7229,30 +7232,34 @@ if (sb) {
     // top of History's keep rule (CLAUDE.md "Deploy rules") - read that
     // first, then move the pins and the figures in the same commit.
     // ASSET_V 67 moved it once, as its own deploy after 66: -22 from 1.2 to 1.0
-    // (its chip reads "no wRVU change" - cases saved at 1.2 keep their stored
-    // figure, the KEPT rows below) and -82 added at 0.16 beside -80.
+    // (its chip read "no wRVU change") and -82 added at 0.16 beside -80.
+    // ASSET_V 72 moved it again, on its own: -22 from 1.0 to 1.25 (owner,
+    // 2026-12-10; its chip reads "125% of base"). Cases saved at 1.2 or at 1.0
+    // keep their stored figure - the KEPT rows below. 12.7625 on 10.21 is
+    // therefore TODAY's -22 figure: a "stale" fixture must be a figure no
+    // version of the table gave (13.273 below), or one of the two real ones.
     // Every row's code, label and desc - what the chips print - a "% of
     // base" desc that says what its factor does, and the two guide sentences
     // this table's change rests on.
-    const MOD_ROWS = ["-22|Increased Complexity|no wRVU change", "-26|Professional Component|100% wRVU (PC only)", "-50|Bilateral Procedure|150% of base", "-51|Multiple Procedures|50% (2nd+ proc)", "-62|Co-Surgeon|62.5% of base", "-80|Assistant Surgeon|16% of base",
+    const MOD_ROWS = ["-22|Increased Complexity|125% of base", "-26|Professional Component|100% wRVU (PC only)", "-50|Bilateral Procedure|150% of base", "-51|Multiple Procedures|50% (2nd+ proc)", "-62|Co-Surgeon|62.5% of base", "-80|Assistant Surgeon|16% of base",
       "-82|Assistant, No Resident|16% of base", "-59|Distinct Procedural Service|100% (unbundle)", "-78|Return to OR, Related|70% of base", "-79|Unrelated Proc, Postop|100% of base", "-76|Repeat Procedure, Same MD|100% of base", "-77|Repeat Procedure, Diff MD|100% of base"];
     const modRows = Array.from(vm.runInContext("MODIFIERS.map(function(m) { return m.code + '|' + m.label + '|' + m.desc; })", sb));
     const descOff = Array.from(vm.runInContext("MODIFIERS.filter(function(m) { var x = /^([0-9.]+)% of base$/.exec(m.desc); return x && Math.abs(parseFloat(x[1]) - m.factor * 100) > 1e-9; }).map(function(m) { return m.code; })", sb));
     const guide22 = String(vm.runInContext("MOD_MAP['-22'] ? MOD_MAP['-22'].guide : ''", sb)), guide82 = String(vm.runInContext("MOD_MAP['-82'] ? MOD_MAP['-82'].guide : ''", sb));
-    check("MODIFIERS rows: every code, label and desc as the chips print them; a '% of base' desc equals its factor; the -22 guide ends 'The wRVU counted here does not change.' and promises no 20%; the -82 guide says it is counted like -80",
-      JSON.stringify(modRows) === JSON.stringify(MOD_ROWS) && descOff.length === 0 && /The wRVU counted here does not change\.$/.test(guide22) && !/20%/.test(guide22) && /Counted like -80\.$/.test(guide82),
+    check("MODIFIERS rows: every code, label and desc as the chips print them; a '% of base' desc equals its factor; the -22 guide ends 'Counted here as 125% of base.' and names no other figure (no 20%, no 'does not change'); the -82 guide says it is counted like -80",
+      JSON.stringify(modRows) === JSON.stringify(MOD_ROWS) && descOff.length === 0 && / Counted here as 125% of base\.$/.test(guide22) && !/20%|does not change/.test(guide22) && (guide22.match(/%/g) || []).length === 1 && /Counted like -80\.$/.test(guide82),
       JSON.stringify(modRows.filter((x, i) => x !== MOD_ROWS[i])) + " " + JSON.stringify(descOff) + " " + JSON.stringify(guide22.slice(-60)) + " " + JSON.stringify(guide82.slice(-30)));
-    const MODS_PIN = "-22:1,-26:1,-50:1.5,-51:0.5,-62:0.625,-80:0.16,-82:0.16,-59:1,-78:0.7,-79:1,-76:1,-77:1";
+    const MODS_PIN = "-22:1.25,-26:1,-50:1.5,-51:0.5,-62:0.625,-80:0.16,-82:0.16,-59:1,-78:0.7,-79:1,-76:1,-77:1";
     const mod22Text = vm.runInContext("MOD_MAP[\"-22\"] ? MOD_MAP[\"-22\"].desc : \"\"", sb);
     const CALC_SRC = "function calcAdj(base, mods) { if (!mods || mods.length === 0) return base; if (mods.length === 1) { const m = MOD_MAP[mods[0]]; return m ? base * m.factor : base; } let r = base; mods.forEach(mc => { const m = MOD_MAP[mc]; if (m) r *= m.factor; }); return r; }";
     const modsNow = vm.runInContext("MODIFIERS.map(function(m) { return m.code + \":\" + m.factor; }).join(\",\")", sb);
     const mapIsTable = vm.runInContext("Object.keys(MOD_MAP).join() === MODIFIERS.map(function(m) { return m.code; }).join() && MODIFIERS.every(function(m) { return MOD_MAP[m.code] === m; })", sb) === true;
     const calcSrcNow = String(sb.calcAdj).replace(/\s+/g, " ");
-    const CALC_LIT = [[10.21, [], 10.21], [10.21, ["-51"], 5.105], [10, ["-50", "-51"], 7.5], [10.21, ["-22"], 10.21], [10.21, ["-22", "-51"], 5.105], [10.21, ["-78"], 7.147], [10, ["-80"], 1.6], [10, ["-82"], 1.6], [10, ["-82", "-51"], 0.8],
-      [10.21, ["-AS"], 10.21], [10.21, ["51"], 10.21], [10.21, ["51", "-22"], 10.21], [10, ["-50", "-51", "-78"], 5.25]];
+    const CALC_LIT = [[10.21, [], 10.21], [10.21, ["-51"], 5.105], [10, ["-50", "-51"], 7.5], [10, ["-22"], 12.5], [8, ["-22", "-51"], 5], [10.21, ["-22"], 12.762500000000001], [10.21, ["-22", "-51"], 6.3812500000000005], [10.21, ["-78"], 7.147], [10, ["-80"], 1.6], [10, ["-82"], 1.6], [10, ["-82", "-51"], 0.8],
+      [10.21, ["-AS"], 10.21], [10.21, ["51"], 10.21], [10.21, ["51", "-22"], 12.762500000000001], [10, ["-50", "-51", "-78"], 5.25]];
     const badLit = CALC_LIT.filter(t => sb.calcAdj(t[0], t[1]) !== t[2]).map(t => J(t[1]) + " -> " + sb.calcAdj(t[0], t[1]));
-    check("MODIFIERS pin: the modifier table's codes and factors, MOD_MAP (exactly the table's rows) and calcAdj's text are the shipped ones, -22 reads \"no wRVU change\", and calcAdj gives the literal figures (a code the table does not hold changes nothing). Anything that changes what calcAdj returns for an existing list ships only as its own, later deploy on top of History's keep rule - CLAUDE.md Deploy rules",
-      modsNow === MODS_PIN && mod22Text === "no wRVU change" && mapIsTable && calcSrcNow === CALC_SRC && badLit.length === 0, modsNow + " | -22 text: " + J(mod22Text) + " | MOD_MAP is the table: " + mapIsTable + " | " + (calcSrcNow === CALC_SRC ? "" : calcSrcNow) + " " + badLit.join(" | "));
+    check("MODIFIERS pin: the modifier table's codes and factors, MOD_MAP (exactly the table's rows) and calcAdj's text are the shipped ones, -22 reads \"125% of base\", and calcAdj gives the literal figures (a code the table does not hold changes nothing). Anything that changes what calcAdj returns for an existing list ships only as its own, later deploy on top of History's keep rule - CLAUDE.md Deploy rules",
+      modsNow === MODS_PIN && mod22Text === "125% of base" && mapIsTable && calcSrcNow === CALC_SRC && badLit.length === 0, modsNow + " | -22 text: " + J(mod22Text) + " | MOD_MAP is the table: " + mapIsTable + " | " + (calcSrcNow === CALC_SRC ? "" : calcSrcNow) + " " + badLit.join(" | "));
 
     const SAME = [ // [a, b, same set?]
       [["-51"], ["-51"], true], [["-51", "-59"], ["-59", "-51"], true], [["-51", "-51"], ["-51"], true], [[], [], true], [undefined, [], true], [null, undefined, true], ["51", [], true], ["51", "51", true],
@@ -7283,8 +7290,9 @@ if (sb) {
     const KEEP = [ // [label, stored case, panel overrides]
       ["in-shape case, note edited", inShape, { notes: "AB - edited" }],
       ["in-shape case with no modifier, date edited", mk("k0b", [], 10.21), { date: "2026-09-22" }],
-      ["stored value the table would not produce today (12.7625 on 10.21 with -22), note edited", mk("k1", ["-22"], 12.7625), { notes: "AB - typo fixed" }],
+      ["stored value no version of the table gave (13.273 on 10.21 with -22), note edited", mk("k1", ["-22"], 13.273), { notes: "AB - typo fixed" }],
       ["a -22 case saved while -22 counted 1.2 (12.252 on 10.21), note edited", mk("k1b", ["-22"], 12.252), { notes: "AB - typo fixed" }],
+      ["a -22 case saved while -22 counted 1.0 (10.21 on 10.21), note edited", mk("k1c", ["-22"], 10.21), { notes: "AB - typo fixed" }],
       ["a modifier the table no longer holds, stored at 0.135 of the base", mk("k2", ["-AS"], 10.21 * 0.135), { date: "2026-09-21" }],
       ["a dashless modifier the table never held, stored at the full value", mk("k3", ["51"], 10.21), { patient: "CD" }],
       ["a repeated modifier, toggled off and on again in the panel", mk("k4", ["-51", "-51"], 10.21 * 0.25), { modifiers: ["-51"] }],
@@ -7293,7 +7301,7 @@ if (sb) {
       ["a stored modifiers value that is not a list", mk("k7", "51", 10.21), {}],
       ["no adjusted wRVU key on the stored case", drop(mk("k8", ["-51"], 0), "adjustedRVU"), {}],
       ["no stored base, note edited (the missing base is written as 0, as before)", drop(mk("k8b", ["-51"], 5.105), "baseRVU"), { notes: "n2" }],
-      ["a code outside the database, unchanged", mk("k9", ["-22"], 12.7625, { cptCode: "99999", description: "CPT 99999", category: "Imported" }), { info: null }],
+      ["a code outside the database, unchanged", mk("k9", ["-22"], 13.273, { cptCode: "99999", description: "CPT 99999", category: "Imported" }), { info: null }],
       ["a case with no initials, note edited", drop(mk("k11", ["-51"], calc(10.21, ["-51"])), "encounterId"), { notes: "note" }],
       ["initials cleared in the panel", inShape, { patient: "" }],
     ];
@@ -7312,9 +7320,11 @@ if (sb) {
       badKeep.length === 0, badKeep.join(" | "));
 
     const RECALC = [ // [label, stored case, panel overrides, want base, want description, want category]
-      ["a modifier added", mk("c0", ["-22"], 12.7625), { modifiers: ["-22", "-51"] }, 10.21, "x", "General"],
+      ["a modifier added", mk("c0", ["-22"], 13.273), { modifiers: ["-22", "-51"] }, 10.21, "x", "General"],
+      ["-22 added to a plain case", mk("c0b", [], 10.21), { modifiers: ["-22"] }, 10.21, "x", "General"],
+      ["-51 added to a -22 case saved while -22 counted 1.0", mk("c0c", ["-22"], 10.21), { modifiers: ["-22", "-51"] }, 10.21, "x", "General"],
       ["a modifier removed", mk("c1", ["-51", "-59"], calc(10.21, ["-51", "-59"])), { modifiers: ["-59"] }, 10.21, "x", "General"],
-      ["every modifier removed", mk("c2", ["-22"], 12.7625), { modifiers: [] }, 10.21, "x", "General"],
+      ["every modifier removed", mk("c2", ["-22"], 13.273), { modifiers: [] }, 10.21, "x", "General"],
       ["a known modifier added beside one the table does not hold", mk("c3", ["-AS"], 10.21 * 0.135), { modifiers: ["-AS", "-59"] }, 10.21, "x", "General"],
       ["the code changed to a database code, same modifiers", mk("c4", ["-51"], calc(10.21, ["-51"])), { cptCode: "49650", info: { code: "49650", desc: "DB DESC 2", wRVU: 6.2, category: "DB CAT 2" } }, 6.2, "DB DESC 2", "DB CAT 2"],
       ["the code changed to a code outside the database, typed wRVU", mk("c5", ["-51"], calc(10.21, ["-51"])), { cptCode: "99999", info: null, manualBase: "7.5" }, 7.5, "CPT 99999", "Other"],
@@ -7376,7 +7386,7 @@ if (sb) {
       sb.showDataAlert = () => {};
       const SK9 = vm.runInContext("SK", sb);
       const mk9 = (id, mods, adj) => ({ id: id, date: "2026-09-20", cptCode: "47562", description: "x", category: "General", baseRVU: 10.21, modifiers: mods, adjustedRVU: adj, notes: "AB - n", encounterId: "AB", isCall: false, imported: false });
-      const stale = [mk9("p1", ["-22"], 12.7625), mk9("p2", ["-AS"], 1.37835), mk9("p3", ["51"], 10.21), mk9("p4", ["-51", "-51"], 2.5525), mk9("p5", [], 9.9)];
+      const stale = [mk9("p1", ["-22"], 13.273), mk9("p1b", ["-22"], 12.252), mk9("p1c", ["-22"], 10.21), mk9("p2", ["-AS"], 1.37835), mk9("p3", ["51"], 10.21), mk9("p4", ["-51", "-51"], 2.5525), mk9("p5", [], 9.9)];
       const want = JSON.stringify(stale);
       mem[SK9] = JSON.stringify(entStore7(JSON.parse(want)));
       const d9 = sb.loadData();
@@ -7440,7 +7450,7 @@ if (sb) {
       const mk = (id, mods, adj, more) => Object.assign({ id: id, date: "2026-09-20", cptCode: "47562", description: "x", category: "General", baseRVU: 10.21, modifiers: mods, adjustedRVU: adj, notes: "AB - n", encounterId: "AB", isCall: false, imported: false }, more || {});
       // A second stored case, never opened, priced under an older factor: no
       // save of another case may touch it.
-      const bystander = () => mk("z9", ["-22"], 12.7625, { date: "2026-08-03", notes: "ZZ - x", encounterId: "ZZ" });
+      const bystander = () => mk("z9", ["-22"], 13.273, { date: "2026-08-03", notes: "ZZ - x", encounterId: "ZZ" });
       const boot = cases => make(JSON.parse(J({ entries: cases, settings: { ratePerRVU: RATE }, paySites: [] })), CPT);
       const open = cases => { const h = boot(cases); h.startEdit(h.data().entries[0]); return h; };
       const ents = h => JSON.parse(J(h.data().entries));
@@ -7452,16 +7462,18 @@ if (sb) {
 
       const KEPT = [ // [label, stored case, taps] - none changes the code or the SET of modifiers
         ["a note edit on an in-shape -51 case", mk("a1", ["-51"], 5.105), [["notes", "AB - typo fixed"]]],
-        ["a note edit on a case stored under an older -22 factor", mk("a2", ["-22"], 12.7625), [["notes", "AB - typo fixed"]]],
+        ["a note edit on a -22 case stored at a figure no version of the table gave", mk("a2", ["-22"], 13.273), [["notes", "AB - typo fixed"]]],
         ["a note edit on a -22 case saved while -22 counted 1.2", mk("a2b", ["-22"], 12.252), [["notes", "AB - typo fixed"]]],
         ["-22 tapped off and on again on a case saved while -22 counted 1.2", mk("a2c", ["-22"], 12.252), [["mod", "-22"], ["mod", "-22"], ["notes", "AB - n1"]]],
+        ["a note edit on a -22 case saved while -22 counted 1.0", mk("a2d", ["-22"], 10.21), [["notes", "AB - typo fixed"]]],
+        ["-22 tapped off and on again on a case saved while -22 counted 1.0", mk("a2e", ["-22"], 10.21), [["mod", "-22"], ["mod", "-22"], ["notes", "AB - n1b"]]],
         ["a note edit on a case whose modifier the table no longer holds", mk("a3", ["-AS"], 1.37835), [["notes", "AB - typo fixed"]]],
         ["a note edit on a case with a dashless modifier", mk("a4", ["51"], 10.21), [["notes", "AB - typo fixed"]]],
-        ["-22 tapped off and on again on an older-factor case", mk("a5", ["-22", "-51"], 6.38125), [["mod", "-22"], ["mod", "-22"], ["notes", "AB - n2"]]],
+        ["-22 tapped off and on again on an older-factor case", mk("a5", ["-22", "-51"], 6.6365), [["mod", "-22"], ["mod", "-22"], ["notes", "AB - n2"]]],
         ["-51 tapped on and off again beside a modifier the table does not hold", mk("a6", ["-AS"], 1.37835), [["mod", "-51"], ["mod", "-51"], ["notes", "AB - n3"]]],
         ["a repeated modifier tapped off and on", mk("a7", ["-51", "-51"], 2.5525), [["mod", "-51"], ["mod", "-51"], ["notes", "AB - n4"]]],
         ["a note edit on an imported row whose code is not in the database", mk("a8", ["-22"], 5, { cptCode: "99999", description: "CPT 99999", category: "Imported", baseRVU: 4, imported: true }), [["notes", "AB - typo fixed"]]],
-        ["the code changed and changed back", mk("a9", ["-22"], 12.7625), [["code", "49650"], ["code", "47562"], ["notes", "AB - n5"]]],
+        ["the code changed and changed back", mk("a9", ["-22"], 13.273), [["code", "49650"], ["code", "47562"], ["notes", "AB - n5"]]],
       ];
       KEPT.forEach(r => run(r[0], () => {
         const h = open([r[1], bystander()]), was = ents(h);
@@ -7477,11 +7489,13 @@ if (sb) {
       }));
 
       const MOVED = [ // [label, stored case, taps, the line the panel must show, what Save must store over the case]
-        ["-51 added to a case stored under an older -22 factor", mk("b1", ["-22"], 12.7625), [["mod", "-51"]], "Saved 12.76 wRVU, after save 5.11", { modifiers: ["-22", "-51"], adjustedRVU: 5.105 }],
-        ["-51 added to a -22 case saved while -22 counted 1.2: today's table prices the whole list", mk("b1b", ["-22"], 12.252), [["mod", "-51"]], "Saved 12.25 wRVU, after save 5.11", { modifiers: ["-22", "-51"], adjustedRVU: 5.105 }],
+        ["-51 added to a -22 case stored at a figure no version of the table gave", mk("b1", ["-22"], 13.273), [["mod", "-51"]], "Saved 13.27 wRVU, after save 6.38", { modifiers: ["-22", "-51"], adjustedRVU: 6.3812500000000005 }],
+        ["-51 added to a -22 case saved while -22 counted 1.2: today's table prices the whole list", mk("b1b", ["-22"], 12.252), [["mod", "-51"]], "Saved 12.25 wRVU, after save 6.38", { modifiers: ["-22", "-51"], adjustedRVU: 6.3812500000000005 }],
+        ["-51 added to a -22 case saved while -22 counted 1.0: today's table prices the whole list", mk("b1d", ["-22"], 10.21), [["mod", "-51"]], "Saved 10.21 wRVU, after save 6.38", { modifiers: ["-22", "-51"], adjustedRVU: 6.3812500000000005 }],
+        ["-22 added to a plain case: 125% of the base", mk("b1e", [], 10, { baseRVU: 10 }), [["mod", "-22"]], "Saved 10.00 wRVU, after save 12.50", { modifiers: ["-22"], adjustedRVU: 12.5 }],
         ["-82 added to a plain case", mk("b1c", [], 10, { baseRVU: 10 }), [["mod", "-82"]], "Saved 10.00 wRVU, after save 1.60", { modifiers: ["-82"], adjustedRVU: 1.6 }],
         ["-51 added to a plain case", mk("b2", [], 10.21), [["mod", "-51"]], "Saved 10.21 wRVU, after save 5.11", { modifiers: ["-51"], adjustedRVU: 5.105 }],
-        ["-22 removed from an older-factor case", mk("b3", ["-22"], 12.7625), [["mod", "-22"]], "Saved 12.76 wRVU, after save 10.21", { modifiers: [], adjustedRVU: 10.21 }],
+        ["-22 removed from an older-factor case", mk("b3", ["-22"], 13.273), [["mod", "-22"]], "Saved 13.27 wRVU, after save 10.21", { modifiers: [], adjustedRVU: 10.21 }],
         ["-59 added beside a modifier the table does not hold", mk("b4", ["-AS"], 1.37835), [["mod", "-59"]], "Saved 1.38 wRVU, after save 10.21", { modifiers: ["-AS", "-59"], adjustedRVU: 10.21 }],
         ["the code changed to a database code", mk("b5", ["-51"], 5.105), [["code", "49650"]], "Saved 5.11 wRVU, after save 3.10", { cptCode: "49650", description: "DB DESC 2", category: "DB CAT 2", baseRVU: 6.2, adjustedRVU: 3.1 }],
         ["the code changed to one outside the database, wRVU typed", mk("b6", [], 10.21), [["code", "99998"], ["manual", "7.5"]], "Saved 10.21 wRVU, after save 7.50", { cptCode: "99998", description: "CPT 99998", category: "Other", baseRVU: 7.5, adjustedRVU: 7.5 }],
@@ -7507,13 +7521,13 @@ if (sb) {
         return ok === false && seen.saveDisabled === true && seen.line === null && J(h.data().entries) === was ? "" : J({ ok: ok, seen: seen });
       });
       run("Private to Call with the rest of the encounter: the mate takes the call fields and keeps its pricing", () => {
-        const h = open([mk("m1", ["-51"], 5.105), mk("m2", ["-22"], 12.7625, { cptCode: "49650" }), bystander()]), was = ents(h);
+        const h = open([mk("m1", ["-51"], 5.105), mk("m2", ["-22"], 13.273, { cptCode: "49650" }), bystander()]), was = ents(h);
         tap(h, ["call", true]);
         const ok = h.saveEdit(), now = ents(h);
         return ok === true && now.length === 3 && now[0].isCall === true && now[1].isCall === true && without(now[0], ["isCall"]) === without(was[0], ["isCall"]) && without(now[1], ["isCall"]) === without(was[1], ["isCall"]) && J(now[2]) === J(was[2]) ? "" : J(now);
       });
       run("+ Add: the new case is priced with the table from the database row; its source keeps its own pricing", () => {
-        const h = boot([mk("s1", ["-22"], 12.7625, { baseRVU: 9.5 })]), was = J(h.data().entries[0]);
+        const h = boot([mk("s1", ["-22"], 13.273, { baseRVU: 9.5 })]), was = J(h.data().entries[0]);
         h.startAdd(h.data().entries[0]); tap(h, ["code", "47562"]); tap(h, ["mod", "-51"]);
         const seen = look(h); h.saveAdd();
         const now = ents(h), n = now[1];
