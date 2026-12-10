@@ -4031,7 +4031,7 @@ if (rows) {
   };
   if (logFn) link(logFn, null);
   // C3.
-  const LIFTED = ["canSave", "callSites", "encPreview", "pvAll", "ncNow", "seqOk", "seqOn", "seqMates", "seqR", "seqPlan", "seqTot", "seqSig", "seqShow", "seqHint"];
+  const LIFTED = ["calcProcRVU", "totalRVU", "canSave", "callSites", "encPreview", "pvAll", "ncNow", "seqOk", "seqOn", "seqMates", "seqR", "seqPlan", "seqTot", "seqSig", "seqShow", "seqHint"];
   let run = null;
   if (logFn && !sb) bad3.push("utils.js did not load in the sandbox");
   if (logFn && sb) {
@@ -4041,8 +4041,8 @@ if (rows) {
     if (missing.length) bad3.push("LogProc does not declare " + missing.join(", ") + " at its top level (var NAME = ...)");
     else {
       try {
-        run = vm.runInContext("(function(S) {\nvar data = S.data, date = S.date, patientId = S.patientId, procs = S.procs, cptMap = S.cptMap, saved = S.saved, seqKept = S.seqKept, isCall = S.isCall, callSite = S.callSite, totalRVU = 0;\n" +
-          stmts.map(s => lsrc.slice(s.start, s.end)).join("\n") + "\nreturn { ncNow: ncNow, seqShow: seqShow, seqHint: seqHint, seqPlan: seqPlan, seqTot: seqTot, seqR: seqR, seqSig: seqSig, seqMates: seqMates };\n})", sb, { filename: "log-card-state.js" });
+        run = vm.runInContext("(function(S) {\nvar data = S.data, date = S.date, patientId = S.patientId, procs = S.procs, cptMap = S.cptMap, saved = S.saved, seqKept = S.seqKept, isCall = S.isCall, callSite = S.callSite;\n" +
+          stmts.map(s => lsrc.slice(s.start, s.end)).join("\n") + "\nreturn { totalRVU: totalRVU, credRVU: credRVU, ncRVUNow: ncRVUNow, ncNow: ncNow, seqShow: seqShow, seqHint: seqHint, seqPlan: seqPlan, seqTot: seqTot, seqR: seqR, seqSig: seqSig, seqMates: seqMates };\n})", sb, { filename: "log-card-state.js" });
       } catch (e) { bad3.push("cannot lift the card's state out of LogProc: " + (e && e.message)); }
     }
   }
@@ -4061,9 +4061,13 @@ if (rows) {
       if (w.seqShow !== false || w.seqHint !== false) bad3.push("in the post-save window the card and the hint are off -> " + J([w.seqShow, w.seqHint]));
       const k = S(Object.assign({}, mate, { seqKept: a.seqSig }));
       if (k.seqShow !== false || k.seqHint !== false) bad3.push("Keep as is hides the card and the hint -> " + J([k.seqShow, k.seqHint]));
-      if (S(Object.assign({}, mate, { seqKept: a.seqSig, procs: [row(1, "44970", ["-22"])] })).seqShow !== true) bad3.push("a modifier changed after Keep as is does not bring the card back");
+      // The modifier that changes here counts 1.0, so only the modifier LIST
+      // tells the two cases apart: with one that moves the figure (-22 since
+      // ASSET_V 72) a signature built on prices would pass these two lines.
+      if (sb.calcAdj(W("44970"), ["-59"]) !== W("44970") || sb.calcAdj(W("47562"), ["-59"]) !== W("47562")) bad3.push("fixture: -59 is meant to leave a figure as it is, but today's table moves it - use a modifier that counts 1.0 in the two Keep as is lines");
+      if (S(Object.assign({}, mate, { seqKept: a.seqSig, procs: [row(1, "44970", ["-59"])] })).seqShow !== true) bad3.push("a modifier changed after Keep as is does not bring the card back");
       if (S(Object.assign({}, mate, { seqKept: a.seqSig, data: { entries: [ent("s1", "47563", [], "QX")], paySites: [] } })).seqShow !== true) bad3.push("a saved case's code changed (in History) after Keep as is does not bring the card back");
-      if (S(Object.assign({}, mate, { seqKept: a.seqSig, data: { entries: [ent("s1", "47562", ["-22"], "QX")], paySites: [] } })).seqShow !== true) bad3.push("a saved case's modifiers changed (in History) after Keep as is do not bring the card back");
+      if (S(Object.assign({}, mate, { seqKept: a.seqSig, data: { entries: [ent("s1", "47562", ["-59"], "QX")], paySites: [] } })).seqShow !== true) bad3.push("a saved case's modifiers changed (in History) after Keep as is do not bring the card back");
       const n0 = S({ procs: [row(1, "47562"), row(2, "44970")] });
       if (S({ procs: [row(1, "47562"), row(2, "44970")], patientId: "QX", data: { entries: [ent("s2", "49505", [], "QX")], paySites: [] }, seqKept: n0.seqSig }).seqShow !== true) bad3.push("initials that bring a saved case in after Keep as is do not bring the card back");
       const none = S({ procs: [row(1, "47562"), row(2, "44970", ["-51"])] });
@@ -4080,6 +4084,16 @@ if (rows) {
       if (!(nc2.ncNow === true && near(nc2.seqTot.before, W("38525") + W("19301")) && near(nc2.seqTot.main, W("38525") / 2 + W("19301")))) bad3.push("a no-credit encounter typed in two saves: its Case total leaves the saved no-credit case out -> " + J([nc2.ncNow, nc2.seqTot]));
       const mix = S({ procs: [row(1, "38525")], patientId: "QX", data: { entries: [ent("s4", "19301", [], "QX", true)], paySites: SITES } });
       if (!(mix.ncNow === false && near(mix.seqTot.before, W("38525")) && near(mix.seqTot.main, W("38525") / 2))) bad3.push("a credited encounter counts a saved no-credit case in its credited total -> " + J([mix.ncNow, mix.seqTot]));
+      // The Encounter Summary's own figure (the save bar and Compensation
+      // read it too): each typed row at today's table, on a made-up code map
+      // so the literals are no year's values.
+      const MADE = { "47562": { wRVU: 10 }, "44970": { wRVU: 8 } };
+      const tot = o => { const r = S(Object.assign({ cptMap: MADE }, o)); return [r.totalRVU, r.credRVU, r.ncRVUNow]; };
+      const TOTALS = [["-22 on one row, -51 on the other", { procs: [row(1, "47562", ["-22"]), row(2, "44970", ["-51"])] }, [16.5, 16.5, 0]],
+        ["-22 and -51 on one row", { procs: [row(1, "47562"), row(2, "44970", ["-22", "-51"])] }, [15, 15, 0]],
+        ["a row with no code, and a code the map lacks, add nothing", { procs: [row(1, "47562", ["-22"]), row(2, null, ["-51"]), row(3, "49650")] }, [12.5, 12.5, 0]],
+        ["a no-credit encounter", Object.assign({ procs: [row(1, "47562", ["-22"]), row(2, "44970", ["-51"])], data: { entries: [], paySites: SITES } }, ncSite), [16.5, 0, 16.5]]];
+      TOTALS.forEach(c => { const g = tot(c[1]); if (J(g) !== J(c[2])) bad3.push("the Encounter Summary's total, credited and no-credit wRVU for " + c[0] + " -> " + J(g) + ", want " + J(c[2])); });
     } catch (e) { bad3.push("threw: " + (e && e.message)); }
   }
   // C4 / C5: the card's own function, `{seqShow && (function() { ... })()}`.
@@ -4119,7 +4133,7 @@ if (rows) {
     if (!depsOk) bad6.push("the draft's effect does not re-run on seqKept");
     if (!resetOk) bad6.push("the post-save reset does not clear seqKept");
   }
-  check("Log card C3: the card's state runs by value - LogProc's canSave, callSites, encPreview, pvAll, ncNow and seq* declarations, lifted out of log.js, give the case as the typed rows then the saved cases of the same date and exactly the same initials; no card or hint in the post-save window; Keep as is until a code or modifier changes (a saved case's too) or initials bring a saved case in; no card for nothing to say, no hint for warnings only, no Apply for an order that would change a saved case; a no-credit encounter's Case total counts its saved no-credit cases, a credited one its credited cases",
+  check("Log card C3: the card's state runs by value - LogProc's calcProcRVU, totalRVU, canSave, callSites, encPreview, pvAll, ncNow and seq* declarations, lifted out of log.js, give the Encounter Summary's total at today's table (-22 at 125%, -51 at 50%; credited or no-credit as the site says) and the case as the typed rows then the saved cases of the same date and exactly the same initials; no card or hint in the post-save window; Keep as is until a code or modifier changes (a saved case's too) or initials bring a saved case in; no card for nothing to say, no hint for warnings only, no Apply for an order that would change a saved case; a no-credit encounter's Case total counts its saved no-credit cases, a credited one its credited cases",
     bad3.length === 0, bad3.join(" || "));
   check("Log card C4: inside the card's own function the only state writes are its three taps - setProcs(next) twice and setSeqKept(seqSig) once, each in an onClick",
     bad4.length === 0, bad4.join("; "));
@@ -5531,6 +5545,9 @@ if (sb) {
     // one row however many codes it holds; a row with no usable code and an
     // error row are not counted; the notes keep their order in this branch too.
     const WAL_H = "Date,Codes,Total Work RVUs,Total Adjusted Work RVUs\n";
+    // An RVU Wallet -22 row whose total is today's 1.25: nothing differs, and
+    // it is stored at 1.25 (this branch reads its modifiers itself).
+    const walNow22 = WAL_H + "2026-10-05,47562-22," + Wv("47562").toFixed(2) + "," + (Wv("47562") * 1.25).toFixed(2) + "\n";
     const perCode = [Wv("19303"), Wv("47562") * 0.5, Wv("44970") * 0.5].reduce((s, v) => s + Number(v.toFixed(2)), 0);
     const wal3 = t => WAL_H + "2026-10-05,\"19303, 47562-51, 44970-51\",1," + t.toFixed(2) + "\n";
     const walJunk = WAL_H + "2026-10-05,\"12, ab\",1,5.00\n2026-10-06,47562," + Wv("47562").toFixed(2) + "," + Wv("47562").toFixed(2) + "\n";
@@ -5579,12 +5596,12 @@ if (sb) {
       ["01/16/2025", "44970", "Appendectomy, lap", "9.45", "", "9.45"].join("\t") + "\n" + ["01/17/2025", "49650", "Hernia repair, lap", "6.27", "", "6.27"].join("\t") + "\n";
     // What moved, in words: each case whose answer is not the expected one.
     const offOf = (g, w) => Object.keys(Object.assign({}, w, g)).filter(k => JSON.stringify(g[k]) !== JSON.stringify(w[k])).map(k => k + ": got " + JSON.stringify(g[k]) + ", want " + JSON.stringify(w[k]));
-    const got = { same: count(same), old22: count(old22), flat22: count(flat22), now22: count(now22), otherYear: count(otherYear), unknown: count(unknown), blank: count(blank), halfCent: count(halfCent), noAdjCol: count(noAdjCol), wal: count(wal),
+    const got = { same: count(same), old22: count(old22), flat22: count(flat22), now22: count(now22), otherYear: count(otherYear), unknown: count(unknown), blank: count(blank), halfCent: count(halfCent), noAdjCol: count(noAdjCol), wal: count(wal), walNow22: count(walNow22),
       cent: count(cent), centBelow: count(centBelow), junkCell: count(junkCell), threeDec: count(threeDec), twoCols: count(twoCols), errRow: count(errRow), heads: heads,
       wal3same: count(wal3(perCode)), wal3off: count(wal3(perCode + 0.03)), walJunk: count(walJunk), unreadOnly: count(unreadOnly), unreadAndDiff: count(unreadAndDiff),
       negSame: count(negSame), negFive: count(negFive), walShort: count(walShort), walExtra: count(walExtra), walTab: count(walTab), noAdjExtra: count(noAdjExtra) };
     const gotApart = { same: apart(same), old22: apart(old22), unreadOnly: apart(unreadOnly), unreadAndDiff: apart(unreadAndDiff), unreadTwo: apart(unreadTwo), walExtra: apart(walExtra), walTab: apart(walTab), noAdjExtra: apart(noAdjExtra) };
-    const offCount = offOf(got, { same: 0, old22: 1, flat22: 1, now22: 0, otherYear: 2, unknown: 1, blank: 0, halfCent: 0, noAdjCol: 0, wal: 1, cent: 1, centBelow: 1, junkCell: 0, threeDec: 1, twoCols: 0, errRow: 0, heads: "111111111111",
+    const offCount = offOf(got, { same: 0, old22: 1, flat22: 1, now22: 0, otherYear: 2, unknown: 1, blank: 0, halfCent: 0, noAdjCol: 0, wal: 1, walNow22: 0, cent: 1, centBelow: 1, junkCell: 0, threeDec: 1, twoCols: 0, errRow: 0, heads: "111111111111",
       wal3same: 0, wal3off: 1, walJunk: 0, unreadOnly: 0, unreadAndDiff: 1, negSame: 1, negFive: 1, walShort: 1, walExtra: 0, walTab: 0, noAdjExtra: 0 }).map(s => "rows that differ, case " + s)
       .concat(offOf(gotApart, { same: 0, old22: 0, unreadOnly: 1, unreadAndDiff: 1, unreadTwo: 2, walExtra: 1, walTab: 1, noAdjExtra: 0 }).map(s => "rows set apart, case " + s))
       .concat(msgs(noAdjExtra).length === 0 ? [] : ["a file with no adjusted column was given a message: " + JSON.stringify(msgs(noAdjExtra))]);
@@ -5595,7 +5612,7 @@ if (sb) {
     // cell once).
     const CELL_TEST = "/^-?(\\d+(\\.\\d+)?|\\.\\d+)$/.test(cell || \"\")", cellTests = String(sb.parseImport).split(CELL_TEST).length - 1;
     if (!oddCode) offCount.push("fixture: the data holds no code whose wRVU has an odd number of cents (the half-cent case needs one)");
-    check("CSV import wRVU note, which rows count: none when every row comes in at the file's figure (half a cent of rounding is the same figure; in an RVU Wallet row's total, half a cent per CODE read - an item too short to be a code brings none); one row for a -22 case exported at 1.2 or at 1.0 (none for one exported at 1.25), for another year's values, for a code not in the database, for one cent above or below, for a three-decimal figure, for a negative figure; blank or non-numeric cells, skipped rows and files with no adjusted column never count; all twelve adjusted headers are read and the first of two is compared; a row with more cells than the header is set apart and never compared, once per row in both branches, and only in a file with an adjusted column; the cell pattern is the linear one",
+    check("CSV import wRVU note, which rows count: none when every row comes in at the file's figure (half a cent of rounding is the same figure; in an RVU Wallet row's total, half a cent per CODE read - an item too short to be a code brings none); one row for a -22 case exported at 1.2 or at 1.0 (none for one exported at 1.25, in an RVU Wallet file too), for another year's values, for a code not in the database, for one cent above or below, for a three-decimal figure, for a negative figure; blank or non-numeric cells, skipped rows and files with no adjusted column never count; all twelve adjusted headers are read and the first of two is compared; a row with more cells than the header is set apart and never compared, once per row in both branches, and only in a file with an adjusted column; the cell pattern is the linear one",
       offCount.length === 0 && cellTests === 1,
       offCount.concat(cellTests === 1 ? [] : ["parseImport holds the linear cell test " + CELL_TEST + " " + cellTests + " times, want once (a pattern that backtracks gives the same answers, slowly)"]).join("; "));
     // The words. The three sentences typed whole are the owner-facing texts
@@ -5619,9 +5636,9 @@ if (sb) {
     // What import stores. 9.95 / 9.45 and 3.5 are the fixtures' own figures;
     // the database's are read, so next year's values need no edit here.
     const bases = t => sb.parseImport(t, impMap).entries.map(e => e.baseRVU), adjs = t => sb.parseImport(t, impMap).entries.map(e => e.adjustedRVU);
-    const offStored = offOf({ old22: adjs(old22), flat22: adjs(flat22), ownBase: [bases(ownBase), adjs(ownBase)[0]], ownUnknown: [bases(ownUnknown), adjs(ownUnknown)], ownNone: bases(ownNone), walOwn: bases(walOwn), madeUpCodeIsInDatabase: !!impMap["99999"] },
-      { old22: [Wv("47562") * 1.25, Wv("44970")], flat22: [Wv("47562") * 1.25, Wv("44970")], ownBase: [[9.95, 9.45], 12.4375], ownUnknown: [[3.5], [3.5]], ownNone: [Wv("47562"), Wv("44970"), Wv("49650"), 0, 0], walOwn: [Wv("47562")], madeUpCodeIsInDatabase: false });
-    check("CSV import, what is stored: never the file's adjusted figure (a -22 row exported at 1.2 or at 1.0 comes in at 1.25); a wRVU column of the file's own is the base where the row's cell holds a figure - also for a code not in the database - and today's database value where the cell is blank, 0 or not a number (0 for a code not in the database); an RVU Wallet row is priced from the database even beside a wRVU-named column; an 82 in a file is -82 in both importers",
+    const offStored = offOf({ old22: adjs(old22), flat22: adjs(flat22), wal: adjs(wal), walNow22: adjs(walNow22), ownBase: [bases(ownBase), adjs(ownBase)[0]], ownUnknown: [bases(ownUnknown), adjs(ownUnknown)], ownNone: bases(ownNone), walOwn: bases(walOwn), madeUpCodeIsInDatabase: !!impMap["99999"] },
+      { old22: [Wv("47562") * 1.25, Wv("44970")], flat22: [Wv("47562") * 1.25, Wv("44970")], wal: [Wv("47562"), Wv("44970") * 0.5, Wv("47562") * 1.25], walNow22: [Wv("47562") * 1.25], ownBase: [[9.95, 9.45], 12.4375], ownUnknown: [[3.5], [3.5]], ownNone: [Wv("47562"), Wv("44970"), Wv("49650"), 0, 0], walOwn: [Wv("47562")], madeUpCodeIsInDatabase: false });
+    check("CSV import, what is stored: never the file's adjusted figure (a -22 row exported at 1.2 or at 1.0 comes in at 1.25, an RVU Wallet row too); a wRVU column of the file's own is the base where the row's cell holds a figure - also for a code not in the database - and today's database value where the cell is blank, 0 or not a number (0 for a code not in the database); an RVU Wallet row is priced from the database even beside a wRVU-named column; an 82 in a file is -82 in both importers",
       offStored.length === 0 && is82(e82) && is82(w82),
       offStored.join("; ") + " | an 82 in a generic file: " + JSON.stringify(e82 ? [e82.modifiers, e82.adjustedRVU] : null) + ", in an RVU Wallet file: " + JSON.stringify(w82 ? [w82.modifiers, w82.adjustedRVU] : null));
   }

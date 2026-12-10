@@ -1127,7 +1127,10 @@ the per-file gates below. Run it after EVERY file change.
   the five helpers, with no hook under it (for about ten minutes after a
   deploy a phone can hold the new log.js beside the old utils.js: the card
   then simply does not show); C3 runs LogProc's card state (the seq* lines,
-  lifted out of log.js) on made-up cases; C4 that the card's own function
+  lifted out of log.js) on made-up cases, and with it the Encounter
+  Summary's own total (calcProcRVU / totalRVU, by value on a made-up code
+  map; its two Keep as is lines change a modifier that counts 1.0, so only
+  the modifier list tells them apart); C4 that the card's own function
   writes state only in its three taps; C5 that Apply and Use this order show
   only where their order applies; C6 that Keep as is survives a tab switch
   and is forgotten after a save. The card's words are not tested: review
