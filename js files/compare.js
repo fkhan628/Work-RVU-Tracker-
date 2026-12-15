@@ -696,7 +696,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     </div>}
 
     {instData.length === 0 && !showAdd && !xlPanel && <div style={{ ...S.card, textAlign: "center", padding: 30 }}>
-      <div style={{ fontSize: 28, marginBottom: 8 }}>{"\u2194"}</div>
+      <div style={{ fontSize: 28, marginBottom: 8, color: "var(--accent-violet)" }}>{"\u2194"}</div>
       <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-muted)", marginBottom: 4 }}>No Institution Data Yet</div>
       <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.5 }}>Upload your Excel spreadsheet or add months manually to compare institution RVUs against what you're tracking.</div>
     </div>}

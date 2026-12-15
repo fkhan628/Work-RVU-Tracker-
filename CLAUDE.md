@@ -765,6 +765,9 @@ the per-file gates below. Run it after EVERY file change.
   including the SVG axis and month labels. Inspect SVG text by its
   computed fill. The Excel error label uses --accent-red-soft on its
   tint. Upload Excel and Save Month use rvu-action while disabled.
+- The empty Compare card (ASSET_V 84, 5f-13l) uses --accent-violet
+  for its two-way arrow in both themes. Check it with an empty store
+  after tapping Add Institution Data on Home, then cancel Add Month.
 - Home (ASSET_V 80, 5f-13h) uses rvu-readable for dark captions.
   The two-way arrow on the empty Add Institution Data card uses the
   heading's --accent-violet in both themes. Keep the card's Compare

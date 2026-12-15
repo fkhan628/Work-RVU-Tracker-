@@ -2300,6 +2300,12 @@ const COMP_MONEY_PIN = 8;
     /aria-label="Dismiss"[^>]*background: "none"[^>]*color: "var\(--text-faint\)"/.test(toastSrc[0]) &&
     legible("text-primary", "bg-card") && legible("text-muted", "bg-card") &&
     ratio(rgb(light["text-faint"]), rgb(light["bg-card"])) >= 4.5);
+  // 5f-13l. S14b reached the second two-way arrow inside Compare.
+  // This one is on a plain card, unlike Home's tinted tile.
+  check("5f-13l: the empty Compare arrow uses institution violet on the card in both themes",
+    compareSrc.includes('instData.length === 0 && !showAdd && !xlPanel && <div style={{ ...S.card,') &&
+    compareSrc.includes('<div style={{ fontSize: 28, marginBottom: 8, color: "var(--accent-violet)" }}>{"\\u2194"}</div>') &&
+    legible("accent-violet", "bg-card"));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }
