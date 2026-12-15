@@ -2465,7 +2465,35 @@ const COMP_MONEY_PIN = 8;
     if (SKY.test(b) && d.color !== undefined && WHITE.test(d.color)) bad.push(where + ": " + seg.trim().slice(0, 60));
     if (d.color !== undefined && WHITE.test(d.color)) lowFills(b).forEach(h => bad.push(where + " " + h));
   });
-  cssBad(fs.readFileSync(path.join(JS_DIR, "crypto.js"), "utf8"), "crypto.js");
+  const lockSrc = fs.readFileSync(path.join(JS_DIR, "crypto.js"), "utf8");
+  cssBad(lockSrc, "crypto.js");
+  // 5f-24. The lock surface stays dark even when the app is light (5f-15).
+  const lockStyle = re => (lockSrc.match(re) || [])[1] || "";
+  const buttons = {
+    forgot: lockStyle(/forgotBtn\.style\.cssText = "([^"]+)"/),
+    reset: lockStyle(/resetBtn\.style\.cssText = "([^"]+)"/),
+    set: lockStyle(/confirmBtn\.style\.cssText = "([^"]+)"/),
+    skip: lockStyle(/<button id="pin-hint-skip" style="([^"]+)"/),
+    save: lockStyle(/<button id="pin-hint-save" style="([^"]+)"/)
+  };
+  const small = Object.keys(buttons).filter(k => !buttons[k].includes("min-height:44px;"));
+  const hint = lockStyle(/<input id="pin-hint-input"[^>]*style="([^"]+)"/);
+  const panel = lockStyle(/hintSection\.innerHTML = '<div style="([^"]+)">'/);
+  const label = lockStyle(/<div style="([^"]+)">Your recovery hint:/);
+  const empty = lockStyle(/<div style="([^"]+)">No recovery hint was set\./);
+  const contrast = (style, bg) => {
+    const ink = (style.match(/(?:^|;)color:(#[0-9a-f]{6});/i) || [])[1];
+    return ink ? (lum(ink) + 0.05) / (lum(bg) + 0.05) : 0;
+  };
+  // 8% sky over #0f172a rounds to #0f2239. Pin the tint with the ratio.
+  const ratios = [contrast(buttons.forgot, "#0f172a"), contrast(empty, "#0f172a"), contrast(label, "#0f2239")];
+  const scroll = /function showPinScreen\(mode\) \{\s*lockEl\.style\.overflowY = "auto";/.test(lockSrc);
+  check("5f-24: scrollable lock, 44px actions, AA recovery labels, 16px hint and attached keypad",
+    scroll && !small.length && buttons.forgot.includes("font-size:12px;") && buttons.forgot.includes("background:none;") &&
+    buttons.reset.includes("color:#ef4444;") && panel.includes("background:rgba(14,165,233,0.08);") &&
+    ratios.every(r => r >= 4.5) && hint.includes("font-size:16px;") && lockSrc.includes("pad.appendChild(btn);") &&
+    lockSrc.includes("extra2.appendChild(forgotBtn);") && !/\.innerHTML\s*\+=/.test(lockSrc),
+    JSON.stringify({ scroll, small, ratios: ratios.map(r => +r.toFixed(2)), hint16: hint.includes("font-size:16px;") }));
   cssBad(html, "index.html");
   const ss = fs.readFileSync(path.join(JS_DIR, "styles.js"), "utf8");
   const info = { bad: bad, fillAA: +onWhite("#0369a1").toFixed(2), gradEndAA: +onWhite("#075985").toFixed(2),

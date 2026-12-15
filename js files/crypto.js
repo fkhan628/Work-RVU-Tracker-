@@ -205,6 +205,7 @@ if(!window.CMS_RAW) window.CMS_RAW=[];
 
   // --- PIN UI ---
   function showPinScreen(mode) {
+    lockEl.style.overflowY = "auto";
     lockEl.style.display = "flex";
     rootEl.style.display = "none";
     syncThemeColor();
@@ -317,10 +318,10 @@ if(!window.CMS_RAW) window.CMS_RAW=[];
         + '<div style="font-size:40px;margin-bottom:16px;">\uD83D\uDCA1</div>'
         + '<div style="font-size:20px;font-weight:700;color:#e2e8f0;margin-bottom:6px;">Recovery Hint</div>'
         + '<div style="font-size:13px;color:#94a3b8;margin-bottom:20px;line-height:1.5;">Add a hint to help you remember your PIN if you forget it. This is stored in plain text on the device.</div>'
-        + '<input id="pin-hint-input" type="text" maxlength="100" placeholder="e.g. Birthday year + house number" style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;margin-bottom:16px;" />'
+        + '<input id="pin-hint-input" type="text" maxlength="100" placeholder="e.g. Birthday year + house number" style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:16px;font-family:inherit;outline:none;box-sizing:border-box;margin-bottom:16px;" />'
         + '<div style="display:flex;gap:10px;">'
-        + '<button id="pin-hint-skip" style="flex:1;padding:12px;border-radius:10px;border:1px solid #334155;background:none;color:#94a3b8;font-size:14px;cursor:pointer;font-family:inherit;">Skip</button>'
-        + '<button id="pin-hint-save" style="flex:1;padding:12px;border-radius:10px;border:none;background:#0369a1;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">Save Hint</button>'
+        + '<button id="pin-hint-skip" style="flex:1;min-height:44px;padding:12px;border-radius:10px;border:1px solid #334155;background:none;color:#94a3b8;font-size:14px;cursor:pointer;font-family:inherit;">Skip</button>'
+        + '<button id="pin-hint-save" style="flex:1;min-height:44px;padding:12px;border-radius:10px;border:none;background:#0369a1;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">Save Hint</button>'
         + '</div>'
         + '</div>';
 
@@ -357,7 +358,7 @@ if(!window.CMS_RAW) window.CMS_RAW=[];
       var extra = document.getElementById("pin-extra");
       var confirmBtn = document.createElement("button");
       confirmBtn.textContent = "Set PIN";
-      confirmBtn.style.cssText = "padding:12px 32px;border-radius:10px;border:none;background:#0369a1;color:#fff;font-size:15px;font-weight:700;cursor:pointer;opacity:0.3;pointer-events:none;font-family:inherit;";
+      confirmBtn.style.cssText = "min-height:44px;padding:12px 32px;border-radius:10px;border:none;background:#0369a1;color:#fff;font-size:15px;font-weight:700;cursor:pointer;opacity:0.3;pointer-events:none;font-family:inherit;";
       confirmBtn.id = "pin-confirm-btn";
       extra.appendChild(confirmBtn);
 
@@ -387,22 +388,22 @@ if(!window.CMS_RAW) window.CMS_RAW=[];
       var extra2 = document.getElementById("pin-extra");
       var forgotBtn = document.createElement("button");
       forgotBtn.textContent = "Forgot PIN?";
-      forgotBtn.style.cssText = "margin-top:4px;padding:8px 16px;border-radius:8px;border:none;background:none;color:#64748b;font-size:12px;cursor:pointer;font-family:inherit;text-decoration:underline;";
+      forgotBtn.style.cssText = "margin-top:4px;min-height:44px;padding:8px 16px;border-radius:8px;border:none;background:none;color:#94a3b8;font-size:12px;cursor:pointer;font-family:inherit;text-decoration:underline;";
       forgotBtn.onclick = function() {
         var hint = localStorage.getItem(PIN_HINT_KEY);
         var hintSection = document.createElement("div");
         hintSection.style.cssText = "margin-top:12px;text-align:center;";
         if (hint) {
           hintSection.innerHTML = '<div style="padding:12px 16px;background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.2);border-radius:10px;margin-bottom:12px;">'
-            + '<div style="font-size:11px;color:#64748b;margin-bottom:4px;">Your recovery hint:</div>'
+            + '<div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Your recovery hint:</div>'
             + '<div style="font-size:14px;color:#e2e8f0;font-weight:600;">' + hint.replace(/</g, "&lt;").replace(/>/g, "&gt;") + '</div>'
             + '</div>';
         } else {
-          hintSection.innerHTML = '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">No recovery hint was set.</div>';
+          hintSection.innerHTML = '<div style="font-size:12px;color:#94a3b8;margin-bottom:12px;">No recovery hint was set.</div>';
         }
         var resetBtn = document.createElement("button");
         resetBtn.textContent = "Reset PIN & start over";
-        resetBtn.style.cssText = "padding:8px 16px;border-radius:8px;border:1px solid rgba(239,68,68,0.3);background:none;color:#ef4444;font-size:11px;cursor:pointer;font-family:inherit;";
+        resetBtn.style.cssText = "min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid rgba(239,68,68,0.3);background:none;color:#ef4444;font-size:11px;cursor:pointer;font-family:inherit;";
         resetBtn.onclick = function() {
           if (confirm("This will reset your PIN and remove any encrypted API key. Your procedure data will NOT be deleted. Continue?")) {
             localStorage.removeItem(PIN_HASH_KEY);

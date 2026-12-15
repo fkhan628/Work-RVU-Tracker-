@@ -906,6 +906,13 @@ the per-file gates below. Run it after EVERY file change.
   (a legacy plaintext settings.apiKey) still writes in place and unlocks, so
   the next save can restore the plaintext key; only pre-encryption data
   reaches it.
+- Lock screen (ASSET_V 96, 5f-24). Let #pin-lock scroll vertically
+  on short screens. Keep the inner box centered when it fits. Forgot
+  PIN?, Reset PIN, Set PIN, Skip and Save Hint are at least 44px tall.
+  Forgot PIN? and both recovery labels use #94a3b8 on the dark surface
+  or the tinted hint panel. The setup Recovery Hint input uses 16px text.
+  Keep the red reset button, confirmation and reload, the appended
+  keypad buttons, hint handlers and status bar rule (5f-15).
 - Settings' Recovery Hint: hintText mirrors the STORED "rvu-pin-hint" (what
   the lock screen's Forgot PIN shows). The editor types into hintDraft,
   seeded from hintText on every open, so Cancel just closes; only Save (after
