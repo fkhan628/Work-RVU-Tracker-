@@ -629,8 +629,14 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
     if (showUndo) showUndo(undo);
   };
 
+  const filterRow = { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 };
+  const filterChip = active => ({ ...(active ? S.catBtnActive : S.catBtn), padding: "6px 8px" });
+
   return (<div className="rvu-readable" style={S.page}>
-    <div style={S.header}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}><div><h1 style={S.title}>History</h1><p style={S.subtitle}>{filteredCount === entries.length ? entries.length + " procedures" : filteredCount + " of " + entries.length + " procedures"}{ncF > 0 ? " (" + ncF + " no credit)" : ""}  {tF.toFixed(1)} wRVUs{filteredCount < entries.length ? " (filtered)" : ""}</p></div>{filtered.length > 0 && <button onClick={exportFiltered} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(16,185,129,0.3)", background: "rgba(16,185,129,0.05)", color: "var(--accent-green)", fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", marginTop: 4 }}>Export CSV</button>}</div></div>
+    <div style={S.header}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+      <div style={{ minWidth: 0 }}><h1 style={S.title}>History</h1><p style={S.subtitle}>{filteredCount === entries.length ? entries.length + " procedures" : filteredCount + " of " + entries.length + " procedures"}{ncF > 0 ? " (" + ncF + " no credit)" : ""}  {tF.toFixed(1)} wRVUs{filteredCount < entries.length ? " (filtered)" : ""}</p></div>
+      {filtered.length > 0 && <button onClick={exportFiltered} style={{ minWidth: 44, minHeight: 44, flexShrink: 0, padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(16,185,129,0.3)", background: "rgba(16,185,129,0.05)", color: "var(--accent-green)", fontSize: 12, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", marginTop: 4 }}>Export CSV</button>}
+    </div></div>
     {showFix && <div style={{ ...S.card, border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)" }}>
       <div style={S.cardLabel}>Call cases without a site</div>
       <div style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 6, lineHeight: 1.5 }}>{fixCases.length + " call case" + (fixCases.length === 1 ? " dated " + fmt(CALL_NO_CREDIT_FROM) + " or later has" : "s dated " + fmt(CALL_NO_CREDIT_FROM) + " or later have") + " no call site (logged before Log asked for one), so " + (fixCases.length === 1 ? "it counts for wRVU credit. Pick its site below; tap Keep as is if it was at another hospital." : "they count for wRVU credit. Pick their site below; tap Keep as is for any that was at another hospital.")}</div>
@@ -658,8 +664,8 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
     <input type="text" value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search procedures, codes, notes..." autoCorrect="off" autoCapitalize="off" spellCheck={false} style={S.searchInput} />
 
     {/* Date range filter */}
-    <div style={{ marginTop: 8 }}>
-      <div style={S.catRow}>{[
+    <div>
+      <div role="group" aria-label="Date range" style={filterRow}>{[
         { id: "all", label: "All" },
         { id: "today", label: "Today" },
         { id: "week", label: "Week" },
@@ -668,7 +674,7 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
         { id: "quarter", label: "Quarter" },
         { id: "ytd", label: "YTD" },
         { id: "custom", label: "Custom" }
-      ].map(function(r) { return <button key={r.id} onClick={function() { setDateRange(r.id); }} style={dateRange === r.id ? S.catBtnActive : S.catBtn}>{r.label}</button>; })}</div>
+      ].map(function(r) { return <button key={r.id} onClick={function() { setDateRange(r.id); }} style={filterChip(dateRange === r.id)}>{r.label}</button>; })}</div>
       {dateRange === "custom" && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
         <label style={{ ...S.fieldLabel, flex: "1 1 10.75rem", minWidth: 0, marginBottom: 0 }}>From<input type="date" value={customStart} onChange={function(e) { setCustomStart(e.target.value); }} style={{ ...S.dateInput, display: "block", width: "100%", marginTop: 4, padding: "6px 8px" }} /></label>
         <label style={{ ...S.fieldLabel, flex: "1 1 10.75rem", minWidth: 0, marginBottom: 0 }}>To<input type="date" value={customEnd} onChange={function(e) { setCustomEnd(e.target.value); }} style={{ ...S.dateInput, display: "block", width: "100%", marginTop: 4, padding: "6px 8px" }} /></label>
@@ -676,15 +682,23 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
     </div>
 
     {/* Type filter + Sort/Group */}
-    <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>{["all","private","call"].concat(entries.some(isNoCredit) || showCallFilter === "nc" ? ["nc"] : []).map(function(t) { return <button key={t} onClick={function() { setShowCallFilter(t); }} style={showCallFilter === t ? S.catBtnActive : S.catBtn}>{t === "all" ? "All Types" : t === "private" ? "Private" : t === "call" ? "Call" : "No credit"}</button>; })}<div style={{ width: 8 }} />{["date","rvu","code"].map(s => <button key={s} onClick={() => setSortBy(s)} style={sortBy === s ? S.catBtnActive : S.catBtn}>Sort: {s === "rvu" ? "wRVU" : s}</button>)}<div style={{ width: 8 }} />{["date","category","none"].map(g => <button key={g} onClick={() => setGroupBy(g)} style={groupBy === g ? S.catBtnActive : S.catBtn}>Group: {g}</button>)}</div>
+    <div role="group" aria-label="Procedure type" style={filterRow}>
+      {["all","private","call"].concat(entries.some(isNoCredit) || showCallFilter === "nc" ? ["nc"] : []).map(function(t) { return <button key={t} onClick={function() { setShowCallFilter(t); }} style={filterChip(showCallFilter === t)}>{t === "all" ? "All Types" : t === "private" ? "Private" : t === "call" ? "Call" : "No credit"}</button>; })}
+    </div>
+    <div role="group" aria-label="Sort" style={filterRow}>
+      {["date","rvu","code"].map(s => <button key={s} onClick={() => setSortBy(s)} style={filterChip(sortBy === s)}>Sort: {s === "rvu" ? "wRVU" : s}</button>)}
+    </div>
+    <div role="group" aria-label="Group" style={filterRow}>
+      {["date","category","none"].map(g => <button key={g} onClick={() => setGroupBy(g)} style={filterChip(groupBy === g)}>Group: {g}</button>)}
+    </div>
 
     {/* Filtered summary bar */}
-    {(dateRange !== "all" || showCallFilter === "nc") && <div style={{ marginTop: 8, padding: "6px 12px", borderRadius: 8, background: "rgba(14,165,233,0.06)", border: "1px solid rgba(14,165,233,0.15)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <span style={{ fontSize: 11, color: "var(--accent-sky)" }}>{filteredCount} procedures{ncF > 0 ? " (" + ncF + " no credit)" : ""} | {tF.toFixed(1)} wRVUs | ${(tF * settings.ratePerRVU).toFixed(0)}</span>
-      <button onClick={function() { setDateRange("all"); setShowCallFilter("all"); }} style={{ fontSize: 10, color: "var(--text-dim)", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Clear filters</button>
+    {(dateRange !== "all" || showCallFilter === "nc") && <div style={{ marginTop: 8, padding: "2px 10px", borderRadius: 8, background: "rgba(14,165,233,0.06)", border: "1px solid rgba(14,165,233,0.15)", display: "flex", gap: 8, justifyContent: "space-between", alignItems: "center" }}>
+      <span style={{ fontSize: 11, minWidth: 0, overflowWrap: "anywhere", color: "var(--accent-sky)" }}>{filteredCount} procedures{ncF > 0 ? " (" + ncF + " no credit)" : ""} | {tF.toFixed(1)} wRVUs | ${(tF * settings.ratePerRVU).toFixed(0)}</span>
+      <button onClick={function() { setDateRange("all"); setShowCallFilter("all"); }} style={{ minWidth: 44, minHeight: 44, flexShrink: 0, padding: "0 4px", fontSize: 12, color: "var(--text-dim)", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Clear filters</button>
     </div>}
 
-    <div style={{ marginTop: 12 }}>
+    <div style={{ marginTop: 12, overflowWrap: "anywhere" }}>
       {Object.keys(grouped).length === 0 && <div style={{ textAlign: "center", color: "var(--text-dim)", padding: 40 }}>{entries.length === 0 ? "No procedures logged yet" : "No procedures match your filters"}</div>}
       {Object.entries(grouped).map(([group, allItems]) => {
         var items = allItems.filter(function(e) { return visibleIds[e.id]; });
@@ -699,19 +713,19 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
             var encSite = enc.entries[0].isCall ? entrySiteLabel(enc.entries[0], data.paySites || []) : "";
             if (!enc.entries.every(function(x) { return (x.isCall ? entrySiteLabel(x, data.paySites || []) : "") === encSite; })) encSite = "";
             return (<div key={enc.patient + "-" + ei} style={{ background: "rgba(14,165,233,0.03)", border: "1px solid rgba(14,165,233,0.12)", borderRadius: 10, marginBottom: 6, overflow: "hidden" }}>
-              <div style={{ padding: "8px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(14,165,233,0.1)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ padding: "8px 12px", display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(14,165,233,0.1)" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", gap: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-sky)" }}>{enc.patient}</span>
                   <span style={{ fontSize: 10, color: "var(--text-dim)" }}>{enc.entries.length} procedures</span>
                   {enc.ncCount > 0 && <span style={S.ncTag}>{enc.ncCount === enc.entries.length ? "no credit" : "mixed"}</span>}
                   {enc.entries[0].isCall && <span style={{ fontSize: 9, color: "var(--accent-violet)", background: "rgba(139,92,246,0.15)", padding: "1px 5px", borderRadius: 3 }}>{"call" + (encSite ? " \u00B7 " + encSite : "")}</span>}
                 </div>
-                <div style={{ textAlign: "right", display: "flex", alignItems: "center", gap: 8 }}>
-                  <div>
+                <div style={{ textAlign: "right", display: "flex", marginLeft: "auto", minWidth: 0, alignItems: "center", gap: 8 }}>
+                  <div style={{ minWidth: 0 }}>
                     <span style={{ fontSize: 14, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 700 }}>{enc.totalRVU.toFixed(2)}</span>
                     <span style={{ fontSize: 10, color: "var(--accent-green)", fontFamily: "JetBrains Mono", marginLeft: 6 }}>${(enc.totalRVU * settings.ratePerRVU).toFixed(0)}</span>
                   </div>
-                  <button onClick={function() { startAdd(enc.entries[0]); }} style={{ padding: "3px 9px", borderRadius: 6, border: "1px solid rgba(14,165,233,0.35)", background: "transparent", color: "var(--accent-sky)", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>+ Add</button>
+                  <button onClick={function() { startAdd(enc.entries[0]); }} style={{ minWidth: 44, minHeight: 44, flexShrink: 0, padding: "6px 10px", borderRadius: 6, border: "1px solid rgba(14,165,233,0.35)", background: "transparent", color: "var(--accent-sky)", fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>+ Add</button>
                 </div>
               </div>
               <div style={{ padding: "0 4px" }}>

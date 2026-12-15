@@ -2534,6 +2534,19 @@ const COMP_MONEY_PIN = 8;
       !log.includes('padding: procs.length > 1 ? "6px 44px 6px 12px"') ||
       !log.includes('...S.hitBtn, position: "absolute", right: 0, top: "50%", marginTop: -22')) small.push("Proc");
   check("5f-22: Log Proc and remove have separate 44px targets, as do Add, suggestions and Save as template", !small.length, small.join(", "));
+
+  // 5f-23. History wraps locally. Keep the compact chips and the swipe reveal.
+  const historyIssues = ["exportFiltered", 'function() { setDateRange("all"); setShowCallFilter("all"); }',
+    "function() { startAdd(enc.entries[0]); }"].filter(h => !fits("history.js", h));
+  if (!hist.includes('const filterRow = { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 };') ||
+      !hist.includes('...(active ? S.catBtnActive : S.catBtn), padding: "6px 8px"')) historyIssues.push("filter sizing");
+  for (const label of ["Date range", "Procedure type", "Sort", "Group"]) {
+    if (!hist.includes('role="group" aria-label="' + label + '" style={filterRow}')) historyIssues.push(label);
+  }
+  if (!hist.includes('transform: isSwiped ? "translateX(-80px)" : "translateX(0)"') ||
+      !hist.includes('{isSwiped && <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 80,'))
+    historyIssues.push("swipe width");
+  check("5f-23: four wrapping History filter rows, 44px Export, Clear and Add, 80px swipe reveal", !historyIssues.length, historyIssues.join(", "));
 }
 
 // 5f-18. History's Save keeps a stored case's pricing (CLAUDE.md "Entries'

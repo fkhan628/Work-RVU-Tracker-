@@ -678,6 +678,11 @@ the per-file gates below. Run it after EVERY file change.
   chosen category still highlighted (the row remounts, so a chip far to the
   right may be scrolled out of view). The search box always stays (check.js
   5f-12: one row, its chips inside it, curSel never reassigned).
+- History list (ASSET_V 94, 5f-23) wraps Date range, Procedure type,
+  Sort and Group independently. Keep the compact chip height and the
+  Custom From / To pair. Export CSV, Clear filters and encounter + Add
+  are at least 44px each way. The encounter heading can wrap above the
+  totals and Add. Only procedure rows swipe, with the same 80px reveal.
 - Tap targets (Log / History): nothing clickable is a `<span>` and no button
   sits inside a button. Small glyph controls (favourite stars, the card's
   remove x, the Proc-tab remove x, Favorites' move arrows, the template
