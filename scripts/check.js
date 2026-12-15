@@ -3197,6 +3197,10 @@ const COMP_MONEY_PIN = 8;
     moreFields.push("acute names and shifts");
   if (!/value=\{rvuDraft [^\n]*flexShrink: 0, width: 90/.test(moreForm)) moreFields.push("decimal editor width");
   check("5f-21e: all 16 More fields including wrapping acute labels, decimal inputs and paste areas", !moreFields.length, moreFields.join(", "));
+
+  // 5f-21f. Include site and shift drafts and both rate editors.
+  const payFields = fieldIssues("callpay", 21);
+  check("5f-21f: all 21 Call Pay fields including New site, Rename, Note and rate labels use full-size controls", !payFields.length, payFields.join(", "));
 }
 
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test

@@ -673,7 +673,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
     </div>);
     var noteCard = (<div style={S.card}>
       <div style={S.fieldLabel}>Note (optional - no patient info)</div>
-      <input type="text" value={d.note} onChange={function(e) { var v = e.target.value; setD(function(x) { return { ...x, note: v }; }); }} style={{ ...S.searchInput, fontSize: 13, padding: "10px 12px" }} />
+      <input type="text" value={d.note} onChange={function(e) { var v = e.target.value; setD(function(x) { return { ...x, note: v }; }); }} style={{ ...S.searchInput, padding: "10px 12px" }} />
     </div>);
     var pays = builtShifts.map(function(s) { return { s: s, p: computeShiftPay(s) }; }).filter(function(x) { return !!x.p; });
     var wasPay = editFlagged ? computeShiftPay(editOrig) : null;
@@ -944,7 +944,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
         <input type="checkbox" checked={rateForm.f.hourlyWeekdayDay} onChange={function(e) { setField("hourlyWeekdayDay", e.target.checked); }} style={{ width: 20, height: 20 }} />
         Hourly also paid on weekday daytime (7 am - 5 pm)
       </label>
-      <div style={S.fieldGroup}><label style={S.fieldLabel}>Label (optional, e.g. Proposal)</label><input type="text" value={rateForm.f.label} onChange={function(e) { setField("label", e.target.value); }} style={{ ...S.searchInput, fontSize: 13, padding: "10px 12px" }} /></div>
+      <div style={S.fieldGroup}><label style={S.fieldLabel}>Label (optional, e.g. Proposal)</label><input type="text" value={rateForm.f.label} onChange={function(e) { setField("label", e.target.value); }} style={{ ...S.searchInput, padding: "10px 12px" }} /></div>
       {formErr && <div style={{ fontSize: 11, color: amber, marginBottom: 8, lineHeight: 1.5 }}>{formErr}</div>}
       {rateForm.editing && <div style={{ fontSize: 11, color: "var(--text-faint)", marginBottom: 8, lineHeight: 1.5 }}>Editing a version does not change shifts already recorded; after saving you'll be offered a re-price.</div>}
       <div style={{ display: "flex", gap: 8 }}>
@@ -973,13 +973,13 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       {f.original
         ? <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 10, lineHeight: 1.5 }}>{"Original rates - apply before " + (firstDated(s) ? fromLabel(firstDated(s).effective) : "any dated version") + "."}</div>
         : <div style={S.fieldGroup}><label style={S.fieldLabel}>Starts on</label><input type="date" value={f.effective} onChange={function(e) { setField("effective", e.target.value); }} style={S.dateInput} /></div>}
-      <div style={S.fieldGroup}><label style={S.fieldLabel}>Label (optional)</label><input type="text" value={f.label} onChange={function(e) { setField("label", e.target.value); }} style={{ ...S.searchInput, fontSize: 13, padding: "10px 12px" }} /></div>
+      <div style={S.fieldGroup}><label style={S.fieldLabel}>Label (optional)</label><input type="text" value={f.label} onChange={function(e) { setField("label", e.target.value); }} style={{ ...S.searchInput, padding: "10px 12px" }} /></div>
       <div style={S.fieldLabel}>Shift types</div>
       {f.types.map(function(t, i) {
         var parsed = payTypeFromForm(t);
         return (<div key={t.key} style={{ marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--border-default)" }}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input type="text" value={t.label} onChange={function(e) { setT(i, "label", e.target.value); }} placeholder="Name (e.g. Day)" style={{ ...S.searchInput, flex: 1, fontSize: 13, padding: "10px 12px" }} />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <input type="text" value={t.label} onChange={function(e) { setT(i, "label", e.target.value); }} placeholder="Name (e.g. Day)" style={{ ...S.searchInput, flex: "1 1 10rem", padding: "10px 12px" }} />
             {f.types.length > 1 && <button onClick={function() { setForm(function(ff) { return { ...ff, types: ff.types.filter(function(y, j) { return j !== i; }) }; }); }} style={btn(danger)}>Remove</button>}
           </div>
           <div style={{ display: "flex", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
@@ -987,7 +987,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
             <div><div style={S.fieldLabel}>Flat $</div>{numIn(i, "flat", 120)}</div>
             <div><div style={S.fieldLabel}>Stipend $</div>{numIn(i, "stipend", 100)}</div>
           </div>
-          {payAmountText(t.stipend) > 0 && <div style={{ marginTop: 8 }}><div style={S.fieldLabel}>Stipend name (prints on its pay line)</div><input type="text" value={t.stipendLabel} onChange={function(e) { setT(i, "stipendLabel", e.target.value); }} placeholder="e.g. Trauma" style={{ ...S.searchInput, fontSize: 13, padding: "10px 12px" }} /></div>}
+          {payAmountText(t.stipend) > 0 && <div style={{ marginTop: 8 }}><div style={S.fieldLabel}>Stipend name (prints on its pay line)</div><input type="text" value={t.stipendLabel} onChange={function(e) { setT(i, "stipendLabel", e.target.value); }} placeholder="e.g. Trauma" style={{ ...S.searchInput, padding: "10px 12px" }} /></div>}
           <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, fontSize: 13, color: "var(--text-primary)", cursor: "pointer", marginTop: 4 }}>
             <input type="checkbox" checked={!!t.ci} onChange={function(e) { setT(i, "ci", e.target.checked); }} style={{ width: 20, height: 20 }} />
             Pays time in the hospital
@@ -1197,10 +1197,12 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
         var wd = s.weekendDays || [];
         return (<div key={s.id} style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--border-default)" }}>
           {renaming === s.id
-            ? <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="text" value={renameDraft} onChange={function(e) { setRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: 1, fontSize: 13, padding: "10px 12px" }} />
-                <button onClick={function() { saveRename(s.id); }} className="rvu-action" disabled={!renameDraft.trim() || nameTaken(renameDraft, s.id)} style={btn({ ...primary, opacity: renameDraft.trim() && !nameTaken(renameDraft, s.id) ? 1 : 0.4 })}>Save</button>
-                <button onClick={function() { setRenaming(null); setRenameDraft(""); }} style={btn()}>Cancel</button>
+            ? <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                <input type="text" value={renameDraft} onChange={function(e) { setRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: "1 1 10rem", padding: "10px 12px" }} />
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button onClick={function() { saveRename(s.id); }} className="rvu-action" disabled={!renameDraft.trim() || nameTaken(renameDraft, s.id)} style={btn({ ...primary, opacity: renameDraft.trim() && !nameTaken(renameDraft, s.id) ? 1 : 0.4 })}>Save</button>
+                  <button onClick={function() { setRenaming(null); setRenameDraft(""); }} style={btn()}>Cancel</button>
+                </div>
               </div>
             : <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <div style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: "var(--text-bright)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
@@ -1259,7 +1261,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       })}
 
       <div style={{ display: "flex", gap: 8, marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border-default)" }}>
-        <input type="text" value={newSite} onChange={function(e) { setNewSite(e.target.value); }} placeholder="New site name" style={{ ...S.searchInput, flex: 1, fontSize: 13, padding: "10px 12px" }} />
+        <input type="text" value={newSite} onChange={function(e) { setNewSite(e.target.value); }} placeholder="New site name" style={{ ...S.searchInput, flex: 1, padding: "10px 12px" }} />
         <button onClick={addSite} className="rvu-action" disabled={!newSite.trim() || nameTaken(newSite, null)} style={btn({ ...primary, opacity: newSite.trim() && !nameTaken(newSite, null) ? 1 : 0.4 })}>Add site</button>
       </div>
       {newSite.trim() && nameTaken(newSite, null) && <div style={{ fontSize: 11, color: amber, marginTop: 6 }}>A site with that name already exists.</div>}

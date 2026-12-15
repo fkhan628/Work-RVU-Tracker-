@@ -728,6 +728,11 @@ the per-file gates below. Run it after EVERY file change.
   wraps in full. Two columns need two 9.5rem tracks and a 10px gap.
   Leave the 80px shift and 90px override inputs room for decimals
   and keep the outline clear of the override list's scroll edge.
+- Call Pay fields (ASSET_V 92, 5f-21f) keep the shared sizes at
+  all 21 text, date, time and number inputs. New site, Rename, shift
+  notes and labels in both rate editors use 16px text. Give the type
+  name and Rename a 10rem basis. Let Remove or the Save / Cancel pair
+  wrap below the field. Keep Rename autofocus and all draft rules.
 - Trends' Goal Pace card (Current only, like Home's pace line) uses Home's
   Tracked OR pace: Projected Annual = compProjection({ trackedWRVU: ytdRVU,
   trackedDays: daysPassed }).trackedPace with Home's inputs (logged credited
