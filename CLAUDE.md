@@ -756,6 +756,11 @@ the per-file gates below. Run it after EVERY file change.
   result stars stay --text-ghost. Unavailable hernia cells, Save
   template and an unready Save use rvu-action. After saving, Logged
   stays green and disabled. Keep the single Save and its geometry.
+- Call Pay (ASSET_V 78, 5f-13f and 5f-14) uses rvu-readable on its
+  list and both shift forms, rvu-action on disabled buttons and
+  --accent-sky-soft on selected blue tints. Delete and blocking labels
+  use --accent-red-soft. Keep the single probLine, the "x " for blocks
+  and "! " for warnings, with --accent-amber for warnings.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the

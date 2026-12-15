@@ -2214,6 +2214,23 @@ const COMP_MONEY_PIN = 8;
     logText.includes('onClick={save} className={saved ? "" : "rvu-action"} disabled={!!saved || !saveReady}') &&
     logText.includes('background: saved ? "linear-gradient(135deg, #047857, #065f46)"') &&
     (logText.match(/var\(--text-ghost\)/g) || []).length === 2);
+  // 5f-13f. The site picker uses 12% blue, chips and weekdays 15%.
+  // A selected site can also have a muted second line. See 5f-14 for
+  // the single red / amber problem renderer and the two text prefixes.
+  const paySrc = fs.readFileSync(path.join(JS_DIR, "callpay.js"), "utf8");
+  check("5f-13f: Call Pay captions, selected controls, disabled labels and problem colours in both themes",
+    readablePages("callpay.js", 3) &&
+    (paySrc.match(/disabled=\{/g) || []).length === 5 &&
+    (paySrc.match(/className="rvu-action" disabled=\{/g) || []).length === 5 &&
+    (paySrc.match(/on \? "var\(--accent-sky-soft\)"/g) || []).length === 5 &&
+    paySrc.includes('color: "var(--accent-sky-soft)" }}>{site.name + " (deleted)"}') &&
+    paySrc.includes('var danger = { color: "var(--accent-red-soft)"') &&
+    paySrc.includes('var amber = "var(--accent-amber)"') &&
+    ["bg-base", "bg-inset", "bg-card"].every(bg =>
+      ["text-muted", "accent-red-soft", "accent-amber", "accent-green"].every(k => legible(k, bg)) &&
+      [dark, light].every(t => onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.15)") &&
+        onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.12)") &&
+        onTint(t, "text-muted", bg, "rgba(14,165,233,0.12)"))));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }
@@ -2229,7 +2246,7 @@ const COMP_MONEY_PIN = 8;
   const body = lineAt === -1 ? "" : cp.slice(lineAt, cp.indexOf("};", lineAt));
   const info = {
     probLine: lineAt !== -1,
-    colour: body.indexOf('color: p.block ? "var(--accent-red)" : amber }}') !== -1,
+    colour: body.indexOf('color: p.block ? "var(--accent-red-soft)" : amber }}') !== -1,
     prefix: body.indexOf('{(p.block ? "x " : "! ") + probText(p)}') !== -1,
     probTextCalls: (cp.match(/\bprobText\(/g) || []).length,
     blockReads: (cp.match(/\.block\b/g) || []).length,

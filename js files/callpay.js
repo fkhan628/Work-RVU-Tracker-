@@ -583,16 +583,16 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
     return payShiftStale(s, siteById(s.siteId)) ? <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 8, background: "rgba(245,158,11,0.15)", color: "var(--accent-amber)", fontFamily: "inherit", whiteSpace: "nowrap" }}>Rates changed</span> : null;
   };
 
-  var danger = { color: "var(--accent-red)", border: "1px solid rgba(239,68,68,0.3)" };
+  var danger = { color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)" };
   var primary = { border: "none", background: "#0369a1", color: "#fff" };
   var amber = "var(--accent-amber)";
 
   var eyeBtn = <CompEye showComp={showComp} toggleComp={toggleComp} />;
   var chip = function(on, label, onClick, key, extra) {
-    return (<button key={key} onClick={onClick} aria-pressed={on} style={btn({ flex: 1, padding: "0 6px", fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky)" : "var(--text-muted)", ...(extra || {}) })}>{label}</button>);
+    return (<button key={key} onClick={onClick} aria-pressed={on} style={btn({ flex: 1, padding: "0 6px", fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-muted)", ...(extra || {}) })}>{label}</button>);
   };
   var probLine = function(p, k) {
-    return (<div key={k} style={{ fontSize: 11, lineHeight: 1.5, marginTop: 4, color: p.block ? "var(--accent-red)" : amber }}>{(p.block ? "x " : "! ") + probText(p)}</div>);
+    return (<div key={k} style={{ fontSize: 11, lineHeight: 1.5, marginTop: 4, color: p.block ? "var(--accent-red-soft)" : amber }}>{(p.block ? "x " : "! ") + probText(p)}</div>);
   };
   var pick = function(on) { return { border: on ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.12)" : "transparent" }; };
   var payCard = function(shift, p, title) {
@@ -644,14 +644,14 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
     var siteCard = (<div style={S.card}>
       <div style={S.fieldLabel}>Site</div>
       {site && site.deleted && <div style={{ padding: "10px 12px", marginTop: 6, borderRadius: 10, ...pick(true) }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--accent-sky)" }}>{site.name + " (deleted)"}</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--accent-sky-soft)" }}>{site.name + " (deleted)"}</div>
         <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.5 }}>This site was deleted. The shift keeps the rates it was saved with; changing its day needs a current site.</div>
       </div>}
       {sites.map(function(s) {
         var on = d.siteId === s.id;
         var sr = rateInForce(s, isYMD(d.date) ? d.date : today);
         return (<button key={s.id} onClick={function() { setD(function(x) { return refresh({ ...x, siteId: s.id }); }); }} style={{ display: "block", width: "100%", textAlign: "left", minHeight: 56, padding: "10px 12px", marginTop: 6, borderRadius: 10, cursor: "pointer", ...pick(on) }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: on ? "var(--accent-sky)" : "var(--text-bright)" }}>{s.name}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: on ? "var(--accent-sky-soft)" : "var(--text-bright)" }}>{s.name}</div>
           <div style={{ fontSize: 11, marginTop: 2, lineHeight: 1.4, color: sr ? "var(--text-muted)" : amber }}>{sr ? maskText(siteSummary(sr)) : "No rates for this date"}</div>
         </button>);
       })}
@@ -695,7 +695,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{pays.length ? (pays.length > 1 ? "Total (" + pays.map(function(x) { return x.s.rates.shiftType.label; }).join(" + ") + ")" : "Total") + (showComp ? "" : " (tap to show)") : "Total - fill in the items above"}</span>
           <span style={{ fontSize: 20, fontWeight: 700, fontFamily: "JetBrains Mono", color: "var(--accent-green)" }}>{pays.length ? paid(built.total) : "-"}</span>
         </button>
-        <button onClick={saveDraft} disabled={!builtShifts.length} style={btn({ ...primary, width: "100%", minHeight: 50, fontSize: 15, opacity: builtShifts.length ? 1 : 0.4 })}>{saveLabel}</button>
+        <button onClick={saveDraft} className="rvu-action" disabled={!builtShifts.length} style={btn({ ...primary, width: "100%", minHeight: 50, fontSize: 15, opacity: builtShifts.length ? 1 : 0.4 })}>{saveLabel}</button>
       </div>
       {editOrig && <button onClick={deleteShift} style={btn({ ...danger, width: "100%", marginTop: 10 })}>Delete shift</button>}
     </div>);
@@ -744,7 +744,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       var savedMin = (d.savedTrips || []).reduce(function(a, t) { return a + (t.minutes || 0); }, 0);
       var savedText = (d.savedTrips || []).map(function(t) { return payFmtHM(t.minutes) + " on " + dayLabel(t.date); }).join(", ");
       var dayOnly = picked.length > 0 && !ciType;
-      return (<div style={S.page}>
+      return (<div className="rvu-readable" style={S.page}>
         {header}
         {editFlagged && <div style={{ ...S.card, border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: amber }}>Logged before Day/Night shifts</div>
@@ -820,7 +820,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       if (r && r.hourlyWeekdayDay) return "Weekday rates (day and night pay the same)";
       return e.cls === "wd" ? "Weekday daytime rates (no hourly)" : "Weeknight rates";
     };
-    return (<div style={S.page}>
+    return (<div className="rvu-readable" style={S.page}>
       {header}
       {siteCard}
       <div style={S.card}>
@@ -879,7 +879,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
               <div style={S.fieldLabel}>Did you go in before or after midnight?</div>
               {[["same", "Before midnight", d.date], ["next", "After midnight", next]].map(function(o) {
                 var on = e.rel === o[0];
-                return (<button key={o[0]} onClick={function() { setRel(i, o[0]); }} style={btn({ display: "block", width: "100%", textAlign: "left", marginTop: 6, ...pick(on), color: on ? "var(--accent-sky)" : "var(--text-primary)" })}>{o[1] + DOT + dayLabel(o[2]) + DOT + maskText(cash(feeOn(o[2]))) + " fee"}</button>);
+                return (<button key={o[0]} onClick={function() { setRel(i, o[0]); }} style={btn({ display: "block", width: "100%", textAlign: "left", marginTop: 6, ...pick(on), color: on ? "var(--accent-sky-soft)" : "var(--text-primary)" })}>{o[1] + DOT + dayLabel(o[2]) + DOT + maskText(cash(feeOn(o[2]))) + " fee"}</button>);
               })}
             </div>}
             {askDN && <div style={{ marginTop: 10 }}>
@@ -948,7 +948,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       {formErr && <div style={{ fontSize: 11, color: amber, marginBottom: 8, lineHeight: 1.5 }}>{formErr}</div>}
       {rateForm.editing && <div style={{ fontSize: 11, color: "var(--text-faint)", marginBottom: 8, lineHeight: 1.5 }}>Editing a version does not change shifts already recorded; after saving you'll be offered a re-price.</div>}
       <div style={{ display: "flex", gap: 8 }}>
-        <button onClick={saveRate} disabled={!formRate} style={btn({ ...primary, flex: 1, opacity: formRate ? 1 : 0.4 })}>Save</button>
+        <button onClick={saveRate} className="rvu-action" disabled={!formRate} style={btn({ ...primary, flex: 1, opacity: formRate ? 1 : 0.4 })}>Save</button>
         <button onClick={function() { setRateForm(null); }} style={btn()}>Cancel</button>
       </div>
     </div>);
@@ -1014,7 +1014,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       {err && <div style={{ fontSize: 11, color: amber, marginTop: 8, lineHeight: 1.5 }}>{err}</div>}
       {rateForm.editing && <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 8, lineHeight: 1.5 }}>Renaming a type keeps its place; recorded shifts change only through the re-price you'll be offered after saving.</div>}
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        <button onClick={saveRate} disabled={!typedRes || !typedRes.version} style={btn({ ...primary, flex: 1, opacity: typedRes && typedRes.version ? 1 : 0.4 })}>Save</button>
+        <button onClick={saveRate} className="rvu-action" disabled={!typedRes || !typedRes.version} style={btn({ ...primary, flex: 1, opacity: typedRes && typedRes.version ? 1 : 0.4 })}>Save</button>
         <button onClick={function() { setRateForm(null); }} style={btn()}>Cancel</button>
       </div>
     </div>);
@@ -1046,7 +1046,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
   // conditional return).
   if (draft) return renderForm();
 
-  return (<div style={S.page}>
+  return (<div className="rvu-readable" style={S.page}>
     <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
       <button onClick={onBack} style={S.backBtn}>Back</button>
       <h1 style={{ ...S.title, marginBottom: 0, flex: 1 }}>Call Pay</h1>
@@ -1199,7 +1199,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           {renaming === s.id
             ? <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <input type="text" value={renameDraft} onChange={function(e) { setRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: 1, fontSize: 13, padding: "10px 12px" }} />
-                <button onClick={function() { saveRename(s.id); }} disabled={!renameDraft.trim() || nameTaken(renameDraft, s.id)} style={btn({ ...primary, opacity: renameDraft.trim() && !nameTaken(renameDraft, s.id) ? 1 : 0.4 })}>Save</button>
+                <button onClick={function() { saveRename(s.id); }} className="rvu-action" disabled={!renameDraft.trim() || nameTaken(renameDraft, s.id)} style={btn({ ...primary, opacity: renameDraft.trim() && !nameTaken(renameDraft, s.id) ? 1 : 0.4 })}>Save</button>
                 <button onClick={function() { setRenaming(null); setRenameDraft(""); }} style={btn()}>Cancel</button>
               </div>
             : <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -1212,7 +1212,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           <div style={{ display: "flex", gap: 4 }}>
             {DAYS.map(function(dn, d) {
               var on = wd.indexOf(d) !== -1;
-              return (<button key={dn} onClick={function() { toggleWeekend(s.id, d); }} style={btn({ flex: 1, padding: 0, fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky)" : "var(--text-faint)" })}>{dn}</button>);
+              return (<button key={dn} onClick={function() { toggleWeekend(s.id, d); }} style={btn({ flex: 1, padding: 0, fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{dn}</button>);
             })}
           </div>
           {builtInDefOf[s.id] && wd.slice().sort().join(",") !== builtInDefOf[s.id].weekendDays.slice().sort().join(",") && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>{"The built-in " + builtInDefOf[s.id].name + " rates count " + dayList(builtInDefOf[s.id].weekendDays) + " as weekend days."}</div>}
@@ -1221,7 +1221,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           <div style={{ display: "flex", gap: 6 }}>
             {[[true, "Earn wRVU credit"], [false, "No wRVU credit"]].map(function(c) {
               var on = (s.casesEarnRVU !== false) === c[0];
-              return (<button key={c[1]} onClick={function() { setSiteCredit(s, c[0]); }} style={btn({ flex: 1, padding: "0 8px", fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky)" : "var(--text-faint)" })}>{c[1]}</button>);
+              return (<button key={c[1]} onClick={function() { setSiteCredit(s, c[0]); }} style={btn({ flex: 1, padding: "0 8px", fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{c[1]}</button>);
             })}
           </div>
           {s.casesEarnRVU === false && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>{"Call cases dated " + fromLabel(CALL_NO_CREDIT_FROM) + " or later are logged with no wRVU credit; earlier ones earn credit."}</div>}
@@ -1260,7 +1260,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
 
       <div style={{ display: "flex", gap: 8, marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border-default)" }}>
         <input type="text" value={newSite} onChange={function(e) { setNewSite(e.target.value); }} placeholder="New site name" style={{ ...S.searchInput, flex: 1, fontSize: 13, padding: "10px 12px" }} />
-        <button onClick={addSite} disabled={!newSite.trim() || nameTaken(newSite, null)} style={btn({ ...primary, opacity: newSite.trim() && !nameTaken(newSite, null) ? 1 : 0.4 })}>Add site</button>
+        <button onClick={addSite} className="rvu-action" disabled={!newSite.trim() || nameTaken(newSite, null)} style={btn({ ...primary, opacity: newSite.trim() && !nameTaken(newSite, null) ? 1 : 0.4 })}>Add site</button>
       </div>
       {newSite.trim() && nameTaken(newSite, null) && <div style={{ fontSize: 11, color: amber, marginTop: 6 }}>A site with that name already exists.</div>}
       {missingDefaults.length > 0 && Object.keys(builtInDefOf).length > 0 && <button onClick={addDefaults} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>{"Add built-in site" + (missingDefaults.length === 1 ? "" : "s") + ": " + missingDefaults.map(function(ds) { return ds.name; }).join(", ")}</button>}
