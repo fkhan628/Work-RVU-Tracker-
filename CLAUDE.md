@@ -666,7 +666,7 @@ the per-file gates below. Run it after EVERY file change.
   Encounter Summary card uses --card-main-from / --card-main-to, never a
   hard-coded gradient (check.js 5f-8). The category / Favorites chip row
   renders only while the ACTIVE procedure has no picked code
-  (`{!curSel && <div style={S.catRow}>}`, the same !curSel both result
+  (`{!curSel && <div style={S.catRow} ref={revealCategory}>}`, the same !curSel both result
   lists lead with, so a category filter is never hidden while a list shows;
   with a code picked the selected card sits right under the search box - or
   under the hernia picker's line or card when the code is one of the twelve
@@ -675,8 +675,10 @@ the per-file gates below. Run it after EVERY file change.
   '+ Add' and the card's x bring it back on Favorites (showFavList resets
   the category to All); typing in the search box, or a Proc tab / proc
   removal that leaves a code-less procedure active, brings it back with the
-  chosen category still highlighted (the row remounts, so a chip far to the
-  right may be scrolled out of view). The search box always stays (check.js
+  chosen category still highlighted. On mount the row's stable ref reveals
+  the pressed chip using only the strip's scrollLeft (ASSET_V 98, 5f-25).
+  Leave manual scrolling alone on re-render. Never move focus, the page or
+  the results list to reveal a chip. The search box always stays (check.js
   5f-12: one row, its chips inside it, curSel never reassigned).
 - History list (ASSET_V 94, 5f-23) wraps Date range, Procedure type,
   Sort and Group independently. Keep the compact chip height and the

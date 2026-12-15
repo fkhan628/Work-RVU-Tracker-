@@ -216,6 +216,18 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
   var curSel = cur.code ? cptMap[cur.code] : null;
   var curMods = cur.mods;
 
+  // A stable ref runs when the strip comes back, not on every keystroke.
+  // Move just this strip. scrollIntoView could also move the page.
+  var revealCategory = useCallback(function(row) {
+    if (!row) return;
+    var chip = row.querySelector('[aria-pressed="true"]');
+    if (!chip) return;
+    var frame = row.getBoundingClientRect();
+    var box = chip.getBoundingClientRect();
+    if (box.left < frame.left || box.width > frame.width) row.scrollLeft += Math.floor(box.left - frame.left);
+    else if (box.right > frame.right) row.scrollLeft += Math.ceil(box.right - frame.right);
+  }, []);
+
   var filtered = useMemo(function() {
     var items = db;
     if (cat !== "All") items = items.filter(function(c) { return c.category === cat; });
@@ -906,7 +918,11 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         did nothing or (Favorites) silently cleared the pick; + Add, the
         card's x, typing in the search box or an empty Proc tab bring it
         back (check.js 5f-12). */}
-    {!curSel && <div style={S.catRow}><button onClick={function() { setCat("All"); setShowFavs(false); }} style={cat === "All" && !showFavs ? S.catBtnActive : S.catBtn}>All</button><button onClick={function() { setShowFavs(true); setCat("All"); updateProc(activeProc, { search: "", code: null }); }} style={showFavs ? { ...S.catBtnActive, color: "var(--accent-amber-soft)", borderColor: "rgba(251,191,36,0.4)", background: "rgba(251,191,36,0.1)" } : { ...S.catBtn, color: "var(--accent-amber-soft)" }}>{"\u2605"} Favorites{favorites.length > 0 ? " (" + favorites.length + ")" : ""}</button>{categories.map(function(c) { return <button key={c} onClick={function() { setCat(c); setShowFavs(false); }} style={cat === c && !showFavs ? S.catBtnActive : S.catBtn}>{c}</button>; })}</div>}
+    {!curSel && <div style={S.catRow} ref={revealCategory}>
+      <button aria-pressed={cat === "All" && !showFavs} onClick={function() { setCat("All"); setShowFavs(false); }} style={cat === "All" && !showFavs ? S.catBtnActive : S.catBtn}>All</button>
+      <button aria-pressed={showFavs} onClick={function() { setShowFavs(true); setCat("All"); updateProc(activeProc, { search: "", code: null }); }} style={showFavs ? { ...S.catBtnActive, color: "var(--accent-amber-soft)", borderColor: "rgba(251,191,36,0.4)", background: "rgba(251,191,36,0.1)" } : { ...S.catBtn, color: "var(--accent-amber-soft)" }}>{"\u2605"} Favorites{favorites.length > 0 ? " (" + favorites.length + ")" : ""}</button>
+      {categories.map(function(c) { return <button key={c} aria-pressed={cat === c && !showFavs} onClick={function() { setCat(c); setShowFavs(false); }} style={cat === c && !showFavs ? S.catBtnActive : S.catBtn}>{c}</button>; })}
+    </div>}
 
     {/* Favorites panel */}
     {!curSel && showFavs && !curSearch.trim() && <div style={S.resultsList}>

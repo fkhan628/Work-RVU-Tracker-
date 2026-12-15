@@ -2047,6 +2047,34 @@ const COMP_MONEY_PIN = 8;
     bad.length === 0, bad.join(", "));
 }
 
+// 5f-25. Run the actual Log mount ref with a horizontally scrolled strip.
+// No page, focus or scrollIntoView API is available to the callback.
+{
+  const src = fs.readFileSync(path.join(JS_DIR, "log.js"), "utf8");
+  const ref = findDeclared(parser.parse(src, AST_OPTS), "revealCategory");
+  const bad = [];
+  if (!ref || !src.includes('<div style={S.catRow} ref={revealCategory}>') ||
+      !src.includes('aria-pressed={cat === c && !showFavs}') || !src.includes('aria-pressed={showFavs}') ||
+      !src.includes('aria-pressed={cat === "All" && !showFavs}')) bad.push("mount ref or chip state");
+  if (ref) try {
+    const reveal = require("vm").runInNewContext(src.slice(ref.start, ref.end), {
+      useCallback: (fn, deps) => { if (!deps || deps.length) bad.push("unstable ref"); return fn; }
+    });
+    reveal(null);
+    const rect = (left, right) => ({ left, right, width: right - left });
+    for (const [box, delta] of [[null, 0], [rect(36, 160), 0], [rect(16, 304), 0],
+        [rect(245, 340.5), 37], [rect(8600, 8680), 8376], [rect(-20.5, 100), -37], [rect(180, 530), 164]]) {
+      let x = 80, writes = 0;
+      const row = { getBoundingClientRect: () => rect(16, 304),
+        querySelector: sel => sel === '[aria-pressed="true"]' && box ? { getBoundingClientRect: () => box } : null,
+        get scrollLeft() { return x; }, set scrollLeft(v) { x = v; writes++; } };
+      reveal(Object.freeze(row));
+      if (x !== 80 + delta || writes !== (delta ? 1 : 0)) bad.push("delta " + delta);
+    }
+  } catch (e) { bad.push(e.message); }
+  check("5f-25: Log reveals the selected chip on mount using only the strip's horizontal scroll", !bad.length, bad.join(", "));
+}
+
 // 5f-13. Theme colour tokens (CLAUDE.md "Theme colours"). styles.js gives
 // every token a value in BOTH the :root (dark) and body.light-mode blocks,
 // and every var(--x) a js file uses is one of them (an undefined token
