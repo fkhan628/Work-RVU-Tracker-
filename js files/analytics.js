@@ -329,7 +329,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     var dmNC = creditSplit.nc.filter(function(e) { return e.date.slice(0, 7) === detailMonth; });
     var dmNCRVU = dmNC.reduce(function(s, e) { return s + noCreditRVU(e); }, 0);
 
-    return (<div style={S.page}>
+    return (<div className="rvu-readable" style={S.page}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}><button onClick={function() { setDetailMonth(null); }} style={S.backBtn}>Back</button><h1 style={{ ...S.title, marginBottom: 0 }}>{monthLabel(detailMonth)}</h1><CompEye showComp={showComp} toggleComp={toggleComp} style={{ marginLeft: "auto" }} /></div>
       <div style={S.statsRow}>
         <div style={S.statCard}><div style={S.statValue}>{dm.rvu.toFixed(1)}</div><div style={S.statLabel}>wRVUs</div></div>
@@ -367,7 +367,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     else fail();
   };
 
-  return (<div style={S.page}>
+  return (<div className="rvu-readable" style={S.page}>
     <div style={{ ...S.header, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><h1 style={S.title}>Trends</h1><CompEye showComp={showComp} toggleComp={toggleComp} /></div>
 
     {/* Year selector - same pattern and same year set as the Dashboard */}
@@ -467,8 +467,8 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 12 }}>Share of procedures (grey) vs share of wRVUs (color) - what fills time vs what pays</div>
       {caseMix.list.length === 0 ? <div style={emptyHint}>{noneText}</div> : caseMix.list.map(function(c, i) {
         var catColors = ["#0ea5e9","#10b981","#8b5cf6","#f59e0b","#ef4444","#ec4899","#06b6d4","#f97316"];
-        // The figure's text twins: same colours in dark, readable shades in light.
-        var catText = ["var(--accent-sky)","var(--accent-green)","var(--accent-violet-deep)","var(--accent-amber)","var(--accent-red)","var(--accent-pink)","var(--accent-cyan)","var(--accent-orange)"];
+        // Match each bar's hue, with lighter text on dark cards.
+        var catText = ["var(--accent-sky)","var(--accent-green)","var(--accent-violet)","var(--accent-amber)","var(--accent-red-soft)","var(--accent-pink-soft, var(--accent-pink))","var(--accent-cyan)","var(--accent-orange)"];
         var color = catColors[i % catColors.length];
         var caseShare = caseMix.totalProcs > 0 ? (c.count / caseMix.totalProcs * 100) : 0;
         var rvuShare = caseMix.totalRVU > 0 ? (c.rvu / caseMix.totalRVU * 100) : 0;

@@ -690,7 +690,7 @@ the per-file gates below. Run it after EVERY file change.
   the --text-* greys or an --accent-* hue (sky, green, amber, violet, red,
   plus their soft / pale / deep variants, --accent-star and the Case Mix
   pink / cyan / orange) - never a raw hex: each accent's DARK value is the
-  literal it replaced (dark mode unchanged) and its LIGHT value is a darker
+  literal it replaced (dark defaults pinned) and its LIGHT value is a darker
   shade of the same hue, at least 4.5:1 on white and the page #f1f5f9 (most
   also on their pale tints; star, cyan and orange drop below 4.5:1 on a 0.1
   tint of their own hue, so keep them off tints). Light red (#9f1239) and
@@ -727,6 +727,14 @@ the per-file gates below. Run it after EVERY file change.
   colours equal index.html's body / body.light-mode / #pin-lock backgrounds
   and the static meta (check.js 5f-15). manifest.json's theme_color stays
   dark (launch only).
+- Readable captions (ASSET_V 73, check.js 5f-13a): Trends and its
+  month detail opt in with className="rvu-readable" on each S.page.
+  In dark mode only, the page maps --text-dim and --text-faint to
+  --text-muted, including shared labels. Keep the root values pinned.
+  Case Mix figures use --accent-violet, --accent-red-soft and
+  --accent-pink-soft for those three hues. The marks keep their own
+  palette. The pink fallback is for an older styles.js. Test all eight
+  text colours on the page, card and both gradient stops in both themes.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the

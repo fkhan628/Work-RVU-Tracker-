@@ -2041,7 +2041,7 @@ const COMP_MONEY_PIN = 8;
 // and every var(--x) a js file uses is one of them (an undefined token
 // silently falls back to black text / a transparent background). The accent
 // and track tokens keep the DARK value of the literal they replaced, so dark
-// mode is unchanged (THEME_DARK pins them, SURFACE_DARK the existing surface
+// defaults stay unchanged (THEME_DARK pins them, SURFACE_DARK the existing surface
 // and text tokens those literals map to); every text token's LIGHT value
 // (--text-*, --accent-*, --global-*, --selected-code; --text-ghost exempt) is
 // at least 4.5:1 on white and on the light page (#f1f5f9), and a new one
@@ -2056,7 +2056,7 @@ const COMP_MONEY_PIN = 8;
     "accent-sky": "#0ea5e9", "accent-sky-soft": "#38bdf8", "accent-green": "#10b981", "accent-green-soft": "#34d399",
     "accent-amber": "#f59e0b", "accent-amber-soft": "#fbbf24", "accent-amber-pale": "#fcd34d", "accent-star": "#fbbf24",
     "accent-violet": "#a78bfa", "accent-violet-deep": "#8b5cf6", "accent-red": "#ef4444", "accent-red-soft": "#f87171",
-    "accent-pink": "#ec4899", "accent-cyan": "#06b6d4", "accent-orange": "#f97316",
+    "accent-pink": "#ec4899", "accent-pink-soft": "#f472b6", "accent-cyan": "#06b6d4", "accent-orange": "#f97316",
     "bg-track": "rgba(51,65,85,0.6)", "bg-track-deep": "#0f172a", "mark-goal": "rgba(251,191,36,0.5)",
     "tag-bg": "rgba(100,116,139,0.15)", "bar-rest-from": "#334155", "bar-rest-to": "#475569",
     "text-bright": "#f8fafc", "text-primary": "#e2e8f0", "text-secondary": "#cbd5e1", "text-muted": "#94a3b8",
@@ -2140,7 +2140,29 @@ const COMP_MONEY_PIN = 8;
   });
   if (colorProps < 300 || bgProps < 200) bad.push("only " + colorProps + " style color / " + bgProps + " background properties seen - the walk is broken");
   if (darkExempt !== 3) bad.push("log.js: " + darkExempt + " rgba(30,41,59,0.5) backgrounds, want exactly 3 (the hidden scan buttons' no-key state)");
-  check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark values pinned (dark mode unchanged); every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
+  // 5f-13a. The dark page rule is opt-in. Check the actual two Trends
+  // returns, the eight Case Mix text roles and their gradient endpoints.
+  // The live scan covers the cascade, tints and any clipped or hidden text.
+  const readablePages = (file, count) => {
+    const src = fs.readFileSync(path.join(JS_DIR, file), "utf8");
+    const roots = src.match(/<div\b[^>]*\bstyle=\{S\.page\}[^>]*>/g) || [];
+    return roots.length === count && roots.every(x => x === '<div className="rvu-readable" style={S.page}>');
+  };
+  const legible = (role, surface) => [dark, light].every(theme => {
+    const ink = rgb(theme[role]), bg = rgb(theme[surface]);
+    return ink && bg && ratio(ink, bg) >= 4.5;
+  });
+  const trendText = ["accent-sky", "accent-green", "accent-violet", "accent-amber",
+    "accent-red-soft", "accent-pink-soft", "accent-cyan", "accent-orange"];
+  const trendVars = trendText.map(k => k === "accent-pink-soft" ? "var(--accent-pink-soft, var(--accent-pink))" : "var(--" + k + ")");
+  const trendSrc = fs.readFileSync(path.join(JS_DIR, "analytics.js"), "utf8");
+  check("5f-13a: Trends and month detail opt into readable dark captions, Case Mix figures clear 4.5:1 in both themes",
+    ss.includes('"body:not(.light-mode) .rvu-readable { --text-dim: var(--text-muted); --text-faint: var(--text-muted); }"') &&
+    readablePages("analytics.js", 2) &&
+    trendSrc.includes("var catText = " + JSON.stringify(trendVars) + ";") &&
+    trendSrc.includes("color: catText[i % catText.length]") &&
+    ["text-muted"].concat(trendText).every(k => ["bg-base", "bg-card", "card-main-from", "card-main-to"].every(bg => legible(k, bg))));
+  check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }
 

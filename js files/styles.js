@@ -41,6 +41,7 @@
     "  --accent-red: #ef4444;",
     "  --accent-red-soft: #f87171;",
     "  --accent-pink: #ec4899;",
+    "  --accent-pink-soft: #f472b6;",
     "  --accent-cyan: #06b6d4;",
     "  --accent-orange: #f97316;",
     "  --bg-track: rgba(51,65,85,0.6);",
@@ -92,6 +93,7 @@
     "  --accent-red: #9f1239;",
     "  --accent-red-soft: #9f1239;",
     "  --accent-pink: #be185d;",
+    "  --accent-pink-soft: #be185d;",
     "  --accent-cyan: #0e7490;",
     "  --accent-orange: #c2410c;",
     "  --bg-track: #e2e8f0;",
@@ -107,6 +109,8 @@
     "  --overlay-bg: rgba(0,0,0,0.45);",
     "  color-scheme: light;",
     "}",
+    /* Opt in per view, including its shared labels. Leave light mode alone. */
+    "body:not(.light-mode) .rvu-readable { --text-dim: var(--text-muted); --text-faint: var(--text-muted); }",
     /* --- Animations --- */
     "@keyframes rvuFadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }",
     "@keyframes rvuSlideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }",
