@@ -192,10 +192,21 @@ the per-file gates below. Run it after EVERY file change.
   finishRestore (check.js asserts parity), give it repairData +
   validateData shape rules, and read it as `(data.x || [])` - last-good
   recovery can return a snapshot that predates the field.
-- A repairData loss notice goes into lossMsgs (never a direct
-  showDataAlert from a rule): it is shown once and also returned as
-  fixed.loss, which recoverFromBad carries into its recovery banner
-  (showDataAlert keeps ONE bar; check.js pins this).
+- A repairData loss notice goes into lossMsgs and fixed.loss. During
+  load, defer notices until validation. Show only the chosen copy's
+  notice, including snapshot loss text on the recovery panel.
+- Recovery (ASSET_V NEXT, A3). A bad primary pauses BOTH automatic
+  writers across reloads, even if the one raw copy cannot fit. Keep
+  the original in place. Check both strings again before a confirmed
+  replacement, verify the write, then clear the copy and reload.
+  A storage read failure permits retry, never automatic replacement.
+  The panel reuses Settings' encrypted file controls without marking
+  a successful backup. The snapshot is a normal backup. The original
+  is a manual recovery file containing only { damagedStore: raw }.
+  Never send that string to the ordinary restore writer.
+  Use runStoreTask and writePrimary for confirmed recovery. A cached
+  Settings without recoveryFiles leaves only Retry. A cached App sees
+  a reload notice and cannot write during recovery.
 - Call-pay math has ONE implementation in utils.js (payHolidayName,
   classifyPayEvent, computeShiftPay, rateInForce, plus the entry helpers
   addDaysYMD/payDefaultShiftDate/payStartBack, the shift-form draft rules

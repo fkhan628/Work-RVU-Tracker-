@@ -1353,9 +1353,9 @@ function backupNudgeDue(st, today, itemCount) {
 }
 function backupFileName(today) { return "rvu-backup-" + (isYMD(today) ? today : todayLocal()) + ".txt"; }
 
-// Forensic copy of a store that failed to load. SINGLE key, always overwritten,
-// never accumulates. Cleared on the next clean load and on user dismissal of the
-// recovery alert - it must never become a lingering plaintext copy of the data.
+// One raw copy at most. A paused recovery keeps the original in SK
+// even if this extra copy cannot fit. Clear only after a clean load
+// or a confirmed replacement that reads back successfully.
 var CORRUPT_KEY = "rvu-tracker-data-corrupt";
 function clearCorruptCopy() { try { localStorage.removeItem(CORRUPT_KEY); } catch(e) {} }
 
@@ -1923,9 +1923,8 @@ function repairData(d, deferNotice) {
       lossMsgs.push((ncOne ? "The no-credit mark on procedure " : "The no-credit marks on " + ncBad.length + " procedures (") + ncBad.slice(0, 5).join(", ") + (ncBad.length > 5 ? " and " + (ncBad.length - 5) + " more" : "") + (ncOne ? " was" : ") were") + " unreadable and removed - " + (ncOne ? "it counts" : "they count") + " for wRVU credit, as before. Check " + (ncOne ? "it" : "them") + " in History.");
     }
   }
-  // The banner text also rides on the result as fixed.loss (a non-index
-  // property: length/join/JSON are unchanged) so recoverFromBad, whose own
-  // banner replaces this one, can carry it.
+  // During startup show only the chosen copy's loss text, once.
+  // Other callers still receive the immediate banner and fixed.loss.
   if (lossMsgs.length > 0) { fixed.loss = lossMsgs.join(" "); if (!deferNotice) showRepairNotice(fixed); }
   return fixed;
 }
@@ -1934,27 +1933,56 @@ function showRepairNotice(fixed) {
   if (fixed.loss) showDataAlert(fixed.loss);
 }
 
-// Loud recovery: never silently substitute older data for newer. Preserve the
-// failing store first, tell the user exactly what state they are in, and make
-// clear the preserved copy is a forensic lifeboat, not a one-click restore.
+// The panel is the only recovery notice. Never mount an editable view
+// or run either automatic save while the original is awaiting a decision.
+var pendingRecovery = null;
 function recoverFromBad(raw, reason) {
-  var preserved = false;
-  try { if (raw && storeCurrent()) { localStorage.setItem(CORRUPT_KEY, raw); preserved = true; } } catch(e) {}
-  var preservedMsg = preserved
-    ? " The unreadable data was preserved as a raw forensic copy (it can NOT be restored with one click - recovery requires manual work). Dismissing this notice DISCARDS that copy."
-    : " The unreadable data could NOT be preserved (storage full).";
-  // showDataAlert keeps ONE bar, so the snapshot's repair-loss notice
-  // (fixed.loss) goes inside the recovery banner or it is never seen.
-  var lg = null, lgLoss = "";
-  try { lg = loadLastGood(); if (lg) { var lgFixed = repairData(lg); if (lgFixed && lgFixed.loss) lgLoss = " In that snapshot: " + lgFixed.loss; } } catch(e) { lg = null; }
-  if (lg && validateData(lg)) {
-    var age = "";
-    try { var ts = localStorage.getItem(LAST_GOOD_TIME_KEY); if (ts) age = " (saved " + ts + ")"; } catch(e) {}
-    showDataAlert("DATA RECOVERY: your saved data " + reason + ". An older snapshot" + age + " was loaded instead - anything logged after that snapshot is NOT in the app right now." + lgLoss + preservedMsg + " Export a backup from Settings before continuing.", clearCorruptCopy);
-    return lg;
+  var copy = false, text, lg = null, age = "", loss = "";
+  if (raw !== null) {
+    try {
+      if (localStorage.getItem(SK) === raw) {
+        if (localStorage.getItem(CORRUPT_KEY) !== raw) localStorage.setItem(CORRUPT_KEY, raw);
+        copy = true;
+      }
+    } catch (e) {}
   }
-  showDataAlert("DATA RECOVERY FAILED: your saved data " + reason + " and no valid snapshot exists, so the app is starting EMPTY." + preservedMsg, clearCorruptCopy);
-  return defState();
+  try {
+    text = localStorage.getItem(LAST_GOOD_KEY);
+    var candidate = text && JSON.parse(text);
+    if (candidate) {
+      var fixed = repairData(candidate, true);
+      if (validateData(candidate) && !backupProblem(candidate)) {
+        lg = candidate;
+        if (fixed.loss) loss = " In that snapshot: " + fixed.loss;
+      }
+    }
+  } catch (e) {}
+  try { var ts = localStorage.getItem(LAST_GOOD_TIME_KEY); if (ts) age = " (saved " + ts + ")"; } catch (e) {}
+  var message = "Your saved data " + reason + ". Saving is paused. ";
+  message += lg ? "An older snapshot" + age + " has " + lg.entries.length + (lg.entries.length === 1 ? " procedure" : " procedures") + ". Later changes may be missing." + loss
+    : "No usable snapshot was found.";
+  if (raw === null || text === undefined) message += " Storage could not be read. Retry before replacing anything.";
+  if (raw !== null) message += copy ? " The original and a separate raw copy are still on this device."
+    : " No extra copy was made. The app has not replaced the original.";
+  pendingRecovery = { raw: raw, text: text, snapshot: lg, message: message, canReplace: raw !== null && text !== undefined };
+  return lg || defState();
+}
+
+// Only the panel's confirmed action may write. Check both inputs again
+// after the user has had time to export, and keep the gate on any failure.
+function acceptRecovery() {
+  var r = pendingRecovery;
+  if (!r || !r.canReplace) return "Retry reading saved data first.";
+  try {
+    var next = r.snapshot || defState();
+    if (localStorage.getItem(LAST_GOOD_KEY) !== r.text || localStorage.getItem(SK) !== r.raw)
+      return "Saved data changed. Retry to check it again.";
+    if (!writePrimary(next, r)) return "Saved data changed. Retry to check it again.";
+    if (localStorage.getItem(SK) !== _storeBase) return "Could not verify the save. Retry to check saved data.";
+    clearCorruptCopy();
+    pendingRecovery = null;
+    return "";
+  } catch (e) { return "Could not save or verify the replacement. Free up space and retry."; }
 }
 
 // One exact baseline per document, including null for an absent primary.
@@ -1967,7 +1995,8 @@ function storeCurrent() {
   _storePaused = true;
   return false;
 }
-function writePrimary(d) {
+function writePrimary(d, recovery) {
+  if (pendingRecovery && recovery !== pendingRecovery) return false;
   var raw = JSON.stringify(d);
   if (!storeCurrent()) return false;
   localStorage.setItem(SK, raw);
@@ -1994,6 +2023,7 @@ function runStoreTask(task, onPause) {
 function loadData() {
   _storeBase = undefined;
   _storePaused = false;
+  pendingRecovery = null;
   var raw = null;
   try {
     raw = localStorage.getItem(SK);
@@ -2006,8 +2036,9 @@ function loadData() {
     // Legacy field: carried through so repairData can run the one-time
     // reconMonths -> institutionData migration, after which it is deleted.
     if (s.reconMonths !== undefined) d.reconMonths = s.reconMonths;
-    var repaired = repairData(d);
-    if (validateData(d)) {
+    var repaired = repairData(d, true);
+    if (validateData(d) && !backupProblem(d)) {
+      if (repaired.loss) showDataAlert(repaired.loss);
       if (repaired.length > 0) {
         // Persist the self-heal so the bad value is gone for good,
         // not re-coerced on every boot.
@@ -2021,7 +2052,7 @@ function loadData() {
     return recoverFromBad(raw, "failed validation");
   } catch(e) {
     console.error("RVU Tracker: loadData error, attempting recovery:", e);
-    return recoverFromBad(raw, "could not be read (" + (e && e.message ? e.message : "parse error") + ")");
+    return recoverFromBad(raw, "could not be read");
   }
 }
 var _saveGoodCounter = 0;
@@ -2033,6 +2064,10 @@ function writeStore(d) {
   return true;
 }
 function saveData(d, hasPauseUI) {
+  if (pendingRecovery) {
+    if (!hasPauseUI) showDataAlert("Saving is paused. Reload the app to recover saved data.");
+    return;
+  }
   try {
     if (!writeStore(d) && !hasPauseUI) showDataAlert("Saving stopped. Saved data changed or could not be checked. Back up this copy before reloading.");
   } catch(e) {
@@ -4924,6 +4959,7 @@ function backupProblem(d, restoring) {
 }
 
 function saveLastGood(d) {
+  if (pendingRecovery) return;
   try {
     if (backupProblem(d)) return;
     var raw = JSON.stringify(d);

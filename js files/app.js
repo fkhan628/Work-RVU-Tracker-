@@ -103,6 +103,7 @@ function App() {
     if (typeof runStoreTask !== "function") { setSavePaused(true); return; }
     runStoreTask(function() {
       var initialData = loadData();
+      if (typeof pendingRecovery !== "undefined" && pendingRecovery) { setLoaded(true); return; }
       if (validateData(initialData)) saveLastGood(initialData);
       setData(initialData); setLoaded(true);
     }, function() { setSavePaused(true); });
@@ -129,6 +130,7 @@ function App() {
     });
   };
   useEffect(function() {
+    if (typeof pendingRecovery !== "undefined" && pendingRecovery) return;
     if (!loaded || savePaused || typeof runStoreTask !== "function") return;
     var saved = restoredData.current;
     restoredData.current = null;
@@ -232,6 +234,8 @@ function App() {
   if (!loaded) return <div style={S.loading}>{savePaused
     ? <button style={S.secondaryBtn} onClick={function() { location.reload(); }}>Could not check saved data. Retry</button>
     : "Loading..."}</div>;
+  if (typeof pendingRecovery !== "undefined" && pendingRecovery)
+    return <RecoveryPanel recovery={pendingRecovery} data={data} db={db} showComp={showComp} toggleComp={toggleComp} />;
   return (
     <div style={S.shell} className="rvu-shell"><div style={S.app}>
       {savePaused && <div role="alert" style={{ flexShrink: 0, padding: 12, background: "var(--bg-card)", color: "var(--text-primary)", fontSize: 14, lineHeight: 1.4 }}>
@@ -278,6 +282,40 @@ function App() {
       <Nav view={view} setView={setView} />
     </div></div>
   );
+}
+
+// Only the encrypted file controls from More are available here.
+function RecoveryPanel({ recovery, data, db, showComp, toggleComp }) {
+  var r = recovery;
+  // A cached Settings would mount the entire editable More tab here.
+  var ready = typeof Settings === "function" && Settings.recoveryFiles === true &&
+    typeof runStoreTask === "function" && typeof acceptRecovery === "function";
+  var replace = function() {
+    if (!ready) return;
+    if (r.snapshot) {
+      if (!confirm("Replace the original with this older snapshot and discard the raw copy? Later changes will be lost.")) return;
+    } else if (prompt("This discards the damaged data and starts empty. Type START EMPTY to continue:") !== "START EMPTY") return;
+    var answered = false;
+    runStoreTask(function() {
+      var error = acceptRecovery();
+      answered = true;
+      if (error) alert(error);
+      else location.reload();
+    }, function() { if (!answered) alert("Saved data changed. Retry to check it again."); });
+  };
+  return <div style={S.shell} className="rvu-shell"><div style={S.app}>
+    <div style={S.content} className="rvu-content"><div className="rvu-readable" style={S.page}>
+      <div role="alert" style={S.card}>
+        <h1 style={{ ...S.title, color: "var(--accent-red-soft)" }}>Data recovery</h1>
+        <div style={{ color: "var(--text-primary)", lineHeight: 1.5 }}>{r.message}</div>
+      </div>
+      <button style={{ ...S.secondaryBtn, minHeight: 44 }} onClick={function() { location.reload(); }}>Retry reading saved data</button>
+      {!ready && <div role="alert" style={{ color: "var(--text-primary)" }}>Reload the app before recovering saved data.</div>}
+      {ready && r.raw !== null && <Settings data={data} db={db} showComp={showComp} toggleComp={toggleComp} recoveryFile={{ value: { damagedStore: r.raw }, original: true }} />}
+      {ready && r.snapshot && <Settings data={data} db={db} showComp={showComp} toggleComp={toggleComp} recoveryFile={{ value: r.snapshot }} />}
+      {ready && r.canReplace && <button style={S.saveBtn} onClick={replace}>{r.snapshot ? "Use older snapshot" : "Start empty"}</button>}
+    </div></div>
+  </div></div>;
 }
 
 function Nav({ view, setView }) {
