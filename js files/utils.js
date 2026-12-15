@@ -2052,7 +2052,9 @@ function loadData() {
     // reconMonths -> institutionData migration, after which it is deleted.
     if (s.reconMonths !== undefined) d.reconMonths = s.reconMonths;
     var repaired = repairData(d, true);
-    if (validateData(d) && !backupProblem(d)) {
+    // Only backupProblem's fixed wording and row number belong in the notice.
+    var problem = backupProblem(d);
+    if (validateData(d) && !problem) {
       if (repaired.loss) showDataAlert(repaired.loss);
       if (repaired.length > 0) {
         // Persist the self-heal so the bad value is gone for good,
@@ -2064,7 +2066,7 @@ function loadData() {
       return d;
     }
     console.warn("RVU Tracker: primary data failed validation even after repair");
-    return recoverFromBad(raw, "failed validation");
+    return recoverFromBad(raw, "failed validation" + (problem ? " (" + problem + ")" : ""));
   } catch(e) {
     console.error("RVU Tracker: loadData error, attempting recovery:", e);
     return recoverFromBad(raw, "could not be read");

@@ -221,7 +221,10 @@ the per-file gates below. Run it after EVERY file change.
   Never send that string to the ordinary restore writer.
   Use runStoreTask and writePrimary for confirmed recovery. A cached
   Settings without recoveryFiles leaves only Retry. A cached App sees
-  a reload notice and cannot write during recovery.
+  a reload notice and cannot write during recovery. Since ASSET_V 91
+  a primary that fails validation names backupProblem's reason in
+  the notice ("unreadable procedure at row 12"): only that fixed text
+  and row number, never a value from the row (S6).
 - Call-pay math has ONE implementation in utils.js (payHolidayName,
   classifyPayEvent, computeShiftPay, rateInForce, plus the entry helpers
   addDaysYMD/payDefaultShiftDate/payStartBack, the shift-form draft rules

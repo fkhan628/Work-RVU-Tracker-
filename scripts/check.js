@@ -7680,7 +7680,7 @@ if (sb) {
     // text must stay out of the FAILED banner.
     mem[SK8] = bad8; mem[LG8] = JSON.stringify(Object.assign(ncStore([ncE(1, "x")]), { settings: { ratePerRVU: "abc" } }));
     const rF = sb.loadData(), bF = last8();
-    const HEAD8 = "Your saved data failed validation. Saving is paused. ";
+    const HEAD8 = "Your saved data failed validation (unreadable settings). Saving is paused. ";
     const tail8 = " The original and a separate raw copy are still on this device.";
     check("repairData exposes its loss text as fixed.loss (same text as its banner; length unchanged); in-shape data has none",
       fL.loss === LOSS8 && bL.length === 1 && bL[0] === LOSS8 && fL.length === 1 && fL[0] === "entries.noCredit" &&
@@ -7696,6 +7696,18 @@ if (sb) {
       bE === HEAD8 + "No usable snapshot was found." + tail8 && bF === bE &&
       rE.entries.length === 0 && sb.validateData(rE) === true && rF.entries.length === 0,
       JSON.stringify({ bC, bLg, bE, bF }));
+    // S6. Name the first bad primary row without printing its contents.
+    // A rejected snapshot's different problem must not replace that reason.
+    const rows = Array.from({ length: 11 }, (_, i) => ({ ...ncE(1), id: "sample-" + i }));
+    const rejected = mem[LG8], failures = [];
+    for (const field of [{ baseRVU: "sample amount" }, { encounterId: { note: "sample note" } }]) {
+      const raw = JSON.stringify(ncStore([...rows, { ...ncE(2), ...field }]));
+      mem[SK8] = raw;
+      sb.loadData();
+      if (last8() !== "Your saved data failed validation (unreadable procedure at row 12). Saving is paused. No usable snapshot was found." + tail8 ||
+          mem[SK8] !== raw || mem[CK8] !== raw || mem[LG8] !== rejected) failures.push(Object.keys(field)[0]);
+    }
+    check("S6: recovery names the primary row without row values and preserves both stores", !failures.length, failures.join(", "));
   } finally { sb.pendingRecovery = null; sb.localStorage = realLS8; sb.console = realConsole8; sb.showDataAlert = realAlert8; }
 
   // ---- 7b: call cases and wRVU credit (made-up site names; built-in names
