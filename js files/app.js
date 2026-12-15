@@ -236,6 +236,10 @@ function App() {
     : "Loading..."}</div>;
   if (typeof pendingRecovery !== "undefined" && pendingRecovery)
     return <RecoveryPanel recovery={pendingRecovery} data={data} db={db} showComp={showComp} toggleComp={toggleComp} />;
+  // Cached History maps e.modifiers directly. Never change the stored row
+  // to accommodate that renderer during an update.
+  var historyNeedsReload = view === "history" && (typeof History !== "function" ||
+    (!History.acceptsMissingModifiers && data.entries.some(function(e) { return !e || !Array.isArray(e.modifiers); })));
   return (
     <div style={S.shell} className="rvu-shell"><div style={S.app}>
       {savePaused && <div role="alert" style={{ flexShrink: 0, padding: 12, background: "var(--bg-card)", color: "var(--text-primary)", fontSize: 14, lineHeight: 1.4 }}>
@@ -251,7 +255,9 @@ function App() {
         {view === "analytics" && <ErrorBoundary name="Trends" onRetry={goHome} key="eb-analytics"><Analytics data={data} db={db} setView={setView} showComp={showComp} toggleComp={toggleComp} openHistory={openHistory} /></ErrorBoundary>}
         {view === "compare" && <ErrorBoundary name="Compare" onRetry={goHome} key="eb-compare"><Compare data={data} upd={upd} setView={setView} showComp={showComp} toggleComp={toggleComp} /></ErrorBoundary>}
         {view === "import" && <ErrorBoundary name="Import" onRetry={goHome} key="eb-import"><Import data={data} cptMap={cptMap} upd={upd} setView={setView} showUndo={showUndo} /></ErrorBoundary>}
-        {view === "history" && <ErrorBoundary name="History" onRetry={goHome} key="eb-history"><History data={data} db={db} cptMap={cptMap} categories={categories} upd={upd} setView={setView} showUndo={showUndo} historyPreset={historyPreset} /></ErrorBoundary>}
+        {view === "history" && (historyNeedsReload
+          ? <div style={S.page}><button style={S.secondaryBtn} onClick={function() { location.reload(); }}>Reload the app to view History</button></div>
+          : <ErrorBoundary name="History" onRetry={goHome} key="eb-history"><History data={data} db={db} cptMap={cptMap} categories={categories} upd={upd} setView={setView} showUndo={showUndo} historyPreset={historyPreset} /></ErrorBoundary>)}
         {view === "settings" && <ErrorBoundary name="Settings" onRetry={goHome} key="eb-settings"><Settings data={data} db={db} cptMap={cptMap} categories={categories} upd={upd} commitRestore={commitRestore} setView={setView} theme={theme} toggleTheme={toggleTheme} showComp={showComp} toggleComp={toggleComp} openAcute={openAcute} openCallPay={openCallPay} showUndo={showUndo} openHistory={openHistory} backupFocus={backupFocus} openDirectorships={openDirectorships} /></ErrorBoundary>}
         {view === "acute" && <ErrorBoundary name="Acute Care History" onRetry={goHome} key="eb-acute"><AcuteHistory data={data} onBack={function() { setView(acuteFrom); }} /></ErrorBoundary>}
         {view === "callpay" && <ErrorBoundary name="Call Pay" onRetry={function() { callPayDraft.current = null; goHome(); }} key="eb-callpay"><CallPay data={data} upd={upd} onBack={function() { setView(callPayFrom); }} showComp={showComp} toggleComp={toggleComp} showUndo={showUndo} focus={callPayFocus} keep={callPayDraft} /></ErrorBoundary>}
@@ -293,8 +299,10 @@ function RecoveryPanel({ recovery, data, db, showComp, toggleComp }) {
   var replace = function() {
     if (!ready) return;
     if (r.snapshot) {
-      if (!confirm("Replace the original with this older snapshot and discard the raw copy? Later changes will be lost.")) return;
-    } else if (prompt("This discards the damaged data and starts empty. Type START EMPTY to continue:") !== "START EMPTY") return;
+      if (!confirm(r.envelope ? "Use this older snapshot as your saved data? Any later changes will be lost."
+        : "Replace the original with this older snapshot and discard the raw copy? Later changes will be lost.")) return;
+    } else if (prompt(r.envelope ? "This replaces the saved data and any snapshot with an empty store. Type START EMPTY to continue:"
+      : "This discards the damaged data and starts empty. Type START EMPTY to continue:") !== "START EMPTY") return;
     var answered = false;
     runStoreTask(function() {
       var error = acceptRecovery();
@@ -312,7 +320,7 @@ function RecoveryPanel({ recovery, data, db, showComp, toggleComp }) {
       <button style={{ ...S.secondaryBtn, minHeight: 44 }} onClick={function() { location.reload(); }}>Retry reading saved data</button>
       {!ready && <div role="alert" style={{ color: "var(--text-primary)" }}>Reload the app before recovering saved data.</div>}
       {ready && r.raw !== null && <Settings data={data} db={db} showComp={showComp} toggleComp={toggleComp} recoveryFile={{ value: { damagedStore: r.raw }, original: true }} />}
-      {ready && r.snapshot && <Settings data={data} db={db} showComp={showComp} toggleComp={toggleComp} recoveryFile={{ value: r.snapshot }} />}
+      {ready && r.snapshot && <Settings data={data} db={db} showComp={showComp} toggleComp={toggleComp} recoveryFile={{ value: r.snapshot, duplicateIds: r.duplicateIds }} />}
       {ready && r.canReplace && <button style={S.saveBtn} onClick={replace}>{r.snapshot ? "Use older snapshot" : "Start empty"}</button>}
     </div></div>
   </div></div>;

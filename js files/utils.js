@@ -1936,9 +1936,9 @@ function showRepairNotice(fixed) {
 // The panel is the only recovery notice. Never mount an editable view
 // or run either automatic save while the original is awaiting a decision.
 var pendingRecovery = null;
-function recoverFromBad(raw, reason) {
+function recoverFromBad(raw, reason, envelope) {
   var copy = false, text, lg = null, age = "", loss = "";
-  if (raw !== null) {
+  if (!envelope && raw !== null) {
     try {
       if (localStorage.getItem(SK) === raw) {
         if (localStorage.getItem(CORRUPT_KEY) !== raw) localStorage.setItem(CORRUPT_KEY, raw);
@@ -1948,8 +1948,16 @@ function recoverFromBad(raw, reason) {
   }
   try {
     text = localStorage.getItem(LAST_GOOD_KEY);
+    // Only two absent keys mean a fresh install or completed Reset.
+    if (envelope && raw === null && text === null) {
+      if (storeCurrent()) clearCorruptCopy();
+      return defState();
+    }
     var candidate = text && JSON.parse(text);
-    if (candidate) {
+    if (candidate && Array.isArray(candidate.entries)) {
+      var st = candidate.settings;
+      if (st === undefined || (dirPlainObj(st) && st.ratePerRVU === undefined))
+        candidate.settings = { ...defSettings(), ...st };
       var fixed = repairData(candidate, true);
       if (validateData(candidate) && !backupProblem(candidate)) {
         lg = candidate;
@@ -1958,13 +1966,18 @@ function recoverFromBad(raw, reason) {
     }
   } catch (e) {}
   try { var ts = localStorage.getItem(LAST_GOOD_TIME_KEY); if (ts) age = " (saved " + ts + ")"; } catch (e) {}
-  var message = "Your saved data " + reason + ". Saving is paused. ";
-  message += lg ? "An older snapshot" + age + " has " + lg.entries.length + (lg.entries.length === 1 ? " procedure" : " procedures") + ". Later changes may be missing." + loss
-    : "No usable snapshot was found.";
-  if (raw === null || text === undefined) message += " Storage could not be read. Retry before replacing anything.";
-  if (raw !== null) message += copy ? " The original and a separate raw copy are still on this device."
+  var message = (envelope ? "Saved data " : "Your saved data ") + reason + ". Saving is paused. ";
+  var canReplace = text !== undefined && (envelope || raw !== null);
+  if (envelope && !canReplace) message += "The snapshot could not be read. Retry before replacing anything.";
+  else {
+    message += lg ? "An older snapshot" + age + " has " + lg.entries.length + (lg.entries.length === 1 ? " procedure" : " procedures") + ". Later changes may be missing." + loss
+      : "No usable snapshot was found.";
+    if (!canReplace) message += " Storage could not be read. Retry before replacing anything.";
+  }
+  if (!envelope && raw !== null) message += copy ? " The original and a separate raw copy are still on this device."
     : " No extra copy was made. The app has not replaced the original.";
-  pendingRecovery = { raw: raw, text: text, snapshot: lg, message: message, canReplace: raw !== null && text !== undefined };
+  pendingRecovery = { raw: raw, text: text, snapshot: lg, message: message, canReplace: canReplace,
+    envelope: envelope, duplicateIds: !!lg && !!backupProblem(lg, true) };
   return lg || defState();
 }
 
@@ -1979,7 +1992,7 @@ function acceptRecovery() {
       return "Saved data changed. Retry to check it again.";
     if (!writePrimary(next, r)) return "Saved data changed. Retry to check it again.";
     if (localStorage.getItem(SK) !== _storeBase) return "Could not verify the save. Retry to check saved data.";
-    clearCorruptCopy();
+    if (!r.envelope) clearCorruptCopy();
     pendingRecovery = null;
     return "";
   } catch (e) { return "Could not save or verify the replacement. Free up space and retry."; }
@@ -2028,9 +2041,11 @@ function loadData() {
   try {
     raw = localStorage.getItem(SK);
     _storeBase = raw;
-    if (!raw) { if (storeCurrent()) clearCorruptCopy(); return defState(); }
+    if (raw === null) return recoverFromBad(raw, "is missing", true);
+    if (!raw.trim()) return recoverFromBad(raw, "is blank", true);
     var s = JSON.parse(raw);
-    var d = { entries: s.entries || [], settings: { ...defSettings(), ...s.settings }, rvuOverrides: s.rvuOverrides || {}, favorites: s.favorites || [], institutionData: s.institutionData || [], acuteRoster: s.acuteRoster || [], acuteMe: s.acuteMe || "", acuteMonths: s.acuteMonths || {}, templates: s.templates || [], paySites: s.paySites || [], payShifts: s.payShifts || [], directorships: s.directorships, dirEntries: s.dirEntries || [], dirHandoff: s.dirHandoff || {}, dirSignatureEnc: s.dirSignatureEnc || null, dataVersion: s.dataVersion || DATA_VERSION };
+    if (!s || !Array.isArray(s.entries)) return recoverFromBad(raw, "has no procedure list", true);
+    var d = { entries: s.entries, settings: { ...defSettings(), ...s.settings }, rvuOverrides: s.rvuOverrides || {}, favorites: s.favorites || [], institutionData: s.institutionData || [], acuteRoster: s.acuteRoster || [], acuteMe: s.acuteMe || "", acuteMonths: s.acuteMonths || {}, templates: s.templates || [], paySites: s.paySites || [], payShifts: s.payShifts || [], directorships: s.directorships, dirEntries: s.dirEntries || [], dirHandoff: s.dirHandoff || {}, dirSignatureEnc: s.dirSignatureEnc || null, dataVersion: s.dataVersion || DATA_VERSION };
     // directorships passes through RAW: repairData turns missing into [], and
     // a malformed value into [] with a banner. Neither is ever seeded.
     // Legacy field: carried through so repairData can run the one-time

@@ -4453,7 +4453,7 @@ if (sb) {
     mem[lg] === old && messages.length === 1 && /^Saving is paused/.test(messages[0]));
   const panel = bootAppSrc.slice(bootAppSrc.indexOf("function RecoveryPanel("));
   const click = panel.slice(panel.indexOf("  var r = recovery;"), panel.indexOf("  return <div"));
-  const act = () => vm.runInContext("(function() {" + click + " replace(); return ready; })()", c);
+  const act = () => click && vm.runInContext("(function() {" + click + " replace(); return ready; })()", c);
   check("Mixed: old Settings keeps recovery on Retry alone", !act() && !queued &&
     /ready && r.raw/.test(panel) && /ready && r.snapshot/.test(panel) && /ready && r.canReplace/.test(panel));
   c.Settings.recoveryFiles = true;
@@ -4462,6 +4462,81 @@ if (sb) {
   check("Stack: stale recovery cannot overwrite another tab after lock wait", armed && !reloads &&
     mem[key] === old + " " && mem[lg] === old && c.pendingRecovery && /changed/.test(messages[1]) &&
     /writePrimary\(next, r\)/.test(utils));
+  if (c.pendingRecovery && c.writePrimary && queued) {
+    mem[key] = "{";
+    const blocked = !c.writePrimary(d) && mem[key] === "{";
+    queued = null; act();
+    const waiting = !!queued && mem[key] === "{";
+    if (queued) queued();
+    check("Stack: only confirmed recovery writes under the lock and advances the guarded baseline",
+      blocked && waiting && reloads === 1 && mem[key] === old && c._storeBase === old && !c.pendingRecovery);
+  }
+}
+{
+  const guard = findDeclared(parser.parse(bootAppSrc, AST_OPTS), "historyNeedsReload");
+  const needs = (entries, current) => guard && vm.runInNewContext(bootAppSrc.slice(guard.start,guard.end), {
+    data: { entries }, view: "history", History: Object.assign(function(){}, { acceptsMissingModifiers: current })
+  });
+  check("Mixed: only cached History needs reload for a missing modifiers list",
+    needs([{}], false) && !needs([{ modifiers: [] }], false) && !needs([{}], true) &&
+    fs.readFileSync(path.join(JS_DIR, "history.js"), "utf8").includes("History.acceptsMissingModifiers = true;"));
+}
+// A2. Check the raw envelope before defaults and both writers on mount.
+if (sb) {
+  const saved = [sb.localStorage, sb.console, sb.showDataAlert, sb._saveGoodCounter], bad = [];
+  try {
+    const key = "rvu-tracker-data", lg = sb.LAST_GOOD_KEY, stamp = sb.LAST_GOOD_TIME_KEY;
+    const empty = JSON.stringify(vm.runInContext("defState()", sb));
+    const old = JSON.stringify({ ...JSON.parse(empty), entries: [{ id: 12, date: "2026-04-07", cptCode: "47562", adjustedRVU: 10 }] });
+    const noop = () => {};
+    sb.console = { warn: noop, error: noop }; sb.showDataAlert = noop;
+    const mount = (mem, writes) => {
+      sb.localStorage = { getItem: k => k in mem ? mem[k] : null,
+        setItem: (k, v) => { writes.push(k); mem[k] = v; },
+        removeItem: k => { writes.push(k); delete mem[k]; } };
+      const d = sb.loadData();
+      if (sb.validateData(d)) sb.saveLastGood(d);
+      sb.saveData(d);
+      return d;
+    };
+    for (const raw of [null, "", "  ", "{}", "[]", "null", "false", '{"entries":null}', '{"entries":{}}']) {
+      const mem = { [lg]: old, [stamp]: "T0" }, writes = [];
+      if (raw !== null) mem[key] = raw;
+      const before = JSON.stringify(mem);
+      for (let i = 0; i < 2; i++) {
+        mount(mem, writes);
+        if (writes.length || JSON.stringify(mem) !== before || !sb.pendingRecovery ||
+            !sb.pendingRecovery.message.includes("An older snapshot (saved T0) has 1 procedure.")) {
+          bad.push(JSON.stringify(raw)); break;
+        }
+      }
+      if (!sb.pendingRecovery) continue;
+      mem[key] = old;
+      if (!sb.acceptRecovery() || writes.length) bad.push("changed");
+      if (raw === null) delete mem[key]; else mem[key] = raw;
+      if (sb.acceptRecovery() || mem[key] !== old || writes.join() !== key || sb.pendingRecovery) bad.push("accept");
+    }
+    // Do not present a broken snapshot as usable. A missing or blank
+    // primary is distinct from a read error, including for export.
+    for (const raw of ["", "{}"]) {
+      const mem = { [key]: raw, [lg]: '{"entries":[null]}' }, writes = [];
+      mount(mem, writes);
+      const r = sb.pendingRecovery;
+      if (!r || r.snapshot || !r.canReplace || r.raw !== raw || writes.length) bad.push("bad snapshot");
+    }
+    const fresh = { [stamp]: "T0" }, cleared = { [key]: empty, [lg]: old };
+    for (const mem of [fresh, cleared]) {
+      mount(mem, []);
+      if (sb.pendingRecovery || mem[key] !== empty || mem[lg] !== empty) bad.push("fresh/reset or valid empty");
+    }
+    const legacy = { [key]: '{"entries":[{"id":"legacy","date":"2026-04-07","cptCode":"47562","adjustedRVU":10}]}', [lg]: old };
+    if (mount(legacy, []).entries[0].id !== "legacy" || sb.pendingRecovery) bad.push("legacy");
+  } catch (e) { bad.push(e.message); }
+  finally {
+    [sb.localStorage, sb.console, sb.showDataAlert, sb._saveGoodCounter] = saved;
+    if ("pendingRecovery" in sb) sb.pendingRecovery = null;
+  }
+  check("A2: offer last-good before any write on a missing or shapeless primary, preserving fresh, reset, valid empty and legacy stores", !bad.length, bad.join(", "));
 }
 // For a moment after an update a phone can hold this utils.js beside an OLDER
 // cpt-data.js (six elements a row, no CMS_MORE), and a phone whose data file

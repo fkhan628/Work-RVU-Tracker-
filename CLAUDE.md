@@ -195,6 +195,15 @@ the per-file gates below. Run it after EVERY file change.
 - A repairData loss notice goes into lossMsgs and fixed.loss. During
   load, defer notices until validation. Show only the chosen copy's
   notice, including snapshot loss text on the recovery panel.
+- Missing or shapeless primary (ASSET_V NEXT, A2). Check for entries
+  before defaults. Only absent primary AND absent last-good start fresh.
+  A real empty list wins. Share A3's panel and pendingRecovery pause.
+  Do not write a raw copy for these shapes. A readable string (even
+  blank) can still be exported. Legacy snapshots can lack settings.
+  Local recovery accepts duplicate ids like ordinary startup. Explain
+  that a file with duplicate ids needs repair before file restore.
+  New App with cached History and a legacy row missing modifiers asks
+  for reload on that view only. Never fill in the list on disk.
 - Recovery (ASSET_V NEXT, A3). A bad primary pauses BOTH automatic
   writers across reloads, even if the one raw copy cannot fit. Keep
   the original in place. Check both strings again before a confirmed

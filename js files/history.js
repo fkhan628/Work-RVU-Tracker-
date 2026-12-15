@@ -50,6 +50,7 @@ function Import({ data, cptMap, upd, setView, showUndo }) {
 // =======================================
 // HISTORY
 // =======================================
+History.acceptsMissingModifiers = true;
 function History({ data, db, cptMap, categories, upd, setView, showUndo, historyPreset }) {
   const [filter, setFilter] = useState(""); const [sortBy, setSortBy] = useState("date"); const [groupBy, setGroupBy] = useState("date");
   const [editId, setEditId] = useState(null);

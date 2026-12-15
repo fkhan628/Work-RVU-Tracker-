@@ -791,6 +791,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
   if (recoveryFile) return <div style={{ ...S.card, marginTop: 12 }}>
     <div style={{ color: "var(--text-muted)", lineHeight: 1.5, fontSize: 14 }}>{recoveryFile.original
       ? "The encrypted original needs manual repair. Restore cannot open it."
+      : recoveryFile.duplicateIds ? "This snapshot contains duplicate IDs. You can use it here, but its file needs manual repair before Restore."
       : "The encrypted snapshot can be restored as a backup."}</div>
     {!backupFile && <button className="rvu-action" disabled={fileBusy} onClick={saveBackupFile} style={S.saveBtn}>
       {fileBusy ? "Encrypting..." : recoveryFile.original ? "Prepare encrypted original" : "Prepare encrypted snapshot"}
