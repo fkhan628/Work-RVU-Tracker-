@@ -207,7 +207,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
   var prevYearComp = prevYearRVU.instTotal * settings.ratePerRVU;
   var backupDue = backupNudgeDue(backupStamp, todayLocal(), entries.length + (data.payShifts || []).length + dirEntriesOf(data).length);
 
-  return (<div style={S.page}>
+  return (<div className="rvu-readable" style={S.page}>
     <div style={S.header}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}><div><h1 style={S.title}>RVU Tracker</h1><p style={S.subtitle}>{now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p></div>
       <CompEye showComp={showComp} toggleComp={toggleComp} style={{ marginTop: 4 }} />
     </div></div>
@@ -428,7 +428,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
     {/* Onboarding card (no Compare data at all): tapping it opens Compare. */}
     {!hasInst && <div onClick={function() { setView("compare"); }} style={{ ...S.card, border: "1px solid rgba(139,92,246,0.2)", background: "rgba(139,92,246,0.03)", cursor: "pointer", minHeight: 44 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: 18 }}>{"\u2194"}</span>
+        <span style={{ fontSize: 18, color: "var(--accent-violet)" }}>{"\u2194"}</span>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-violet)" }}>Add Institution Data</div>
           <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Open Compare to add your institution's monthly RVU figures for a month-by-month comparison</div>

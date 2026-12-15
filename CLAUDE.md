@@ -765,6 +765,10 @@ the per-file gates below. Run it after EVERY file change.
   including the SVG axis and month labels. Inspect SVG text by its
   computed fill. The Excel error label uses --accent-red-soft on its
   tint. Upload Excel and Save Month use rvu-action while disabled.
+- Home (ASSET_V 80, 5f-13h) uses rvu-readable for dark captions.
+  The two-way arrow on the empty Add Institution Data card uses the
+  heading's --accent-violet in both themes. Keep the card's Compare
+  destination (5f-6) and check both pace tints under the rate caption.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the

@@ -2244,6 +2244,21 @@ const COMP_MONEY_PIN = 8;
     [dark, light].every(t => onTint(t, "accent-red-soft", "bg-base", "rgba(239,68,68,0.1)") &&
       onTint(t, "accent-green", "bg-base", "rgba(16,185,129,0.1)") &&
       onTint(t, "accent-green", "bg-card", "rgba(16,185,129,0.1)")));
+  // 5f-13h. The empty Home card has a violet tint. The rate caption
+  // sits on a second tint over the 2% green Compensation card.
+  const homeSrc = fs.readFileSync(path.join(JS_DIR, "dashboard.js"), "utf8");
+  check("5f-13h: Home captions, both pace tints and the Add Institution Data arrow",
+    readablePages("dashboard.js", 1) &&
+    homeSrc.includes('<span style={{ fontSize: 18, color: "var(--accent-violet)" }}>{"\\u2194"}</span>') &&
+    ["bg-base", "bg-card", "bg-inset"].every(bg => legible("text-muted", bg)) &&
+    [dark, light].every(t => {
+      const layer = (bg, tint, a) => bg.map((x, i) => Math.round(x * (1 - a) + tint[i] * a));
+      const green = [16, 185, 129], amber = [245, 158, 11];
+      const card = layer(rgb(t["bg-base"]), green, 0.02);
+      return onTint(t, "accent-violet", "bg-base", "rgba(139,92,246,0.03)") &&
+        onTint(t, "text-muted", "bg-base", "rgba(139,92,246,0.03)") &&
+        [green, amber].every(tint => ratio(rgb(t["text-muted"]), layer(card, tint, 0.08)) >= 4.5);
+    }));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }
