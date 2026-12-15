@@ -151,6 +151,11 @@ the per-file gates below. Run it after EVERY file change.
   casesEarnRVU true (owner's choice, 2026-11-06) and "No wRVU credit" is each
   user's own switch per site; a site already stored keeps its flag.
   check.js U0-U13c pin this.
+- Acute Care Group (ASSET_V 101, A6). Removal keeps historical names.
+  Before renaming, check every stored month for both names, even at zero
+  shifts. List all conflicts and leave the roster, Me and all months alone
+  if any overlap. With disjoint histories, move only the source entries
+  and follow a renamed Me. Never combine counts or replace another entry.
 - NO optional chaining (`?.`) and NO `export` — Babel standalone script
   mode. Use `x && x.y` or ternaries.
 - ASCII-only source in all js files. Unicode via escapes (`\u2014` for an

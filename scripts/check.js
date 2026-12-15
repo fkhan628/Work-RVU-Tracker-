@@ -9898,6 +9898,44 @@ if (sb) {
         f.dbsAfterErase === 0 && f.dbsAfterSecondErase === 0 && f.opensByErase === 0 && J(f.settled) === J(["error", "blocked", "hang", "throw"]) && f.timers.length === 6 && f.timers.every(ms => ms === 2000) && f.sets === 0 && f.lsSize === 0,
         outF);
     }
+    // A6: use Settings' actual callbacks and read the serialized state after each tap.
+    {
+      const J = JSON.stringify;
+      function tap(data, handler, name, renameDraft) {
+        const fn = findDeclared(settingsAst, handler);
+        let saved = data, message = "", closed = false, writes = 0;
+        vm.runInNewContext("(" + settingsSrc.slice(fn.start, fn.end) + ")(name)", {
+          data, name, renameDraft, acuteRoster: data.acuteRoster, acuteMonths: data.acuteMonths,
+          confirm: () => true, alert: m => { message = m; },
+          setRenaming: v => { closed = v === null; }, setRenameDraft: () => {},
+          upd: f => { writes++; saved = JSON.parse(J(f(data))); }
+        });
+        return { saved, message, closed, writes };
+      }
+      const nov = { pool: 118, shifts: { A: 7, B: 8, C: 8, Me: 7 } };
+      const jan = { pool: 60, shifts: { A: 4, Me: 2 } }, feb = { pool: 10, shifts: { B: 2 } };
+      const group = { acuteRoster: ["A", "B", "C", "Me"], acuteMe: "Me", acuteMonths: {
+        "2025-01": jan, "2026-11": nov, "2024-06": { pool: 20, shifts: { A: 1, B: 0 } }, "2025-02": feb
+      } };
+      const removed = tap(group, "removePartner", "B").saved, before = J(removed);
+      const blocked = tap(removed, "renamePartner", "A", " B ");
+      const split = sb.computeAcuteSplit(blocked.saved.acuteMonths["2026-11"]);
+      const separate = Object.assign({}, removed, { acuteMe: "A", acuteMonths: { "2025-01": jan, "2025-02": feb } });
+      const ok = tap(separate, "renamePartner", "A", " B ");
+      const months = ok.saved.acuteMonths, moved = sb.computeAcuteSplit(months["2025-01"]);
+      const other = tap(removed, "renamePartner", "A", "Z").saved;
+      check("A6: removed partner's history blocks a rename across all overlapping months, including zero. Disjoint histories, Me and shares survive",
+        removed.acuteRoster.join() === "A,C,Me" && J(removed.acuteMonths) === J(group.acuteMonths) &&
+        !blocked.closed && !blocked.writes && J(blocked.saved) === before && blocked.saved.acuteMe === "Me" &&
+        blocked.message.includes("2024-06") && blocked.message.includes("2026-11") && !blocked.message.includes("2025-") &&
+        split.units === 30 && split.shares.Me.toFixed(2) === "27.53" && split.shares.B === 8 * (118 / 30) &&
+        ok.closed && !ok.message && ok.saved.acuteRoster.join() === "B,C,Me" && ok.saved.acuteMe === "B" &&
+        J(months["2025-02"]) === J(feb) && !("A" in months["2025-01"].shifts) && months["2025-01"].shifts.B === 4 &&
+        moved.units === 6 && moved.shares.B === 40 && moved.shares.Me === 20 &&
+        other.acuteMe === "Me" && other.acuteMonths["2026-11"].shifts.Z === 7 && other.acuteMonths["2026-11"].shifts.B === 8 &&
+        J(tap(group, "renamePartner", "A", "C").saved) === J(group),
+        J({ units: split.units, share: split.shares.Me.toFixed(2), warning: blocked.message }));
+    }
     check("U6b: acuteInUse and reconInUse - false on a neutral store; a partner, a month or a 'me' turns acute on; a Compare month or a Reconciliation goal turns Reconciliation on; junk stays off",
       sb.acuteInUse(neutral()) === false && sb.acuteInUse(neutral({ acuteRoster: ["P"] })) === true && sb.acuteInUse(neutral({ acuteMonths: { "2026-09": { pool: 1, shifts: {} } } })) === true && sb.acuteInUse(neutral({ acuteMe: "P" })) === true && sb.acuteInUse(null) === false &&
       sb.reconInUse(neutral()) === false && sb.reconInUse(neutral({ institutionData: [{ month: "2026-09", workRVU: 1, splitRVU: 0, cases: 1 }] })) === true && sb.reconInUse(neutral({ settings: { reconGoal: 5 } })) === true && sb.reconInUse(neutral({ settings: { reconGoal: "x" } })) === false && sb.reconInUse(null) === false);

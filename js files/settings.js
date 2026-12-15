@@ -424,19 +424,33 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
   var renamePartner = function(oldName) {
     var n = renameDraft.trim();
     if (!n || n === oldName) { setRenaming(null); setRenameDraft(""); return; }
+    // Removal keeps historical keys. Even a zero belongs to that partner.
+    var conflicts = function(months) {
+      return Object.keys(months).filter(function(mk) {
+        var sh = (months[mk] || {}).shifts || {};
+        return Object.prototype.hasOwnProperty.call(sh, oldName) && Object.prototype.hasOwnProperty.call(sh, n);
+      });
+    };
+    var overlap = conflicts(acuteMonths);
+    if (overlap.length) {
+      alert("Cannot rename " + oldName + " to " + n + ". Both names have entries in " + overlap.sort().join(", ") + ". Nothing changed. Choose a different name.");
+      return;
+    }
     upd(function(prev) {
       var r = (prev.acuteRoster || []).slice();
       if (r.indexOf(n) !== -1) return prev; // collision with existing name: no-op
       var i = r.indexOf(oldName);
       if (i === -1) return prev;
+      if (prev.acuteMonths !== acuteMonths && conflicts(prev.acuteMonths || {}).length) return prev;
       r[i] = n;
       // Migrate the name key inside every month so history follows the rename.
-      var am = {};
-      Object.keys(prev.acuteMonths || {}).forEach(function(mk) {
-        var m = prev.acuteMonths[mk];
-        var sh = { ...((m && m.shifts) || {}) };
-        if (Object.prototype.hasOwnProperty.call(sh, oldName)) { sh[n] = sh[oldName]; delete sh[oldName]; }
-        am[mk] = { pool: m.pool, shifts: sh };
+      var am = { ...(prev.acuteMonths || {}) };
+      Object.keys(am).forEach(function(mk) {
+        var m = am[mk];
+        if (!m || !Object.prototype.hasOwnProperty.call(m.shifts || {}, oldName)) return;
+        var sh = { ...m.shifts, [n]: m.shifts[oldName] };
+        delete sh[oldName];
+        am[mk] = { ...m, shifts: sh };
       });
       return { ...prev, acuteRoster: r, acuteMonths: am, acuteMe: prev.acuteMe === oldName ? n : prev.acuteMe };
     });
