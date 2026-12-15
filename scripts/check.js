@@ -2180,6 +2180,18 @@ const COMP_MONEY_PIN = 8;
     [dark, light].every(t => onTint(t, "text-muted", "bg-base", t["tag-bg"]) &&
       onTint(t, "text-muted", "bg-card", t["tag-bg"]) &&
       onTint(t, "text-muted", "bg-base", "rgba(14,165,233,0.15)")));
+  // 5f-13c. More has one page. Its embedded Directorships card inherits
+  // the caption rule. Only Settings' own action labels are checked here.
+  const moreSrc = fs.readFileSync(path.join(JS_DIR, "settings.js"), "utf8");
+  check("5f-13c: More captions, disabled labels, red actions and Share App text on their theme surfaces",
+    readablePages("settings.js", 1) &&
+    (moreSrc.match(/disabled=\{/g) || []).length === 7 &&
+    (moreSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 7 &&
+    !/var\(--accent-(red|violet-deep)\)/.test(moreSrc) &&
+    (moreSrc.match(/var\(--accent-red-soft\)/g) || []).length === 9 &&
+    /onClick=\{doShare\}[^\n]*color: "var\(--accent-violet\)"/.test(moreSrc) &&
+    ["text-muted", "accent-red-soft", "accent-violet"].every(k => ["bg-base", "bg-card", "bg-inset"].every(bg => legible(k, bg))) &&
+    [dark, light].every(t => onTint(t, "accent-red-soft", "bg-card", "rgba(239,68,68,0.05)")));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }

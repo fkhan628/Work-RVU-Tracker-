@@ -741,6 +741,11 @@ the per-file gates below. Run it after EVERY file change.
   rvu-action. While disabled they use muted text on the inset surface
   with a dashed outline, at full opacity in both themes. Keep the native
   disabled test. The inline dimming remains for an older styles.js.
+- More (ASSET_V 75, 5f-13c) opts into rvu-readable on the Settings
+  page and rvu-action for its disabled buttons. Its red labels use
+  --accent-red-soft, including Lock Now on a red tint. Share App uses
+  --accent-violet. The embedded Directorships card inherits the page's
+  caption colours. The separate PIN screen is outside this page.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the
