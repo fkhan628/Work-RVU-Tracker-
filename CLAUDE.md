@@ -691,8 +691,12 @@ the per-file gates below. Run it after EVERY file change.
   wrapper (a child margin would collapse through it and lift the arrows), so
   star and arrow areas never overlap; a Proc tab with a remove x has 44px of
   right padding and the x covers only that, never the label that selects
-  the tab (the tab row's rowGap 8 keeps the x's 6px overhang off a wrapped
-  row). Every S.hitBtn button has an aria-label; a star's label is fixed
+  the tab. Proc tabs are at least 88px wide and 44px tall, so the x fits
+  inside its tab row with another 44px for selection. Keep the 8px row
+  gap. + Add, Also add? suggestions and Save as template are at least
+  44px each way (ASSET_V 93, 5f-22). Let the Encounter Summary heading,
+  action and badges wrap. Every S.hitBtn button has an aria-label;
+  a star's label is fixed
   ("Favorite <code>") and aria-pressed carries the state. Check overlaps
   with elementFromPoint after any change here. Today / Yesterday,
   Private / Call (Log and History's edit panel), History's Back buttons and

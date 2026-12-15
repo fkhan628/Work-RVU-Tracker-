@@ -2476,10 +2476,23 @@ const COMP_MONEY_PIN = 8;
   const nameOf = el => el.openingElement && el.openingElement.name && el.openingElement.name.name;
   const hasAttr = (el, a) => el.openingElement.attributes.some(x => x.type === "JSXAttribute" && x.name && x.name.name === a);
   const srcs = {};
+  const targets = { "log.js": new Map(), "history.js": new Map() };
   ["log.js", "history.js"].forEach(f => {
     const src = fs.readFileSync(path.join(JS_DIR, f), "utf8"); srcs[f] = src;
     walk(parser.parse(src, AST_OPTS), n => {
       if (n.type !== "JSXElement") return;
+      if (nameOf(n) === "button") {
+        const click = edAttr(n.openingElement, "onClick"), style = edAttr(n.openingElement, "style");
+        const handler = click && click.value && click.value.expression, obj = style && style.value && style.value.expression;
+        if (handler && obj && obj.type === "ObjectExpression") {
+          const size = {};
+          for (const p of obj.properties) {
+            if (p.type === "SpreadElement") { delete size.minHeight; delete size.minWidth; }
+            else if (p.type === "ObjectProperty" && ["minHeight", "minWidth"].includes(p.key.name)) size[p.key.name] = p.value.value;
+          }
+          targets[f].set(src.slice(handler.start, handler.end), size);
+        }
+      }
       if (nameOf(n) === "span" && hasAttr(n, "onClick")) bad.push(f + ":" + n.loc.start.line + " span onClick");
       if (nameOf(n) === "button") walk(n.children, c => { if (c.type === "JSXElement" && nameOf(c) === "button") bad.push(f + ":" + c.loc.start.line + " button in button"); });
       if (nameOf(n) === "button" && !hasAttr(n, "aria-label") && !hasAttr(n, "aria-expanded")) {
@@ -2510,6 +2523,17 @@ const COMP_MONEY_PIN = 8;
     histDelete: /style=\{\{ \.\.\.S\.deleteBtn, minWidth: 44, minHeight: 44,[^}]*\}\}>Delete</.test(hist) };
   check("5f-17: Log / History tap targets - no clickable span or button-in-button in log.js / history.js, glyph and S.hitBtn buttons labelled; S.hitBtn 44x44 (relative, zIndex 1) on the 10 Log glyph controls; Today/Yesterday, Private/Call (Log + edit panel), History Back x3 and row Delete at 44px",
     bad.length === 0 && info.hitBtn44 && info.hitUses === 10 && info.clearX && info.dayChips && info.logPrivCall === 2 && info.histPrivCall === 2 && info.histBack === 3 && info.plainBack === 0 && info.histDelete, JSON.stringify(info));
+
+  // 5f-22. Leave a full target beside the 44px sibling remove button.
+  const fits = (file, handler, width = 44) => {
+    const size = targets[file].get(handler);
+    return size && size.minHeight >= 44 && size.minWidth >= width;
+  };
+  const small = ["addProc", "function() { addSuggestion(s); }", "openTplForm"].filter(h => !fits("log.js", h));
+  if (!fits("log.js", "function() { setActiveProc(i); }", 88) ||
+      !log.includes('padding: procs.length > 1 ? "6px 44px 6px 12px"') ||
+      !log.includes('...S.hitBtn, position: "absolute", right: 0, top: "50%", marginTop: -22')) small.push("Proc");
+  check("5f-22: Log Proc and remove have separate 44px targets, as do Add, suggestions and Save as template", !small.length, small.join(", "));
 }
 
 // 5f-18. History's Save keeps a stored case's pricing (CLAUDE.md "Entries'

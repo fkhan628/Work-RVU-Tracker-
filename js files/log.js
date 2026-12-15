@@ -849,6 +849,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         // a 44x44 tap area laid over the tab's 44px right padding only, so
         // it never covers the label that selects the tab.
         return (<div key={p.id} style={{ position: "relative", display: "inline-flex" }}><button onClick={function() { setActiveProc(i); }} style={{
+          minWidth: 88, minHeight: 44,
           padding: procs.length > 1 ? "6px 44px 6px 12px" : "6px 12px", borderRadius: 8, border: isActive ? "2px solid #0ea5e9" : "1px solid var(--border-default)",
           background: isActive ? "rgba(14,165,233,0.1)" : "var(--bg-card)", color: isActive ? "var(--accent-sky)" : "var(--text-muted)",
           fontSize: 12, fontFamily: "JetBrains Mono", cursor: "pointer", fontWeight: isActive ? 700 : 400
@@ -858,7 +859,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         {procs.length > 1 && <button onClick={function() { removeProc(i); }} aria-label={"Remove " + (info ? info.code : "Proc " + (i + 1))} style={{ ...S.hitBtn, position: "absolute", right: 0, top: "50%", marginTop: -22, color: "var(--text-dim)", fontSize: 10 }}>x</button>}
         </div>);
       })}
-      <button onClick={addProc} style={{ padding: "6px 12px", borderRadius: 8, border: "1px dashed var(--border-default)", background: "transparent", color: "var(--text-dim)", fontSize: 12, cursor: "pointer" }}>+ Add</button>
+      <button onClick={addProc} style={{ minWidth: 44, minHeight: 44, padding: "6px 12px", borderRadius: 8, border: "1px dashed var(--border-default)", background: "transparent", color: "var(--text-dim)", fontSize: 12, cursor: "pointer" }}>+ Add</button>
     </div>
 
     {/* Search for active procedure */}
@@ -1037,10 +1038,11 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {suggestions.map(function(s) {
             return (<button key={s.code} onClick={function() { addSuggestion(s); }} style={{
+              minWidth: 44, minHeight: 44, maxWidth: "100%", overflowWrap: "anywhere",
               padding: "6px 10px", borderRadius: 8, cursor: "pointer",
               border: s.source === "history" ? "1px solid rgba(139,92,246,0.3)" : "1px solid rgba(14,165,233,0.25)",
               background: s.source === "history" ? "rgba(139,92,246,0.06)" : "rgba(14,165,233,0.06)",
-              display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start",
+              display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start", justifyContent: "center",
               transition: "all 0.15s ease"
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
@@ -1069,11 +1071,11 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
 
     {/* Encounter summary */}
     {canSave && <div style={{ ...S.card, background: "linear-gradient(135deg, var(--card-main-from), var(--card-main-to))", border: isCall ? "1px solid rgba(139,92,246,0.3)" : "1px solid var(--border-default)", marginTop: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "space-between", alignItems: "center" }}>
         <div style={S.cardLabel}>Encounter Summary</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          {!tplSaving && <button onClick={openTplForm} style={{ padding: "3px 9px", borderRadius: 6, border: "1px solid rgba(16,185,129,0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>Save as template</button>}
-          <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: isCall ? "rgba(139,92,246,0.15)" : "rgba(14,165,233,0.15)", color: isCall ? "var(--accent-violet)" : "var(--accent-sky-soft)", fontWeight: 600 }}>{isCall ? "Call" + (pickedSite ? " - " + pickedSite.name : "") : "Private"}</span>
+        <div style={{ display: "flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", gap: 6 }}>
+          {!tplSaving && <button onClick={openTplForm} style={{ minWidth: 44, minHeight: 44, padding: "6px 10px", borderRadius: 6, border: "1px solid rgba(16,185,129,0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Save as template</button>}
+          <span style={{ fontSize: 10, overflowWrap: "anywhere", padding: "2px 8px", borderRadius: 4, background: isCall ? "rgba(139,92,246,0.15)" : "rgba(14,165,233,0.15)", color: isCall ? "var(--accent-violet)" : "var(--accent-sky-soft)", fontWeight: 600 }}>{isCall ? "Call" + (pickedSite ? " - " + pickedSite.name : "") : "Private"}</span>
           {ncNow && <span style={S.ncTag}>no credit</span>}
         </div>
       </div>
