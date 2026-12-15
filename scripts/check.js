@@ -3137,6 +3137,40 @@ const COMP_MONEY_PIN = 8;
         !/<div style=\{S\.casePatient\}>[^\n]*placeholder="Initials" style=\{S\.searchInput\}/.test(src)) bad.push(name);
   });
   check("5f-21a: shared fields at least 16px and 44px tall, 18px numbers, visible focus and wrapping Log and History dates", bad.length === 0, bad.join(", "));
+
+  // 5f-21b. Include conditional editors, even when they start closed.
+  // Resolve the sizing keys in JSX order without running any handlers.
+  const fieldIssues = (name, expected) => {
+    const issues = [];
+    let count = 0;
+    walk(parser.parse(readStyleFile(name), AST_OPTS), n => {
+      if (n.type !== "JSXOpeningElement" || !["input", "textarea", "select"].includes(n.name.name)) return;
+      const attr = k => n.attributes.find(a => a.type === "JSXAttribute" && a.name.name === k);
+      const type = attr("type");
+      if (type && ["file", "checkbox", "hidden"].includes(litValue(type.value))) return;
+      count++;
+      const style = attr("style"), e = style && style.value && style.value.expression;
+      const f = {};
+      const shared = x => {
+        if (x && x.type === "MemberExpression" && !x.computed && x.object.name === "S" && s[x.property.name]) Object.assign(f, s[x.property.name]);
+        else issues.push(name + ":" + n.loc.start.line + " unknown style");
+      };
+      if (e && e.type === "ObjectExpression") e.properties.forEach(p => {
+        if (p.type === "SpreadElement") shared(p.argument);
+        else if (p.type === "ObjectProperty") {
+          const key = p.key.name || litValue(p.key);
+          if (["fontSize", "minHeight", "minWidth", "boxSizing", "outline"].includes(key)) f[key] = p.value.value;
+        }
+      });
+      else shared(e);
+      if (!(f.fontSize >= 16) || !(f.minHeight >= 44) || f.minWidth !== 0 || f.boxSizing !== "border-box" || f.outline === "none")
+        issues.push(name + ":" + n.loc.start.line + " font " + f.fontSize + ", min height " + f.minHeight);
+    });
+    if (count !== expected) issues.push(name + ": " + count + " fields, expected " + expected);
+    return issues;
+  };
+  const logFields = fieldIssues("log", 6);
+  check("5f-21b: all six Log fields including template name and default note use full-size controls", !logFields.length, logFields.join(", "));
 }
 
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test

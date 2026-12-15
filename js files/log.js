@@ -1079,9 +1079,10 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
       </div>
       {tplSaving && <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "var(--bg-inset)", border: "1px solid rgba(16,185,129,0.25)" }}>
         <div style={{ fontSize: 11, fontWeight: 600, color: "var(--accent-green-soft)", marginBottom: 6 }}>New template from this selection ({procs.filter(function(p) { return p.code; }).length} code{procs.filter(function(p) { return p.code; }).length === 1 ? "" : "s"})</div>
-        <input type="text" value={tplName} onChange={function(e) { setTplName(e.target.value); }} placeholder="Template name (e.g. Lap chole + IOC)" autoFocus style={{ ...S.searchInput, fontSize: 13, marginBottom: 6 }} />
-        <label style={{ ...S.fieldLabel, fontSize: 10 }}>Default note (optional - applied only when the note field is empty)</label>
-        <input type="text" value={tplNote} onChange={function(e) { setTplNote(e.target.value); }} placeholder="No default note" style={{ ...S.searchInput, fontSize: 12, marginBottom: 6 }} />
+        <label htmlFor="log-template-name" style={S.fieldLabel}>Template name</label>
+        <input type="text" id="log-template-name" value={tplName} onChange={function(e) { setTplName(e.target.value); }} placeholder="e.g. Lap chole + IOC" autoFocus style={{ ...S.searchInput, marginBottom: 6 }} />
+        <label htmlFor="log-template-note" style={S.fieldLabel}>Default note (optional - applied only when the note field is empty)</label>
+        <input type="text" id="log-template-note" value={tplNote} onChange={function(e) { setTplNote(e.target.value); }} placeholder="No default note" style={{ ...S.searchInput, marginBottom: 6 }} />
         <div style={{ fontSize: 10, color: "var(--text-faint)", lineHeight: 1.5, marginBottom: 8 }}>Templates store CPT codes only - keep names and default notes free of patient info. The note above was copied from the current case; edit or clear it before saving.</div>
         <div style={{ display: "flex", gap: 6 }}>
           <button onClick={function() { setTplSaving(false); }} style={{ padding: "7px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>

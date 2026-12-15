@@ -667,6 +667,11 @@ the per-file gates below. Run it after EVERY file change.
   the same wrapping Date / Patient ID row. At a 16px root its bases
   are 180px + 8px gap + 100px, fitting the 288px inside a 320px page.
   Keep date clearing, Today/Yesterday and linked initials unchanged.
+- Log template fields (ASSET_V 86, 5f-21b) inherit S.searchInput.
+  Keep the name label above the example so it fits at 320px. Both
+  labels point at their fields. Name still autofocuses and the note
+  still shows the prefill. Check all six Log fields, including these
+  two inside the Save as template form.
 - Trends' Goal Pace card (Current only, like Home's pace line) uses Home's
   Tracked OR pace: Projected Annual = compProjection({ trackedWRVU: ytdRVU,
   trackedDays: daysPassed }).trackedPace with Home's inputs (logged credited
