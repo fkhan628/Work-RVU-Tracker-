@@ -3179,6 +3179,15 @@ const COMP_MONEY_PIN = 8;
       (historyForm.match(/flex: "1 1 10\.75rem", minWidth: 0[^\n]*<input type="date" value=\{custom(Start|End)\}[^\n]*width: "100%"/g) || []).length !== 2)
     historyFields.push("Custom date pair");
   check("5f-21c: nine History and Import fields including the wrapping Custom range, CPT editor and paste area", !historyFields.length, historyFields.join(", "));
+
+  // 5f-21d. The native Older picker needs room without stretching the chips.
+  const trendsFields = fieldIssues("analytics", 2);
+  const trendsForm = readStyleFile("analytics");
+  if (!trendsForm.includes('...S.catRow, flexWrap: "wrap", alignItems: "center", overflowX: "visible"'))
+    trendsFields.push("year row");
+  if (!/<label style=\{\{ display: "flex", flexWrap: "wrap"[^\n]*>\s*<span style=\{S\.cardLabel\}>Monthly Report<\/span>\s*<input type="month"[^\n]*flex: "1 1 13rem"/.test(trendsForm))
+    trendsFields.push("report month row");
+  check("5f-21d: Trends report month and Older select use full-size fields in wrapping rows", !trendsFields.length, trendsFields.join(", "));
 }
 
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test

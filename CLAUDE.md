@@ -714,6 +714,11 @@ the per-file gates below. Run it after EVERY file change.
   below two 10.75rem dates plus an 8px gap. Paste Data retains its
   200px minimum height. Keep CPT search autofocus, decimal input mode
   and date clearing intact.
+- Trends fields (ASSET_V 89, 5f-21d) use 16px text and at least
+  44px height. Monthly Report labels the month picker, which wraps
+  below the title when its 13rem basis and the 8px gap cannot fit.
+  The year row wraps and centers Older beside the compact chips.
+  Keep the empty month guard and year choices unchanged.
 - Trends' Goal Pace card (Current only, like Home's pace line) uses Home's
   Tracked OR pace: Projected Annual = compProjection({ trackedWRVU: ytdRVU,
   trackedDays: daysPassed }).trackedPace with Home's inputs (logged credited

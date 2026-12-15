@@ -376,7 +376,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       var pinned = [String(nowY - 1), String(nowY - 2)].filter(function(y) { return availableYears.indexOf(y) !== -1; });
       var older = availableYears.filter(function(y) { return y !== String(nowY) && pinned.indexOf(y) === -1; });
       var olderSelected = older.indexOf(selectedYear) !== -1;
-      return (<div style={{ ...S.catRow, marginBottom: 12 }}>
+      return (<div style={{ ...S.catRow, flexWrap: "wrap", alignItems: "center", overflowX: "visible", marginBottom: 12 }}>
         <button onClick={function() { setSelectedYear("current"); }} style={selectedYear === "current" ? S.catBtnActive : S.catBtn}>Current</button>
         {pinned.map(function(y) { return (
           <button key={y} onClick={function() { setSelectedYear(y); }} style={selectedYear === y ? S.catBtnActive : S.catBtn}>{y}</button>
@@ -389,7 +389,8 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
             background: olderSelected ? "#0369a1" : "var(--bg-card)",
             border: olderSelected ? "1px solid #0369a1" : "1px solid var(--border-default)",
             color: olderSelected ? "#fff" : "var(--text-muted)",
-            fontSize: 12, fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
+            fontSize: 16, minHeight: 44, minWidth: 0, boxSizing: "border-box",
+            fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
             appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
             backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='" + (olderSelected ? "%23fff" : "%2394a3b8") + "' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>\")",
             backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center",
@@ -637,10 +638,10 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     {/* Monthly Summary Report */}
     <button onClick={function() { setShowSummary(!showSummary); }} style={{ ...S.secondaryBtn, width: "100%", marginBottom: 8, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showSummary ? "Hide Summary" : "Monthly Summary Report"}</button>
     {showSummary && <div style={{ ...S.card, border: "1px solid rgba(139,92,246,0.25)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <div style={S.cardLabel}>Monthly Report</div>
-        <input type="month" value={summaryMonth} onChange={function(e) { if (e.target.value) setSummaryMonth(e.target.value); }} style={{ ...S.dateInput, fontSize: 12, padding: "4px 8px" }} />
-      </div>
+      <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <span style={S.cardLabel}>Monthly Report</span>
+        <input type="month" value={summaryMonth} onChange={function(e) { if (e.target.value) setSummaryMonth(e.target.value); }} style={{ ...S.dateInput, flex: "1 1 13rem", padding: "6px 8px" }} />
+      </label>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12 }}><div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-bright)" }}>{summaryMonthName(summaryMonth)}</div><CompEye showComp={showComp} toggleComp={toggleComp} /></div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
         <div style={{ background: "var(--bg-inset)", borderRadius: 8, padding: 10, textAlign: "center" }}>
