@@ -2409,6 +2409,10 @@ const COMP_MONEY_PIN = 8;
   // Resolve a style object in source order (later wins), through spreads of
   // S.<name> and file-local style objects, recursively (cycle-guarded).
   const FILL_KEYS = ["background", "backgroundColor", "backgroundImage"];
+  // 5f-21h. React can change the shorthand without reapplying unchanged
+  // longhands, resetting the Older chevron's repeat and position.
+  const backgroundLonghand = /^background[A-Z-]/;
+  const mixedBackgrounds = [];
   const sNodes = {};
   walk(parser.parse(fs.readFileSync(path.join(JS_DIR, "styles.js"), "utf8"), AST_OPTS), n => {
     if (n.type === "VariableDeclarator" && n.id.name === "S" && n.init && n.init.type === "ObjectExpression")
@@ -2428,7 +2432,11 @@ const COMP_MONEY_PIN = 8;
   const together = (a, b) => !a.c.some(x => b.c.some(y => x[0] === y[0] && x[1] !== y[1]));
   const resolve = (obj, locals, seen) => { const rec = {};
     obj.properties.forEach(p => {
-      if (p.type === "ObjectProperty") { const k = keyOf(p); if (k === "color" || FILL_KEYS.indexOf(k) !== -1) rec[k] = valsT(p.value, []); return; }
+      if (p.type === "ObjectProperty") {
+        const k = keyOf(p);
+        if (k === "color" || k === "background" || backgroundLonghand.test(k)) rec[k] = valsT(p.value, []);
+        return;
+      }
       if (p.type !== "SpreadElement") return; const a = p.argument;
       const node = a.type === "MemberExpression" && a.object.name === "S" && a.property ? sNodes[a.property.name] : a.type === "Identifier" ? locals[a.name] : null;
       if (!node || seen.indexOf(node) !== -1) return;
@@ -2442,12 +2450,14 @@ const COMP_MONEY_PIN = 8;
     walk(ast, n => {
       if (n.type !== "ObjectExpression") return;
       const rec = resolve(n, locals, [n]);
+      if (rec.background && Object.keys(rec).some(k => backgroundLonghand.test(k))) mixedBackgrounds.push(f + ":" + n.loc.start.line);
       const bg = [].concat(...FILL_KEYS.map(k => rec[k] || [])), whites = (rec.color || []).filter(w => WHITE.test(w.v));
       const under = bg.filter(g => whites.some(w => together(w, g))).map(g => g.v);
       if (under.some(v => SKY.test(v))) bad.push(f + ":" + n.loc.start.line);
       lowFills(under.join(" ")).forEach(h => bad.push(f + ":" + n.loc.start.line + " " + h));
     });
   });
+  check("5f-21h: no JS style object mixes background shorthand and longhands", !mixedBackgrounds.length, mixedBackgrounds.join(", "));
   // CSS text: one rule or inline-style string at a time.
   const cssBad = (text, where) => text.split(/[{}"']/).forEach(seg => {
     const d = {}; seg.split(";").forEach(x => { const i = x.indexOf(":"); if (i > 0) d[x.slice(0, i).trim().toLowerCase()] = x.slice(i + 1); });
@@ -3238,6 +3248,16 @@ const COMP_MONEY_PIN = 8;
   // 5f-21f. Include site and shift drafts and both rate editors.
   const payFields = fieldIssues("callpay", 21);
   check("5f-21f: all 21 Call Pay fields including New site, Rename, Note and rate labels use full-size controls", !payFields.length, payFields.join(", "));
+
+  // 5f-21g. Older only mounts with extra years. Center the chips so the
+  // taller select cannot stretch them, and leave its focus ring visible.
+  const yearFields = fieldIssues("dashboard", 1).concat(fieldIssues("compare", 5));
+  for (const name of ["dashboard", "compare"]) {
+    const source = readStyleFile(name);
+    if (!source.includes('...S.catRow, flexWrap: "wrap", alignItems: "center", overflowX: "visible"') ||
+        !source.includes("{older.length > 0 && <select")) yearFields.push(name + " year row");
+  }
+  check("5f-21g: Home and Compare Older selects use full-size fields beside compact wrapping year chips", !yearFields.length, yearFields.join(", "));
 }
 
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test

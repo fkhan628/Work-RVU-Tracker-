@@ -731,6 +731,14 @@ the per-file gates below. Run it after EVERY file change.
   below the title when its 13rem basis and the 8px gap cannot fit.
   The year row wraps and centers Older beside the compact chips.
   Keep the empty month guard and year choices unchanged.
+- Home and Compare (ASSET_V 95, 5f-21g) match Trends' Older
+  select with 16px text and a 44px minimum height. Wrap each year
+  row and center the compact chips. Check with older statement
+  months so both selects appear. Keep Current on Home and All on
+  Compare, with each view's original year choices.
+  All three Older selects use backgroundColor, never the background
+  shorthand, to keep one chevron when selecting a year and returning
+  to Older (5f-21h).
 - More fields (ASSET_V 90, 5f-21e) keep the shared minimums in
   all 16 field locations, including conditional editors and the
   read-only backup area. A partner name labels its shift input and

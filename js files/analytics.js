@@ -386,7 +386,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
           onChange={function(e) { if (e.target.value) setSelectedYear(e.target.value); }}
           style={{
             flexShrink: 0, padding: "6px 22px 6px 12px", borderRadius: 20,
-            background: olderSelected ? "#0369a1" : "var(--bg-card)",
+            backgroundColor: olderSelected ? "#0369a1" : "var(--bg-card)",
             border: olderSelected ? "1px solid #0369a1" : "1px solid var(--border-default)",
             color: olderSelected ? "#fff" : "var(--text-muted)",
             fontSize: 16, minHeight: 44, minWidth: 0, boxSizing: "border-box",

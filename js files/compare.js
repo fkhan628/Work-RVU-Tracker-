@@ -409,7 +409,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
       var pinned = [String(nowY), String(nowY - 1), String(nowY - 2)];
       var older = years.filter(function(y) { return pinned.indexOf(y) === -1; });
       var olderSelected = older.indexOf(viewYear) !== -1;
-      return (<div style={S.catRow}>
+      return (<div style={{ ...S.catRow, flexWrap: "wrap", alignItems: "center", overflowX: "visible" }}>
         {pinned.map(function(y) { return (
           <button key={y} onClick={function() { setViewYear(y); }} style={viewYear === y ? S.catBtnActive : S.catBtn}>{y}</button>
         ); })}
@@ -418,10 +418,11 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
           onChange={function(e) { if (e.target.value) setViewYear(e.target.value); }}
           style={{
             flexShrink: 0, padding: "6px 22px 6px 12px", borderRadius: 20,
-            background: olderSelected ? "#0369a1" : "var(--bg-card)",
+            backgroundColor: olderSelected ? "#0369a1" : "var(--bg-card)",
             border: olderSelected ? "1px solid #0369a1" : "1px solid var(--border-default)",
             color: olderSelected ? "#fff" : "var(--text-muted)",
-            fontSize: 12, fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
+            fontSize: 16, minHeight: 44, minWidth: 0, boxSizing: "border-box",
+            fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
             appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
             backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='" + (olderSelected ? "%23fff" : "%2394a3b8") + "' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>\")",
             backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center",

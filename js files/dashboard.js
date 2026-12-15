@@ -219,7 +219,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
       var pinned = [String(nowY - 1), String(nowY - 2)].filter(function(y) { return availableYears.indexOf(y) !== -1; });
       var older = availableYears.filter(function(y) { return y !== String(nowY) && pinned.indexOf(y) === -1; });
       var olderSelected = older.indexOf(selectedYear) !== -1;
-      return (<div style={S.catRow}>
+      return (<div style={{ ...S.catRow, flexWrap: "wrap", alignItems: "center", overflowX: "visible" }}>
         <button onClick={function() { setSelectedYear("current"); }} style={selectedYear === "current" ? S.catBtnActive : S.catBtn}>Current</button>
         {pinned.map(function(y) { return (
           <button key={y} onClick={function() { setSelectedYear(y); }} style={selectedYear === y ? S.catBtnActive : S.catBtn}>{y}</button>
@@ -229,10 +229,11 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
           onChange={function(e) { if (e.target.value) setSelectedYear(e.target.value); }}
           style={{
             flexShrink: 0, padding: "6px 22px 6px 12px", borderRadius: 20,
-            background: olderSelected ? "#0369a1" : "var(--bg-card)",
+            backgroundColor: olderSelected ? "#0369a1" : "var(--bg-card)",
             border: olderSelected ? "1px solid #0369a1" : "1px solid var(--border-default)",
             color: olderSelected ? "#fff" : "var(--text-muted)",
-            fontSize: 12, fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
+            fontSize: 16, minHeight: 44, minWidth: 0, boxSizing: "border-box",
+            fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
             appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
             backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='" + (olderSelected ? "%23fff" : "%2394a3b8") + "' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>\")",
             backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center",
