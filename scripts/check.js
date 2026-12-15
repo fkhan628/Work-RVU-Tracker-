@@ -4179,6 +4179,59 @@ try {
   vm.runInContext(utils, sb, { filename: "utils.js" });
 } catch (e) { sbErr = e.message; sb = null; }
 check("utils.js loads in a vm sandbox", !!sb, sbErr);
+// A1. Two real copies of the store functions, one shared backing object.
+// Interleave changes before the second write and while waiting for a lock.
+{
+  const problems = [];
+  try {
+    const mem = {}, key = "rvu-tracker-data", lg = "rvu-tracker-last-good";
+    const tab = () => {
+      const noop = () => {}, ctx = vm.createContext({ React: {}, console: { warn: noop, error: noop, log: noop },
+        document: { getElementById: () => null, createElement: () => ({ style: {} }), head: { appendChild: noop } },
+        localStorage: { getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } });
+      vm.runInContext(cpt, ctx); vm.runInContext(utils, ctx);
+      ctx.showDataAlert = noop;
+      return ctx;
+    };
+    const a = tab(), b = tab(), json = JSON.stringify, original = vm.runInContext("defState()", a);
+    original.entries = [{ id: "sample", date: "2026-04-07", cptCode: "47562", modifiers: [] }];
+    for (const mode of ["delete", "add", "restore", "remove", "format"]) {
+      mem[key] = mem[lg] = json(original);
+      const x = a.loadData(), y = b.loadData();
+      if (mode === "remove") delete mem[key];
+      else if (mode === "format") mem[key] += " ";
+      else {
+        if (mode === "delete") x.entries.pop();
+        if (mode === "add") x.entries.push({ id: "second" });
+        if (mode === "restore") x.settings.annualGoal = 77;
+        a.saveData(x);
+        if (mem[key] !== json(x)) problems.push("first write " + mode);
+      }
+      const saved = json(mem);
+      y.settings.annualGoal = 5001;
+      b.saveData(y); b.saveLastGood(y); b.saveData(y);
+      if (json(mem) !== saved) problems.push(mode);
+    }
+    const get = b.localStorage.getItem;
+    const legacy = JSON.parse(json(original)); delete legacy.directorships;
+    mem[key] = json(legacy);
+    b.localStorage.getItem = k => { const before = get(k); if (k === key) mem[key] = json(original); return before; };
+    const repaired = b.loadData();
+    b.saveLastGood(repaired);
+    if (mem[key] !== json(original) || !b._storePaused) problems.push("intervening repair");
+    b.localStorage.getItem = get;
+    const stale = b.loadData();
+    let queued, notices = 0;
+    b.navigator = { locks: { request: (name, fn) => { if (name !== key) problems.push("lock name"); queued = fn; return { catch: () => {} }; } } };
+    b.runStoreTask(() => b.saveData(stale), () => notices++);
+    mem[key] = "newer";
+    queued();
+    if (mem[key] !== "newer" || notices !== 1) problems.push("queued write");
+    const ui = fs.readFileSync(path.join(JS_DIR, "app.js"), "utf8");
+    if ((ui.match(/runStoreTask\(/g) || []).length !== 2 || !ui.includes("Reload saved data") || !ui.includes("Save Backup File")) problems.push("UI");
+  } catch (e) { problems.push(e.message); }
+  check("A1: stale tabs cannot replace primary or snapshot, including queued saves and startup repair", !problems.length, problems.join(", "));
+}
 // For a moment after an update a phone can hold this utils.js beside an OLDER
 // cpt-data.js (six elements a row, no CMS_MORE), and a phone whose data file
 // failed to load has an empty CMS_RAW (crypto.js). utils.js must still load,

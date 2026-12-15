@@ -1935,7 +1935,7 @@ function repairData(d) {
 // clear the preserved copy is a forensic lifeboat, not a one-click restore.
 function recoverFromBad(raw, reason) {
   var preserved = false;
-  try { if (raw) { localStorage.setItem(CORRUPT_KEY, raw); preserved = true; } } catch(e) {}
+  try { if (raw && storeCurrent()) { localStorage.setItem(CORRUPT_KEY, raw); preserved = true; } } catch(e) {}
   var preservedMsg = preserved
     ? " The unreadable data was preserved as a raw forensic copy (it can NOT be restored with one click - recovery requires manual work). Dismissing this notice DISCARDS that copy."
     : " The unreadable data could NOT be preserved (storage full).";
@@ -1953,11 +1953,48 @@ function recoverFromBad(raw, reason) {
   return defState();
 }
 
+// One exact baseline per document, including null for an absent primary.
+// Do not advance it on a failed write or rebase an outstanding edit.
+var _storeBase, _storePaused = false;
+function storeCurrent() {
+  if (!_storePaused && _storeBase !== undefined) {
+    try { if (localStorage.getItem(SK) === _storeBase) return true; } catch (e) {}
+  }
+  _storePaused = true;
+  return false;
+}
+function writePrimary(d) {
+  var raw = JSON.stringify(d);
+  if (!storeCurrent()) return false;
+  localStorage.setItem(SK, raw);
+  _storeBase = raw;
+  return true;
+}
+
+// Cooperating tabs serialize the whole read/repair or compare/write,
+// including snapshots. Never retry a rejected lock request unlocked.
+function runStoreTask(task, onPause) {
+  function stop() { _storePaused = true; onPause(); }
+  function run() {
+    if (!_storePaused) task();
+    if (_storePaused) onPause();
+  }
+  try {
+    if (typeof navigator !== "undefined" && navigator.locks && navigator.locks.request) {
+      return navigator.locks.request(SK, run).catch(stop);
+    }
+    run();
+  } catch (e) { stop(); }
+}
+
 function loadData() {
+  _storeBase = undefined;
+  _storePaused = false;
   var raw = null;
   try {
     raw = localStorage.getItem(SK);
-    if (!raw) { clearCorruptCopy(); return defState(); }
+    _storeBase = raw;
+    if (!raw) { if (storeCurrent()) clearCorruptCopy(); return defState(); }
     var s = JSON.parse(raw);
     var d = { entries: s.entries || [], settings: { ...defSettings(), ...s.settings }, rvuOverrides: s.rvuOverrides || {}, favorites: s.favorites || [], institutionData: s.institutionData || [], acuteRoster: s.acuteRoster || [], acuteMe: s.acuteMe || "", acuteMonths: s.acuteMonths || {}, templates: s.templates || [], paySites: s.paySites || [], payShifts: s.payShifts || [], directorships: s.directorships, dirEntries: s.dirEntries || [], dirHandoff: s.dirHandoff || {}, dirSignatureEnc: s.dirSignatureEnc || null, dataVersion: s.dataVersion || DATA_VERSION };
     // directorships passes through RAW: repairData turns missing into [], and
@@ -1970,10 +2007,10 @@ function loadData() {
       if (repaired.length > 0) {
         // Persist the self-heal so the bad value is gone for good,
         // not re-coerced on every boot.
-        try { localStorage.setItem(SK, JSON.stringify(d)); } catch(e) {}
+        try { writePrimary(d); } catch(e) {}
         console.warn("RVU Tracker: repaired field(s): " + repaired.join(", "));
       }
-      clearCorruptCopy();
+      if (storeCurrent()) clearCorruptCopy();
       return d;
     }
     console.warn("RVU Tracker: primary data failed validation even after repair");
@@ -1986,7 +2023,7 @@ function loadData() {
 var _saveGoodCounter = 0;
 function saveData(d) {
   try {
-    localStorage.setItem(SK, JSON.stringify(d));
+    if (!writePrimary(d)) return;
     _saveGoodCounter++;
     if (_saveGoodCounter % 5 === 0 && validateData(d)) { saveLastGood(d); }
   } catch(e) {
@@ -4832,9 +4869,11 @@ var LAST_GOOD_TIME_KEY = "rvu-tracker-last-good-time";
 
 function saveLastGood(d) {
   try {
-    localStorage.setItem(LAST_GOOD_KEY, JSON.stringify(d));
+    var raw = JSON.stringify(d);
+    if (!storeCurrent()) return;
+    localStorage.setItem(LAST_GOOD_KEY, raw);
     // Stamped so a recovery alert can tell the user how old the snapshot is.
-    localStorage.setItem(LAST_GOOD_TIME_KEY, new Date().toLocaleString());
+    if (storeCurrent()) localStorage.setItem(LAST_GOOD_TIME_KEY, new Date().toLocaleString());
   } catch(e) {}
 }
 

@@ -177,6 +177,14 @@ the per-file gates below. Run it after EVERY file change.
   see a key held in a plain variable. Excel serials: epoch 1899-12-30 via local parts
   (compare.js excelDateToYM); `XLSX.read` runs with cellDates OFF so that
   helper is the only serial conversion path.
+- Storage conflicts (ASSET_V NEXT, A1). Keep the exact primary string
+  in memory per document. Check before a repair, ordinary save or
+  last-good write. Advance only after a successful primary write.
+  App uses runStoreTask around startup and each save. Where available,
+  Web Locks serialize cooperating copies. Without them, or alongside
+  an older client, simultaneous writers can still race between the
+  check and write. A mismatch or failed check stops writes until
+  reload. More can back up the in-memory copy. No store field added.
 - New top-level store field: add it to defState, loadData AND Settings
   finishRestore (check.js asserts parity), give it repairData +
   validateData shape rules, and read it as `(data.x || [])` - last-good
