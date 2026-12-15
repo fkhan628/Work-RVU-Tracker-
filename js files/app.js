@@ -94,7 +94,14 @@ function App() {
   // mirror was a dead shim - never defined in production). The loaded gate
   // stays: the save effect below must not clobber localStorage with the
   // initial defState before loadData has run.
-  useEffect(() => { var initialData = loadData(); if (validateData(initialData)) { saveLastGood(initialData); } setData(initialData); setLoaded(true); }, []);
+  useEffect(() => {
+    var initialData = loadData();
+    if (!pendingSnapshot) {
+      if (validateData(initialData)) saveLastGood(initialData);
+      setData(initialData);
+    }
+    setLoaded(true);
+  }, []);
   useEffect(() => { if (!loaded) return; saveData(data); }, [data, loaded]);
   const upd = fn => setData(prev => ({ ...fn(prev) }));
 
@@ -191,6 +198,7 @@ function App() {
   };
 
   if (!loaded) return <div style={S.loading}>Loading...</div>;
+  if (pendingSnapshot) return <SnapshotPanel pending={pendingSnapshot} />;
   return (
     <div style={S.shell} className="rvu-shell"><div style={S.app}>
       {/* Scrollable content area */}
@@ -231,6 +239,27 @@ function App() {
       <Nav view={view} setView={setView} />
     </div></div>
   );
+}
+
+function SnapshotPanel({ pending }) {
+  var choose = function() {
+    if (pending.snapshot) {
+      if (!confirm("Use this older snapshot as your saved data? Any later changes will be lost.")) return;
+    } else if (prompt("This replaces the saved data and any snapshot with an empty store. Type START EMPTY to continue:") !== "START EMPTY") return;
+    var error = acceptSnapshot();
+    if (error) alert(error);
+    else location.reload();
+  };
+  return <div style={S.shell} className="rvu-shell"><div style={S.app}>
+    <div style={S.content} className="rvu-content"><div className="rvu-readable" style={S.page}>
+      <div role="alert" style={S.card}>
+        <h1 style={{ ...S.title, color: "var(--accent-red-soft)" }}>Data recovery</h1>
+        <div style={{ color: "var(--text-primary)", lineHeight: 1.5 }}>{pending.message}</div>
+      </div>
+      <button style={{ ...S.secondaryBtn, minHeight: 44 }} onClick={function() { location.reload(); }}>Retry reading saved data</button>
+      {pending.readable && <button style={S.saveBtn} onClick={choose}>{pending.snapshot ? "Use older snapshot" : "Start empty"}</button>}
+    </div></div>
+  </div></div>;
 }
 
 function Nav({ view, setView }) {

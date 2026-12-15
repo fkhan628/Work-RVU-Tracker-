@@ -1548,7 +1548,7 @@ function payBucketInLine(b) {
 // Repair-before-reject: coerce every field validateData requires to be numeric
 // (currently only settings.ratePerRVU) plus settings.annualGoal, which shares
 // the same text-input history. Returns the names of repaired fields.
-function repairData(d) {
+function repairData(d, deferNotice) {
   var fixed = [];
   if (d && d.settings) {
     ["ratePerRVU", "annualGoal", "reconGoal"].forEach(function(k) {
@@ -1923,10 +1923,10 @@ function repairData(d) {
       lossMsgs.push((ncOne ? "The no-credit mark on procedure " : "The no-credit marks on " + ncBad.length + " procedures (") + ncBad.slice(0, 5).join(", ") + (ncBad.length > 5 ? " and " + (ncBad.length - 5) + " more" : "") + (ncOne ? " was" : ") were") + " unreadable and removed - " + (ncOne ? "it counts" : "they count") + " for wRVU credit, as before. Check " + (ncOne ? "it" : "them") + " in History.");
     }
   }
-  // The banner text also rides on the result as fixed.loss (a non-index
-  // property: length/join/JSON are unchanged) so recoverFromBad, whose own
-  // banner replaces this one, can carry it.
-  if (lossMsgs.length > 0) { fixed.loss = lossMsgs.join(" "); showDataAlert(fixed.loss); }
+  // The snapshot choice defers this notice until validation. Both it
+  // and recoverFromBad carry fixed.loss, a non-index property that
+  // leaves length, join and JSON unchanged.
+  if (lossMsgs.length > 0) { fixed.loss = lossMsgs.join(" "); if (!deferNotice) showDataAlert(fixed.loss); }
   return fixed;
 }
 
@@ -1953,13 +1953,71 @@ function recoverFromBad(raw, reason) {
   return defState();
 }
 
-function loadData() {
-  var raw = null;
+// Missing or shapeless primary. Do not turn it into a valid empty
+// store, run repairs on disk, or overwrite last-good on either mount.
+var pendingSnapshot = null;
+function offerSnapshot(raw, reason) {
+  var text, snapshot = null, age = "", loss = "";
+  try { text = localStorage.getItem(LAST_GOOD_KEY); } catch (e) {}
+  // Fresh install and explicit Reset both have neither key. Ignore
+  // the timestamp left behind by Reset.
+  if (raw === null && text === null) { clearCorruptCopy(); return defState(); }
+  var readable = raw !== undefined && text !== undefined;
+  if (readable && text) {
+    try {
+      var candidate = JSON.parse(text);
+      if (candidate && Array.isArray(candidate.entries)) {
+        // The same missing settings keys as a legacy primary. Do not
+        // supply a procedure list or silently replace malformed settings.
+        var st = candidate.settings;
+        if (st === undefined || (st && typeof st === "object" && !Array.isArray(st) && st.ratePerRVU === undefined))
+          candidate.settings = { ...defSettings(), ...st };
+        var fixed = repairData(candidate, true);
+        if (validateData(candidate)) {
+          snapshot = candidate;
+          if (fixed.loss) loss = " In that snapshot: " + fixed.loss;
+        }
+      }
+    } catch (e) {}
+  }
+  if (snapshot) {
+    try { var ts = localStorage.getItem(LAST_GOOD_TIME_KEY); if (ts) age = " (saved " + ts + ")"; } catch (e) {}
+  }
+  var message = reason + " Saving is paused. ";
+  if (!readable) message += (text === undefined ? "The snapshot could not be read. " : "") + "Retry before replacing anything.";
+  else if (snapshot) message += "An older snapshot" + age + " has " + snapshot.entries.length +
+    (snapshot.entries.length === 1 ? " procedure" : " procedures") + ". Later changes may be missing." + loss;
+  else message += "No usable snapshot was found.";
+  pendingSnapshot = { raw: raw, text: text, snapshot: snapshot, readable: readable, message: message };
+  return defState();
+}
+
+function acceptSnapshot() {
+  var p = pendingSnapshot;
+  if (!p || !p.readable) return "Retry reading saved data first.";
   try {
-    raw = localStorage.getItem(SK);
-    if (!raw) { clearCorruptCopy(); return defState(); }
+    var next = JSON.stringify(p.snapshot || defState());
+    if (localStorage.getItem(LAST_GOOD_KEY) !== p.text || localStorage.getItem(SK) !== p.raw)
+      return "Saved data changed. Retry to check it again.";
+    localStorage.setItem(SK, next);
+    if (localStorage.getItem(SK) !== next) return "Could not verify the save. Retry to check saved data.";
+    pendingSnapshot = null;
+    return "";
+  } catch (e) { return "Could not save or verify the replacement. Free up space and retry."; }
+}
+
+function loadData() {
+  pendingSnapshot = null;
+  var raw;
+  try { raw = localStorage.getItem(SK); }
+  catch (e) { return offerSnapshot(undefined, "Saved data could not be read."); }
+  if (raw === null) return offerSnapshot(raw, "Saved data is missing.");
+  if (!raw.trim()) return offerSnapshot(raw, "Saved data is blank.");
+  try {
     var s = JSON.parse(raw);
-    var d = { entries: s.entries || [], settings: { ...defSettings(), ...s.settings }, rvuOverrides: s.rvuOverrides || {}, favorites: s.favorites || [], institutionData: s.institutionData || [], acuteRoster: s.acuteRoster || [], acuteMe: s.acuteMe || "", acuteMonths: s.acuteMonths || {}, templates: s.templates || [], paySites: s.paySites || [], payShifts: s.payShifts || [], directorships: s.directorships, dirEntries: s.dirEntries || [], dirHandoff: s.dirHandoff || {}, dirSignatureEnc: s.dirSignatureEnc || null, dataVersion: s.dataVersion || DATA_VERSION };
+    // An empty array is real data. Older stores can lack newer fields.
+    if (!s || !Array.isArray(s.entries)) return offerSnapshot(raw, "Saved data has no procedure list.");
+    var d = { entries: s.entries, settings: { ...defSettings(), ...s.settings }, rvuOverrides: s.rvuOverrides || {}, favorites: s.favorites || [], institutionData: s.institutionData || [], acuteRoster: s.acuteRoster || [], acuteMe: s.acuteMe || "", acuteMonths: s.acuteMonths || {}, templates: s.templates || [], paySites: s.paySites || [], payShifts: s.payShifts || [], directorships: s.directorships, dirEntries: s.dirEntries || [], dirHandoff: s.dirHandoff || {}, dirSignatureEnc: s.dirSignatureEnc || null, dataVersion: s.dataVersion || DATA_VERSION };
     // directorships passes through RAW: repairData turns missing into [], and
     // a malformed value into [] with a banner. Neither is ever seeded.
     // Legacy field: carried through so repairData can run the one-time
@@ -1985,6 +2043,7 @@ function loadData() {
 }
 var _saveGoodCounter = 0;
 function saveData(d) {
+  if (pendingSnapshot) return;
   try {
     localStorage.setItem(SK, JSON.stringify(d));
     _saveGoodCounter++;
@@ -4831,6 +4890,7 @@ var LAST_GOOD_KEY = "rvu-tracker-last-good";
 var LAST_GOOD_TIME_KEY = "rvu-tracker-last-good-time";
 
 function saveLastGood(d) {
+  if (pendingSnapshot) return;
   try {
     localStorage.setItem(LAST_GOOD_KEY, JSON.stringify(d));
     // Stamped so a recovery alert can tell the user how old the snapshot is.

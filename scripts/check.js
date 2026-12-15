@@ -4179,6 +4179,55 @@ try {
   vm.runInContext(utils, sb, { filename: "utils.js" });
 } catch (e) { sbErr = e.message; sb = null; }
 check("utils.js loads in a vm sandbox", !!sb, sbErr);
+// A2. Check the raw envelope before defaults and both writers on mount.
+if (sb) {
+  const saved = [sb.localStorage, sb.console, sb.showDataAlert, sb._saveGoodCounter], bad = [];
+  try {
+    const key = "rvu-tracker-data", lg = sb.LAST_GOOD_KEY, stamp = sb.LAST_GOOD_TIME_KEY;
+    const empty = JSON.stringify(vm.runInContext("defState()", sb));
+    const old = JSON.stringify({ ...JSON.parse(empty), entries: [{ id: "sample" }] });
+    const noop = () => {};
+    sb.console = { warn: noop, error: noop }; sb.showDataAlert = noop;
+    const mount = (mem, writes) => {
+      sb.localStorage = { getItem: k => k in mem ? mem[k] : null,
+        setItem: (k, v) => { writes.push(k); mem[k] = v; },
+        removeItem: k => { writes.push(k); delete mem[k]; } };
+      const d = sb.loadData();
+      if (sb.validateData(d)) sb.saveLastGood(d);
+      sb.saveData(d);
+      return d;
+    };
+    for (const raw of [null, "", "  ", "{}", "[]", "null", "false", '{"entries":null}', '{"entries":{}}']) {
+      const mem = { [lg]: old, [stamp]: "T0" }, writes = [];
+      if (raw !== null) mem[key] = raw;
+      const before = JSON.stringify(mem);
+      for (let i = 0; i < 2; i++) {
+        mount(mem, writes);
+        if (writes.length || JSON.stringify(mem) !== before || !sb.pendingSnapshot ||
+            !sb.pendingSnapshot.message.includes("An older snapshot (saved T0) has 1 procedure.")) {
+          bad.push(JSON.stringify(raw)); break;
+        }
+      }
+      if (!sb.pendingSnapshot) continue;
+      mem[key] = old;
+      if (!sb.acceptSnapshot() || writes.length) bad.push("changed");
+      if (raw === null) delete mem[key]; else mem[key] = raw;
+      if (sb.acceptSnapshot() || mem[key] !== old || writes.join() !== key || sb.pendingSnapshot) bad.push("accept");
+    }
+    const fresh = { [stamp]: "T0" }, cleared = { [key]: empty, [lg]: old };
+    for (const mem of [fresh, cleared]) {
+      mount(mem, []);
+      if (sb.pendingSnapshot || mem[key] !== empty || mem[lg] !== empty) bad.push("fresh/reset or valid empty");
+    }
+    const legacy = { [key]: '{"entries":[{"id":"legacy"}]}', [lg]: old };
+    if (mount(legacy, []).entries[0].id !== "legacy" || sb.pendingSnapshot) bad.push("legacy");
+  } catch (e) { bad.push(e.message); }
+  finally {
+    [sb.localStorage, sb.console, sb.showDataAlert, sb._saveGoodCounter] = saved;
+    if ("pendingSnapshot" in sb) sb.pendingSnapshot = null;
+  }
+  check("A2: offer last-good before any write on a missing or shapeless primary, preserving fresh, reset, valid empty and legacy stores", !bad.length, bad.join(", "));
+}
 // For a moment after an update a phone can hold this utils.js beside an OLDER
 // cpt-data.js (six elements a row, no CMS_MORE), and a phone whose data file
 // failed to load has an empty CMS_RAW (crypto.js). utils.js must still load,

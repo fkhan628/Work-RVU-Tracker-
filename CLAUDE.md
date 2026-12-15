@@ -181,6 +181,14 @@ the per-file gates below. Run it after EVERY file change.
   finishRestore (check.js asserts parity), give it repairData +
   validateData shape rules, and read it as `(data.x || [])` - last-good
   recovery can return a snapshot that predates the field.
+- Startup (ASSET_V NEXT, A2). Only a missing primary AND missing
+  last-good mean a fresh install or completed Reset. A timestamp on
+  its own does not count. Require the entries array before applying
+  defaults. A real empty list is valid and older fields may be absent.
+  For a missing, blank or shapeless primary, pause both writers and
+  show the snapshot choice before writing. Defer any repair loss
+  notice to this panel. Require confirmation, recheck both inputs,
+  verify the primary and reload. Read errors allow retry only.
 - A repairData loss notice goes into lossMsgs (never a direct
   showDataAlert from a rule): it is shown once and also returned as
   fixed.loss, which recoverFromBad carries into its recovery banner
