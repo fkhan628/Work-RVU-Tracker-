@@ -3188,6 +3188,15 @@ const COMP_MONEY_PIN = 8;
   if (!/<label style=\{\{ display: "flex", flexWrap: "wrap"[^\n]*>\s*<span style=\{S\.cardLabel\}>Monthly Report<\/span>\s*<input type="month"[^\n]*flex: "1 1 13rem"/.test(trendsForm))
     trendsFields.push("report month row");
   check("5f-21d: Trends report month and Older select use full-size fields in wrapping rows", !trendsFields.length, trendsFields.join(", "));
+
+  // 5f-21e. Include the conditional editors and the selectable backup text.
+  const moreFields = fieldIssues("settings", 16);
+  const moreForm = readStyleFile("settings");
+  if (!moreForm.includes('gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr))"') ||
+      !/<label key=\{nm\}[^\n]*>\s*<span [^\n]*overflowWrap: "anywhere"[^\n]*>\{nm\}<\/span>\s*<input [^\n]*value=\{shiftsDraft\[nm\][^\n]*flexShrink: 0, width: 80/.test(moreForm))
+    moreFields.push("acute names and shifts");
+  if (!/value=\{rvuDraft [^\n]*flexShrink: 0, width: 90/.test(moreForm)) moreFields.push("decimal editor width");
+  check("5f-21e: all 16 More fields including wrapping acute labels, decimal inputs and paste areas", !moreFields.length, moreFields.join(", "));
 }
 
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test

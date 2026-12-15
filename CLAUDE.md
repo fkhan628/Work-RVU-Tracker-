@@ -719,6 +719,12 @@ the per-file gates below. Run it after EVERY file change.
   below the title when its 13rem basis and the 8px gap cannot fit.
   The year row wraps and centers Older beside the compact chips.
   Keep the empty month guard and year choices unchanged.
+- More fields (ASSET_V 90, 5f-21e) keep the shared minimums in
+  all 16 field locations, including conditional editors and the
+  read-only backup area. A partner name labels its shift input and
+  wraps in full. Two columns need two 9.5rem tracks and a 10px gap.
+  Leave the 80px shift and 90px override inputs room for decimals
+  and keep the outline clear of the override list's scroll edge.
 - Trends' Goal Pace card (Current only, like Home's pace line) uses Home's
   Tracked OR pace: Projected Annual = compProjection({ trackedWRVU: ytdRVU,
   trackedDays: daysPassed }).trackedPace with Home's inputs (logged credited

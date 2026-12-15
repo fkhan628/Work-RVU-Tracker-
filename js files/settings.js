@@ -856,7 +856,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           <div style={{ fontSize: 12, color: hintText ? "var(--text-primary)" : "var(--text-faint)", marginTop: 4, fontStyle: hintText ? "normal" : "italic" }}>{hintText || "No hint set"}</div>
         ) : (
           <div style={{ marginTop: 6 }}>
-            <input type="text" maxLength={100} value={hintDraft} onChange={e => setHintDraft(e.target.value)} placeholder="e.g. Birthday year + house number" style={{ width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "var(--bg-inset)", color: "var(--text-primary)", fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+            <input type="text" maxLength={100} value={hintDraft} onChange={e => setHintDraft(e.target.value)} placeholder="e.g. Birthday year + house number" style={{ ...S.searchInput, padding: "8px 10px", borderRadius: 6, background: "var(--bg-inset)", color: "var(--text-primary)", fontFamily: "inherit" }} />
             <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
               <button onClick={() => { var h = hintDraft.trim(); try { if (h) localStorage.setItem("rvu-pin-hint", h); else localStorage.removeItem("rvu-pin-hint"); setHintText(h); } catch(e) {} setEditingHint(false); }} style={{ flex: 1, padding: "6px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Save Hint</button>
               {hintText && <button onClick={() => { setHintText(""); try { localStorage.removeItem("rvu-pin-hint"); } catch(e) {} setEditingHint(false); }} style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "none", color: "var(--accent-red-soft)", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>Remove</button>}
@@ -950,12 +950,12 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
                 <div style={S.fieldGroup}><label style={S.fieldLabel}>Pool wRVU (group total)</label>
                   <input type="text" inputMode="decimal" value={poolDraft} onChange={function(e) { setPoolDraft(e.target.value.replace(/[^0-9.]/g, "")); }} placeholder="0" autoFocus style={S.numberInput} />
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 10px", marginBottom: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr))", gap: "6px 10px", marginBottom: 8 }}>
                   {gridNames.map(function(nm) {
-                    return (<div key={nm} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span style={{ flex: 1, fontSize: 11, color: acuteRoster.indexOf(nm) === -1 ? "var(--text-faint)" : "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nm}</span>
-                      <input type="text" inputMode="decimal" value={shiftsDraft[nm] !== undefined ? shiftsDraft[nm] : ""} onChange={function(e) { var v = e.target.value.replace(/[^0-9.]/g, ""); setShiftsDraft(function(prev) { var c = { ...prev }; c[nm] = v; return c; }); }} placeholder="-" style={{ width: 52, padding: "5px 6px", background: "var(--bg-inset)", border: "1px solid var(--border-default)", borderRadius: 6, color: "var(--text-bright)", fontSize: 12, fontFamily: "JetBrains Mono", textAlign: "right", outline: "none" }} />
-                    </div>);
+                    return (<label key={nm} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                      <span style={{ flex: 1, fontSize: 11, color: acuteRoster.indexOf(nm) === -1 ? "var(--text-faint)" : "var(--text-muted)", minWidth: 0, overflowWrap: "anywhere" }}>{nm}</span>
+                      <input type="text" inputMode="decimal" value={shiftsDraft[nm] !== undefined ? shiftsDraft[nm] : ""} onChange={function(e) { var v = e.target.value.replace(/[^0-9.]/g, ""); setShiftsDraft(function(prev) { var c = { ...prev }; c[nm] = v; return c; }); }} placeholder="-" style={{ ...S.numberInput, flexShrink: 0, width: 80, padding: "5px 6px", borderRadius: 6, fontWeight: 400, textAlign: "right" }} />
+                    </label>);
                   })}
                 </div>
               </>}
@@ -998,10 +998,10 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
         {acuteRoster.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)", padding: "8px 0" }}>No partners yet - add names below or import JSON.</div>}
         {acuteRoster.map(function(nm) {
           var isMe = (data.acuteMe || "") === nm;
-          return (<div key={nm} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid rgba(51,65,85,0.4)" }}>
+          return (<div key={nm} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid rgba(51,65,85,0.4)" }}>
             <button onClick={function() { setAcuteMe(nm); }} style={{ padding: "2px 8px", borderRadius: 10, border: isMe ? "1px solid rgba(52,211,153,0.5)" : "1px solid var(--border-default)", background: isMe ? "rgba(16,185,129,0.12)" : "transparent", color: isMe ? "var(--accent-green-soft)" : "var(--text-faint)", fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Me</button>
             {renaming === nm ? (<>
-              <input type="text" value={renameDraft} onChange={function(e) { setRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: 1, padding: "5px 8px", fontSize: 12, marginBottom: 0 }} />
+              <input type="text" value={renameDraft} onChange={function(e) { setRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: "1 1 10.5rem", padding: "5px 8px", marginBottom: 0 }} />
               <button onClick={function() { renamePartner(nm); }} style={{ padding: "4px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Save</button>
               <button onClick={function() { setRenaming(null); setRenameDraft(""); }} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Cancel</button>
             </>) : (<>
@@ -1012,7 +1012,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           </div>);
         })}
         <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-          <input type="text" value={newPartner} onChange={function(e) { setNewPartner(e.target.value); }} placeholder="New partner name" style={{ ...S.searchInput, flex: 1, marginBottom: 0, fontSize: 12 }} />
+          <input type="text" value={newPartner} onChange={function(e) { setNewPartner(e.target.value); }} placeholder="New partner name" style={{ ...S.searchInput, flex: 1, marginBottom: 0 }} />
           <button onClick={addPartner} className="rvu-action" disabled={!newPartner.trim()} style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "#0369a1", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer", opacity: newPartner.trim() ? 1 : 0.4 }}>Add</button>
         </div>
       </div>
@@ -1020,7 +1020,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
         <button onClick={function() { setShowAcuteImport(!showAcuteImport); setAcuteImportStatus(""); }} style={{ background: "none", border: "1px solid var(--border-default)", borderRadius: 6, color: showAcuteImport ? "var(--accent-sky)" : "var(--text-muted)", fontSize: 11, cursor: "pointer", padding: "4px 10px" }}>{showAcuteImport ? "Hide import" : "Import acute data (JSON)"}</button>
         {showAcuteImport && <div style={{ marginTop: 8 }}>
           <div style={{ fontSize: 10, color: "var(--text-faint)", lineHeight: 1.5, marginBottom: 6 }}>{'Paste: {"acuteRoster": [..], "acuteMe": "..", "acuteMonths": {"YYYY-MM": {"pool": n, "shifts": {"name": n}}}}. Pasted months overwrite same months; other months untouched. All-or-nothing: one bad month imports nothing.'}</div>
-          <textarea value={acuteImportText} onChange={function(e) { setAcuteImportText(e.target.value); }} placeholder="Paste acute JSON here..." style={{ ...S.notesInput, minHeight: 80, fontSize: 11, fontFamily: "JetBrains Mono" }} />
+          <textarea value={acuteImportText} onChange={function(e) { setAcuteImportText(e.target.value); }} placeholder="Paste acute JSON here..." style={{ ...S.notesInput, minHeight: 80, fontFamily: "JetBrains Mono" }} />
           <button onClick={doAcuteImport} className="rvu-action" disabled={!acuteImportText.trim()} style={{ ...S.saveBtn, width: "100%", marginTop: 6, padding: "8px 12px", fontSize: 12, opacity: acuteImportText.trim() ? 1 : 0.4 }}>Import</button>
         </div>}
         {acuteImportStatus && <div style={{ marginTop: 6, fontSize: 11, color: acuteImportStatus.indexOf("failed") !== -1 ? "var(--accent-red-soft)" : "var(--accent-green-soft)" }}>{acuteImportStatus}</div>}
@@ -1067,7 +1067,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
         <div style={{ marginTop: 10 }}>
           <div style={S.fieldGroup}>
             <label style={S.fieldLabel}>API Key</label>
-            <input type="password" value={newApiKey} onChange={e => setNewApiKey(e.target.value.trim())} placeholder="sk-ant-..." style={{ ...S.searchInput, fontFamily: "JetBrains Mono", fontSize: 12 }} />
+            <input type="password" value={newApiKey} onChange={e => setNewApiKey(e.target.value.trim())} placeholder="sk-ant-..." style={{ ...S.searchInput, fontFamily: "JetBrains Mono" }} />
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button className="rvu-action" disabled={!newApiKey || newApiKey.length < 10} onClick={() => { encryptAndStoreApiKey(newApiKey, upd).then(() => { setNewApiKey(""); setShowApiKeyInput(false); }); }} style={{ ...S.saveBtn, flex: 1, opacity: newApiKey.length >= 10 ? 1 : 0.4, padding: "8px 12px", fontSize: 12 }}>Encrypt & Save Key</button>
@@ -1093,7 +1093,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
             <div style={{ flex: 1, minWidth: 0 }}>
               {tplRenaming === t.id
                 ? <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    <input type="text" value={tplRenameDraft} onChange={function(e) { setTplRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: 1, padding: "5px 8px", fontSize: 12, marginBottom: 0 }} />
+                    <input type="text" value={tplRenameDraft} onChange={function(e) { setTplRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: 1, padding: "5px 8px", marginBottom: 0 }} />
                     <button onClick={function() { renameTemplate(t.id); }} style={{ padding: "5px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Save</button>
                   </div>
                 : <div>
@@ -1129,9 +1129,9 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
         Data: CMS CY{DATA_YEAR} PFS  {db.length} codes  {overrideCount > 0 ? overrideCount + " custom override(s)" : "No overrides"}
       </div>
       {showEditor && <>
-        <input type="text" value={editSearch} onChange={e => setEditSearch(e.target.value)} placeholder="Search codes to edit..." autoCorrect="off" autoCapitalize="off" spellCheck={false} style={{ ...S.searchInput, marginTop: 10, fontSize: 13 }} />
+        <input type="text" value={editSearch} onChange={e => setEditSearch(e.target.value)} placeholder="Search codes to edit..." autoCorrect="off" autoCapitalize="off" spellCheck={false} style={{ ...S.searchInput, marginTop: 10 }} />
         <div style={{ ...S.catRow, marginTop: 6 }}><button onClick={() => setEditCat("All")} style={editCat === "All" ? S.catBtnActive : S.catBtn}>All</button>{categories.map(c => <button key={c} onClick={() => setEditCat(c)} style={editCat === c ? S.catBtnActive : S.catBtn}>{c}</button>)}</div>
-        <div style={{ maxHeight: 300, overflowY: "auto", marginTop: 8, scrollbarWidth: "thin", scrollbarColor: "var(--border-default) transparent" }}>
+        <div style={{ maxHeight: 300, overflowY: "auto", marginTop: 8, paddingRight: 4, marginRight: -4, scrollbarWidth: "thin", scrollbarColor: "var(--border-default) transparent" }}>
           {editFiltered.slice(0, 30).map(cpt => {
             const orig = CPT_DATABASE_DEFAULT.find(c => c.code === cpt.code);
             const isOverridden = !!ovr[cpt.code];
@@ -1144,7 +1144,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cpt.friendly || cpt.desc}</div>
                 {cpt.friendly && <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cpt.desc}</div>}
               </div>
-              <input type="text" inputMode="decimal" value={rvuDraft && rvuDraft.code === cpt.code ? rvuDraft.text : String(cpt.wRVU)} placeholder={orig ? String(orig.wRVU) : ""} onFocus={function() { rvuEsc.current = false; setRvuDraft({ code: cpt.code, text: String(cpt.wRVU) }); }} onChange={function(e) { setRvuDraft({ code: cpt.code, text: e.target.value.replace(/,/g, ".").replace(/[^0-9.]/g, "") }); }} onKeyDown={function(e) { if (e.key === "Enter") { e.target.blur(); } else if (e.key === "Escape") { rvuEsc.current = true; e.target.blur(); } }} onBlur={function(e) { var t = e.target.value; var esc = rvuEsc.current; rvuEsc.current = false; setRvuDraft(null); if (!esc && t !== String(cpt.wRVU)) commitOverride(cpt.code, t); }} style={{ width: 65, padding: "4px 6px", background: isOverridden ? "rgba(251,191,36,0.1)" : "var(--bg-inset)", border: "1px solid " + (isOverridden ? "rgba(251,191,36,0.3)" : "var(--border-default)"), borderRadius: 6, color: "var(--text-bright)", fontSize: 13, fontFamily: "JetBrains Mono", fontWeight: 600, textAlign: "right", outline: "none" }} />
+              <input type="text" inputMode="decimal" value={rvuDraft && rvuDraft.code === cpt.code ? rvuDraft.text : String(cpt.wRVU)} placeholder={orig ? String(orig.wRVU) : ""} onFocus={function() { rvuEsc.current = false; setRvuDraft({ code: cpt.code, text: String(cpt.wRVU) }); }} onChange={function(e) { setRvuDraft({ code: cpt.code, text: e.target.value.replace(/,/g, ".").replace(/[^0-9.]/g, "") }); }} onKeyDown={function(e) { if (e.key === "Enter") { e.target.blur(); } else if (e.key === "Escape") { rvuEsc.current = true; e.target.blur(); } }} onBlur={function(e) { var t = e.target.value; var esc = rvuEsc.current; rvuEsc.current = false; setRvuDraft(null); if (!esc && t !== String(cpt.wRVU)) commitOverride(cpt.code, t); }} style={{ ...S.numberInput, flexShrink: 0, width: 90, padding: "4px 6px", background: isOverridden ? "rgba(251,191,36,0.1)" : "var(--bg-inset)", border: "1px solid " + (isOverridden ? "rgba(251,191,36,0.3)" : "var(--border-default)"), borderRadius: 6, textAlign: "right" }} />
             </div>);
           })}
           {editFiltered.length > 30 && <div style={{ fontSize: 11, color: "var(--text-faint)", padding: 8, textAlign: "center" }}>Showing 30 of {editFiltered.length} - narrow your search</div>}
@@ -1184,14 +1184,14 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       </div>
       {backupStatus && <div style={{ fontSize: 12, color: (backupManual || backupWarn) ? "var(--accent-amber)" : "var(--accent-green)", marginTop: 6, textAlign: "center" }}>{backupStatus}</div>}
       {backupManual && <div style={{ marginTop: 6 }}>
-        <textarea readOnly value={backupManual} onFocus={function(e) { e.target.select(); }} style={{ ...S.notesInput, minHeight: 80, fontSize: 10, fontFamily: "JetBrains Mono" }} />
+        <textarea readOnly value={backupManual} onFocus={function(e) { e.target.select(); }} style={{ ...S.notesInput, minHeight: 80, fontFamily: "JetBrains Mono" }} />
         <button onClick={function() { setBackupManual(""); setBackupStatus(""); }} style={{ ...S.secondaryBtn, width: "100%", marginTop: 6, minHeight: 44 }}>Done</button>
       </div>}
       {showRestore && <div style={{ marginTop: 10 }}>
         <button onClick={function() { if (restoreFileRef.current) restoreFileRef.current.click(); }} style={{ ...S.secondaryBtn, width: "100%", minHeight: 44, color: "var(--accent-sky)", borderColor: "rgba(14,165,233,0.3)" }}>Restore from File...</button>
         <input ref={restoreFileRef} type="file" accept=".txt,.json,text/plain,application/json" style={{ display: "none" }} onChange={function(e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreFromFile(f); }} />
         <div style={{ fontSize: 11, color: "var(--text-faint)", textAlign: "center", margin: "10px 0 6px" }}>or paste a backup code</div>
-        <textarea value={restoreText} onChange={function(e) { setRestoreText(e.target.value); }} placeholder="Paste your backup code here..." style={{ ...S.notesInput, minHeight: 80, fontSize: 11, fontFamily: "JetBrains Mono" }} />
+        <textarea value={restoreText} onChange={function(e) { setRestoreText(e.target.value); }} placeholder="Paste your backup code here..." style={{ ...S.notesInput, minHeight: 80, fontFamily: "JetBrains Mono" }} />
         <button onClick={doRestore} className="rvu-action" disabled={!restoreText.trim()} style={{ ...S.saveBtn, width: "100%", marginTop: 8, opacity: restoreText.trim() ? 1 : 0.4 }}>Restore Data</button>
       </div>}
     </div>
