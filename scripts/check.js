@@ -2541,7 +2541,7 @@ const COMP_MONEY_PIN = 8;
     bad.length === 0 && info.fillAA >= 4.5 && info.gradEndAA >= 4.5 && info.saveBtns === 2, JSON.stringify(info));
 }
 
-// 5f-17. Log / History / More tap targets (CLAUDE.md "Tap targets"): no clickable
+// 5f-17. Tap targets (CLAUDE.md "Tap targets"): no clickable
 // <span> (stars, x's and arrows are real buttons with an aria-label) and no
 // button inside a button (the result rows and Proc tabs hold their star /
 // arrows / remove x as sibling buttons). S.hitBtn is 44x44 and log.js uses
@@ -2553,7 +2553,8 @@ const COMP_MONEY_PIN = 8;
   const nameOf = el => el.openingElement && el.openingElement.name && el.openingElement.name.name;
   const hasAttr = (el, a) => el.openingElement.attributes.some(x => x.type === "JSXAttribute" && x.name && x.name.name === a);
   const srcs = {};
-  const targets = { "log.js": new Map(), "history.js": new Map(), "settings.js": new Map() };
+  const targets = { "log.js": new Map(), "history.js": new Map(), "settings.js": new Map(),
+    "analytics.js": new Map(), "compare.js": new Map() };
   const moreIssues = [];
   let moreButtons = 0, moreChips = 0;
   const sharedStyle = (n, key) => n && n.type === "MemberExpression" && !n.computed && n.object.name === "S" && n.property.name === key;
@@ -2610,7 +2611,7 @@ const COMP_MONEY_PIN = 8;
     histBack: (hist.match(/style=\{\{ \.\.\.S\.backBtn, minHeight: 44 \}\}>Back</g) || []).length,
     plainBack: (hist.match(/style=\{S\.backBtn\}/g) || []).length,
     histDelete: /style=\{\{ \.\.\.S\.deleteBtn, minWidth: 44, minHeight: 44,[^}]*\}\}>Delete</.test(hist) };
-  check("5f-17: Log / History / More tap targets - no clickable span or button-in-button, glyph and S.hitBtn buttons labelled; S.hitBtn 44x44 (relative, zIndex 1) on the 10 Log glyph controls; Today/Yesterday, Private/Call (Log + edit panel), History Back x3 and row Delete at 44px",
+  check("5f-17: Log / History / More / Trends / Compare tap targets - no clickable span or button-in-button, glyph and S.hitBtn buttons labelled; S.hitBtn 44x44 (relative, zIndex 1) on the 10 Log glyph controls; Today/Yesterday, Private/Call (Log + edit panel), History Back x3 and row Delete at 44px",
     bad.length === 0 && info.hitBtn44 && info.hitUses === 10 && info.clearX && info.dayChips && info.logPrivCall === 2 && info.histPrivCall === 2 && info.histBack === 3 && info.plainBack === 0 && info.histDelete, JSON.stringify(info));
 
   // 5f-22. Leave a full target beside the 44px sibling remove button.
@@ -2649,6 +2650,22 @@ const COMP_MONEY_PIN = 8;
   }
   check("5f-26: More actions at least 44px both ways, labelled roster and template controls, compact editor chips",
     !moreIssues.length, moreIssues.join(", "));
+
+  // 5f-27. Count the action handlers, excluding the two year chip
+  // declarations per view. Keep the SVG's touch areas out of this gate.
+  const monthlyIssues = [];
+  for (const [file, count] of [["analytics.js", 9], ["compare.js", 10]]) {
+    const actions = targets[file];
+    if (actions.size !== count) monthlyIssues.push(file + ": " + actions.size + " of " + count + " actions");
+    for (const handler of actions.keys()) if (!fits(file, handler)) monthlyIssues.push(file + ": " + handler);
+    if ((srcs[file].match(/S\.catBtnActive : S\.catBtn/g) || []).length !== 2) monthlyIssues.push(file + " year chips");
+  }
+  if (!srcs["compare.js"].includes('aria-expanded={showMonthlyDetail}') ||
+      !fits("analytics.js", "function() { setDetailMonth(m.key); }") ||
+      (srcs["analytics.js"].match(/<button onClick=\{function\(\) \{ if \(openHistory\)/g) || []).length !== 3)
+    monthlyIssues.push("month detail or no-credit links");
+  check("5f-27: Trends months and no-credit links, Compare actions and Monthly Detail at least 44px",
+    !monthlyIssues.length, monthlyIssues.join(", "));
 }
 
 // 5f-18. History's Save keeps a stored case's pricing (CLAUDE.md "Entries'

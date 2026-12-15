@@ -728,6 +728,12 @@ the per-file gates below. Run it after EVERY file change.
   below two 10.75rem dates plus an 8px gap. Paste Data retains its
   200px minimum height. Keep CPT search autofocus, decimal input mode
   and date clearing intact.
+- Trends and Compare (ASSET_V 100, 5f-27) use 44px minimum actions.
+  Use buttons for Trends months and all three no-credit links. Keep
+  the month goal marker and all drill-down ranges. In Compare let the
+  Monthly Detail figures wrap separately from the labelled S.hitBtn
+  Edit and Delete pair. Keep the year chips compact, the Older field
+  full size and the chart and all its touch areas unchanged.
 - Trends fields (ASSET_V 89, 5f-21d) use 16px text and at least
   44px height. Monthly Report labels the month picker, which wraps
   below the title when its 13rem basis and the 8px gap cannot fit.

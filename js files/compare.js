@@ -539,8 +539,8 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     {/* Action buttons */}
     <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
       <input ref={xlRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: "none" }} onChange={function(e) { if (e.target.files && e.target.files[0]) handleExcelUpload(e.target.files[0]); e.target.value = ""; }} />
-      <button onClick={function() { if (showAdd) { resetForm(); } else { setShowAdd(true); setEditMonth(todayLocal().slice(0, 7)); } }} style={{ ...S.secondaryBtn, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showAdd ? "Cancel" : "+ Add Month"}</button>
-      <button onClick={function() { if (!xlLoading && xlRef.current) xlRef.current.click(); }} className="rvu-action" disabled={xlLoading} style={{ ...S.secondaryBtn, flex: 1, color: "var(--accent-green)", borderColor: "rgba(16,185,129,0.3)", opacity: xlLoading ? 0.6 : 1 }}>{xlLoading ? "Loading Excel engine..." : "\u2191 Upload Excel"}</button>
+      <button onClick={function() { if (showAdd) { resetForm(); } else { setShowAdd(true); setEditMonth(todayLocal().slice(0, 7)); } }} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showAdd ? "Cancel" : "+ Add Month"}</button>
+      <button onClick={function() { if (!xlLoading && xlRef.current) xlRef.current.click(); }} className="rvu-action" disabled={xlLoading} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-green)", borderColor: "rgba(16,185,129,0.3)", opacity: xlLoading ? 0.6 : 1 }}>{xlLoading ? "Loading Excel engine..." : "\u2191 Upload Excel"}</button>
     </div>
 
     {xlError && <div style={{ marginBottom: 10, padding: "8px 12px", borderRadius: 8, background: xlError.startsWith("Imported") ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)", color: xlError.startsWith("Imported") ? "var(--accent-green)" : "var(--accent-red-soft)", fontSize: 13, textAlign: "center" }}>{xlError}</div>}
@@ -552,7 +552,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
           <div style={{ fontSize: 14, fontWeight: 700, color: "var(--accent-green)" }}>Excel Import Preview</div>
           <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{xlPreview ? xlPreview.length : 0} months found</div>
         </div>
-        <button onClick={function() { setXlPreview(null); setXlRawWb(null); setXlSheets([]); setXlError(""); }} style={{ padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Cancel</button>
+        <button onClick={function() { setXlPreview(null); setXlRawWb(null); setXlSheets([]); setXlError(""); }} style={{ minWidth: 44, minHeight: 44, padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Cancel</button>
       </div>
 
       {/* Sheet selector */}
@@ -560,7 +560,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         <div style={{ fontSize: 10, color: "var(--text-dim)", marginBottom: 4 }}>Sheet:</div>
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
           {xlSheets.map(function(name, idx) {
-            return <button key={idx} onClick={function() { switchXlSheet(idx); }} style={{ padding: "4px 10px", borderRadius: 6, border: idx === xlSheet ? "1px solid #10b981" : "1px solid var(--border-default)", background: idx === xlSheet ? "rgba(16,185,129,0.1)" : "transparent", color: idx === xlSheet ? "var(--accent-green)" : "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>{name}</button>;
+            return <button key={idx} onClick={function() { switchXlSheet(idx); }} aria-pressed={idx === xlSheet} style={{ minWidth: 44, minHeight: 44, maxWidth: "100%", overflowWrap: "anywhere", padding: "4px 10px", borderRadius: 6, border: idx === xlSheet ? "1px solid #10b981" : "1px solid var(--border-default)", background: idx === xlSheet ? "rgba(16,185,129,0.1)" : "transparent", color: idx === xlSheet ? "var(--accent-green)" : "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>{name}</button>;
           })}
         </div>
       </div>}
@@ -598,8 +598,8 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
       {instData.length > 0 && <div style={{ fontSize: 10, color: "var(--accent-amber)", marginTop: 6 }}>{"\u25CF"} Orange dot = month already exists and will be updated</div>}
 
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        {instData.length > 0 && <button onClick={function() { importXlData("merge"); }} style={{ ...S.saveBtn, flex: 1, fontSize: 13, background: "linear-gradient(135deg, #047857, #065f46)" }}>Merge ({xlPreview.length} months)</button>}
-        <button onClick={function() { importXlData("replace"); }} style={{ ...S.saveBtn, flex: 1, fontSize: 13, background: instData.length > 0 ? "linear-gradient(135deg, #7c3aed, #6d28d9)" : "linear-gradient(135deg, #047857, #065f46)" }}>{instData.length > 0 ? "Replace All" : "Import " + xlPreview.length + " months"}</button>
+        {instData.length > 0 && <button onClick={function() { importXlData("merge"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: "linear-gradient(135deg, #047857, #065f46)" }}>Merge ({xlPreview.length} months)</button>}
+        <button onClick={function() { importXlData("replace"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: instData.length > 0 ? "linear-gradient(135deg, #7c3aed, #6d28d9)" : "linear-gradient(135deg, #047857, #065f46)" }}>{instData.length > 0 ? "Replace All" : "Import " + xlPreview.length + " months"}</button>
       </div>
       </>}
     </div>}
@@ -625,15 +625,16 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         <input type="text" inputMode="numeric" value={editCases} onChange={function(e) { setEditCases(e.target.value.replace(/[^0-9]/g, "")); }} placeholder="0" style={{ ...S.numberInput, width: "100%" }} />
       </div>
       <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 8 }}>Total: <span style={{ fontFamily: "JetBrains Mono", color: "var(--accent-violet)", fontWeight: 600 }}>{((parseFloat(editWork) || 0) + (parseFloat(editSplit) || 0)).toFixed(1)} wRVUs</span></div>
-      <button onClick={saveMonth} className="rvu-action" disabled={!editMonth} style={{ ...S.saveBtn, opacity: editMonth ? 1 : 0.4, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{editRow ? "Update Month" : "Save Month"}</button>
+      <button onClick={saveMonth} className="rvu-action" disabled={!editMonth} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, opacity: editMonth ? 1 : 0.4, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{editRow ? "Update Month" : "Save Month"}</button>
     </div>}
 
     {/* Monthly detail list (collapsible) */}
     {displayData.length > 0 && <div style={S.card}>
       <button
         onClick={function() { setShowMonthlyDetail(function(v) { return !v; }); }}
+        aria-expanded={showMonthlyDetail}
         style={{
-          width: "100%", background: "none", border: "none", padding: 0,
+          minWidth: 44, minHeight: 44, width: "100%", background: "none", border: "none", padding: 0,
           display: "flex", alignItems: "center", justifyContent: "space-between",
           cursor: "pointer", textAlign: "left"
         }}
@@ -650,10 +651,10 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
           var measT = m ? m.rvu : 0;
           var mDiff = measT - instT;
           return (<div key={d.month + "-" + realIdx} style={{ padding: "10px 0", borderBottom: dispIdx < displayData.length - 1 ? "1px solid rgba(51,65,85,0.5)" : "none" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div style={{ flex: "1 1 14rem", minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-bright)" }}>{monthLabel(d.month)}</div>
-                <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", overflowWrap: "anywhere", gap: 12, marginTop: 4 }}>
                   <div>
                     <div style={{ fontSize: 9, color: "var(--accent-violet)", textTransform: "uppercase", letterSpacing: 0.5 }}>Institution</div>
                     <div style={{ fontSize: 15, fontFamily: "JetBrains Mono", color: "var(--accent-violet)", fontWeight: 600 }}>{instT.toFixed(1)}</div>
@@ -670,9 +671,9 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
                   </div>
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                <button onClick={function() { startEdit(d); }} aria-label={"Edit " + monthLabel(d.month)} style={{ ...S.deleteBtn, color: "var(--text-muted)", minWidth: 36, minHeight: 36, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{"\u270E"}</button>
-                <button onClick={function() { deleteMonth(d); }} aria-label={"Delete " + monthLabel(d.month)} style={{ ...S.deleteBtn, minWidth: 36, minHeight: 36, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{"\u2715"}</button>
+              <div style={{ display: "flex", marginLeft: "auto", gap: 4, flexShrink: 0 }}>
+                <button onClick={function() { startEdit(d); }} aria-label={"Edit " + monthLabel(d.month)} style={{ ...S.hitBtn, fontSize: 16, color: "var(--text-muted)" }}>{"\u270E"}</button>
+                <button onClick={function() { deleteMonth(d); }} aria-label={"Delete " + monthLabel(d.month)} style={{ ...S.hitBtn, fontSize: 16, color: "var(--text-dim)" }}>{"\u2715"}</button>
               </div>
             </div>
           </div>);

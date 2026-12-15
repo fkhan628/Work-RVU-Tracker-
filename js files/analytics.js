@@ -58,7 +58,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     if (!mb || !ncYearRange) return mb;
     return { start: mb.start < ncYearRange.start ? ncYearRange.start : mb.start, end: mb.end > ncYearRange.end ? ncYearRange.end : mb.end };
   };
-  var ncLink = { cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 };
+  var ncLink = { cursor: "pointer", display: "flex", alignItems: "center", width: "100%", border: "none", background: "none", fontFamily: "inherit", textAlign: "left" };
   var ncChevron = <span style={{ marginLeft: 6, color: "var(--text-dim)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>;
 
   // Friendly labels only - every wRVU figure below comes from the entries'
@@ -330,13 +330,13 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     var dmNCRVU = dmNC.reduce(function(s, e) { return s + noCreditRVU(e); }, 0);
 
     return (<div className="rvu-readable" style={S.page}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}><button onClick={function() { setDetailMonth(null); }} style={S.backBtn}>Back</button><h1 style={{ ...S.title, marginBottom: 0 }}>{monthLabel(detailMonth)}</h1><CompEye showComp={showComp} toggleComp={toggleComp} style={{ marginLeft: "auto" }} /></div>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}><button onClick={function() { setDetailMonth(null); }} style={{ ...S.backBtn, minWidth: 44, minHeight: 44 }}>Back</button><h1 style={{ ...S.title, marginBottom: 0 }}>{monthLabel(detailMonth)}</h1><CompEye showComp={showComp} toggleComp={toggleComp} style={{ marginLeft: "auto" }} /></div>
       <div style={S.statsRow}>
         <div style={S.statCard}><div style={S.statValue}>{dm.rvu.toFixed(1)}</div><div style={S.statLabel}>wRVUs</div></div>
         <div style={S.statCard}><div style={S.statValue}>{dm.count}</div><div style={S.statLabel}>Procedures</div></div>
         <div style={S.statCard}><div style={{ ...S.statValue, color: "var(--accent-green)" }}>{fmtDollar(dm.comp, showComp)}</div><div style={S.statLabel}>Compensation</div></div>
       </div>
-      {dmNC.length > 0 && <div onClick={function() { if (openHistory) openHistory(ncMonthRange(detailMonth)); }} style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 4px", marginTop: -6, marginBottom: 12, ...ncLink }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{dmNCRVU.toFixed(1)}</span>{" wRVU across " + dmNC.length + " procedure" + (dmNC.length === 1 ? "" : "s")}</span>{ncChevron}</div>}
+      {dmNC.length > 0 && <button onClick={function() { if (openHistory) openHistory(ncMonthRange(detailMonth)); }} style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 4px", marginTop: -6, marginBottom: 12, ...ncLink, minWidth: 44, minHeight: 44 }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{dmNCRVU.toFixed(1)}</span>{" wRVU across " + dmNC.length + " procedure" + (dmNC.length === 1 ? "" : "s")}</span>{ncChevron}</button>}
       <div style={S.card}><div style={S.cardLabel}>Procedures</div><div style={{ marginTop: 8 }}>{monthProcList.map(function(p) {
         return (<div key={p.code} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(51,65,85,0.3)" }}>
           <div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{p.code}</span><span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: 6 }}>x{p.count}</span><div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{p.desc}</div></div>
@@ -436,7 +436,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
         : <div style={S.statCard}><div style={S.statValue}>{monthlyData.length}</div><div style={S.statLabel}>Months</div></div>}
       <div style={S.statCard}><div style={{ ...S.statValue, color: "var(--accent-green)" }}>{fmtDollar(selComp, showComp)}</div><div style={S.statLabel}>Logged Comp</div></div>
     </div>
-    {creditSplit.nc.length > 0 && <div onClick={function() { if (openHistory) openHistory(ncYearRange); }} style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 4px", marginTop: -6, marginBottom: 12, ...ncLink }}><span>{"Logged, no credit (" + (isCurrent ? "YTD" : year) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{creditSplit.ncRVU.toFixed(1)}</span>{" wRVU across " + creditSplit.ncEnc + " encounter" + (creditSplit.ncEnc === 1 ? "" : "s")}</span>{ncChevron}</div>}
+    {creditSplit.nc.length > 0 && <button onClick={function() { if (openHistory) openHistory(ncYearRange); }} style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 4px", marginTop: -6, marginBottom: 12, ...ncLink, minWidth: 44, minHeight: 44 }}><span>{"Logged, no credit (" + (isCurrent ? "YTD" : year) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{creditSplit.ncRVU.toFixed(1)}</span>{" wRVU across " + creditSplit.ncEnc + " encounter" + (creditSplit.ncEnc === 1 ? "" : "s")}</span>{ncChevron}</button>}
 
     {/* Monthly bar chart - a row opens that month's detail, so it ends in ncChevron */}
     <div style={S.card}>
@@ -446,16 +446,16 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
           var pct = maxMonthRVU > 0 ? (m.rvu / maxMonthRVU * 100) : 0;
           var goalLine = goal > 0 ? (goal / 12) : 0;
           var goalPct = maxMonthRVU > 0 ? Math.min(100, goalLine / maxMonthRVU * 100) : 0;
-          return (<div key={m.key} onClick={function() { setDetailMonth(m.key); }} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", cursor: "pointer", borderBottom: "1px solid rgba(51,65,85,0.2)" }}>
-            <div style={{ width: 50, fontSize: 11, color: "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{monthLabel(m.key)}</div>
-            <div style={{ flex: 1, height: 20, background: "var(--bg-track-deep)", borderRadius: 4, position: "relative", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: pct + "%", background: m.rvu >= goalLine && goal > 0 ? "linear-gradient(90deg, #10b981, #34d399)" : "linear-gradient(90deg, #0ea5e9, #38bdf8)", borderRadius: 4, transition: "width 0.3s" }} />
-              {goal > 0 && <div style={{ position: "absolute", top: 0, left: goalPct + "%", width: 2, height: "100%", background: "var(--mark-goal)" }} />}
-            </div>
-            <div style={{ width: 55, textAlign: "right", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{m.rvu.toFixed(0)}</div>
-            <div style={{ width: 20, textAlign: "right", fontSize: 10, color: "var(--text-dim)" }}>{m.count}</div>
+          return (<button key={m.key} onClick={function() { setDetailMonth(m.key); }} style={{ minWidth: 44, minHeight: 44, width: "100%", background: "none", border: "none", textAlign: "left", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 8, padding: "6px 0", cursor: "pointer", borderBottom: "1px solid rgba(51,65,85,0.2)" }}>
+            <span style={{ width: 50, flexShrink: 0, fontSize: 11, color: "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{monthLabel(m.key)}</span>
+            <span style={{ flex: 1, height: 20, background: "var(--bg-track-deep)", borderRadius: 4, position: "relative", overflow: "hidden" }}>
+              <span style={{ display: "block", height: "100%", width: pct + "%", background: m.rvu >= goalLine && goal > 0 ? "linear-gradient(90deg, #10b981, #34d399)" : "linear-gradient(90deg, #0ea5e9, #38bdf8)", borderRadius: 4, transition: "width 0.3s" }} />
+              {goal > 0 && <span style={{ position: "absolute", top: 0, left: goalPct + "%", width: 2, height: "100%", background: "var(--mark-goal)" }} />}
+            </span>
+            <span style={{ minWidth: 55, textAlign: "right", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{m.rvu.toFixed(0)}</span>
+            <span style={{ minWidth: 20, textAlign: "right", fontSize: 10, color: "var(--text-dim)" }}>{m.count}</span>
             {ncChevron}
-          </div>);
+          </button>);
         })}
         {goal > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}><div style={{ width: 12, height: 2, background: "var(--mark-goal)" }} /><span style={{ fontSize: 10, color: "var(--text-dim)" }}>Monthly goal ({(goal/12).toFixed(0)})</span></div>}
         {monthlyData.length === 0 && <div style={emptyHint}>{noneText}</div>}
@@ -636,7 +636,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     </>}
 
     {/* Monthly Summary Report */}
-    <button onClick={function() { setShowSummary(!showSummary); }} style={{ ...S.secondaryBtn, width: "100%", marginBottom: 8, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showSummary ? "Hide Summary" : "Monthly Summary Report"}</button>
+    <button onClick={function() { setShowSummary(!showSummary); }} aria-expanded={showSummary} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, width: "100%", marginBottom: 8, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showSummary ? "Hide Summary" : "Monthly Summary Report"}</button>
     {showSummary && <div style={{ ...S.card, border: "1px solid rgba(139,92,246,0.25)" }}>
       <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
         <span style={S.cardLabel}>Monthly Report</span>
@@ -660,7 +660,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
         <div style={{ flex: 1, padding: "6px 10px", borderRadius: 6, background: "rgba(14,165,233,0.06)", border: "1px solid rgba(14,165,233,0.15)" }}><div style={{ fontSize: 10, color: "var(--accent-sky)", fontWeight: 600 }}>Private</div><div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{summaryData.privateRVU.toFixed(1)} wRVU | {summaryData.privateCases} enc</div></div>
         <div style={{ flex: 1, padding: "6px 10px", borderRadius: 6, background: "rgba(139,92,246,0.06)", border: "1px solid rgba(139,92,246,0.15)" }}><div style={{ fontSize: 10, color: "var(--accent-violet)", fontWeight: 600 }}>Call</div><div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{summaryData.callRVU.toFixed(1)} wRVU | {summaryData.callCases} enc</div></div>
       </div>}
-      {summaryData.ncProcs > 0 && <div onClick={function() { if (openHistory) openHistory(monthBoundsYMD(summaryMonth)); }} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: -4, marginBottom: 12, ...ncLink }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{summaryData.ncRVU.toFixed(1)}</span>{" wRVU | " + summaryData.ncEnc + " enc"}</span>{ncChevron}</div>}
+      {summaryData.ncProcs > 0 && <button onClick={function() { if (openHistory) openHistory(monthBoundsYMD(summaryMonth)); }} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: -4, marginBottom: 12, ...ncLink, minWidth: 44, minHeight: 44 }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{summaryData.ncRVU.toFixed(1)}</span>{" wRVU | " + summaryData.ncEnc + " enc"}</span>{ncChevron}</button>}
       {goal > 0 && <div style={{ padding: "8px 10px", borderRadius: 6, background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.15)", marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div><span style={{ fontSize: 11, color: "var(--accent-green)", fontWeight: 600 }}>Monthly Goal Pace</span><div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>Target: {(goal / 12).toFixed(0)} wRVU/month</div></div>
         <span style={{ fontSize: 14, fontFamily: "JetBrains Mono", color: "var(--accent-green)", fontWeight: 700 }}>{((summaryData.totalRVU / (goal / 12)) * 100).toFixed(0)}%</span>
@@ -669,13 +669,13 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
         <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 6 }}>Top Encounters</div>
         {summaryData.topProcs.map(function(p) { return (<div key={p.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", borderBottom: "1px solid rgba(51,65,85,0.3)" }}><div style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{p.code}</span><span style={{ fontSize: 10, color: "var(--text-dim)", marginLeft: 4 }}>x{p.count}</span><div style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.desc.length > 35 ? p.desc.slice(0, 35) + "..." : p.desc}</div>{p.addons.length > 0 && <div style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>+ {p.addons.join(", ")}</div>}</div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600, flexShrink: 0, marginLeft: 8 }}>{p.rvu.toFixed(1)}</span></div>); })}
       </div>}
-      <button onClick={copySummary} style={{ ...S.saveBtn, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{copyStatus || "Copy Summary to Clipboard"}</button>
+      <button onClick={copySummary} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{copyStatus || "Copy Summary to Clipboard"}</button>
     </div>}
 
     {/* Quick links */}
     <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-      <button onClick={function() { setView("import"); }} style={{ ...S.secondaryBtn, flex: 1 }}>Import Data</button>
-      <button onClick={function() { setView("history"); }} style={{ ...S.secondaryBtn, flex: 1 }}>View History</button>
+      <button onClick={function() { setView("import"); }} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1 }}>Import Data</button>
+      <button onClick={function() { setView("history"); }} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1 }}>View History</button>
     </div>
   </div>);
 }
