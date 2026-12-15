@@ -2280,6 +2280,15 @@ const COMP_MONEY_PIN = 8;
       onTint(t, "accent-sky", "bg-card", "rgba(14,165,233,0.06)") &&
       onTint(t, t === dark ? "text-muted" : "text-faint", "bg-card", "rgba(148,163,184,0.08)") &&
       onTint(t, "text-secondary", "bg-card", "rgba(148,163,184,0.15)")));
+  // 5f-13j. Both modifier grids sit on the page. Selected buttons
+  // tint the page, unselected buttons have an opaque card background.
+  // 5f-20 pins the complete factor style and both grids.
+  check("5f-13j: modifier factors use readable text on both plain and selected tiles",
+    /modFactor: \{[^}]*color: "var\(--text-muted\)"/.test(ss) &&
+    /modBtn: \{[^}]*background: "var\(--bg-card\)"/.test(ss) &&
+    /modBtnActive: \{[^}]*background: "rgba\(14,165,233,0\.15\)"/.test(ss) &&
+    legible("text-muted", "bg-card") &&
+    [dark, light].every(t => onTint(t, "text-muted", "bg-base", "rgba(14,165,233,0.15)")));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }
@@ -3065,7 +3074,7 @@ const COMP_MONEY_PIN = 8;
   const GRID_HIST = "<div style={S.fieldGroup}><label style={S.fieldLabel}>Modifiers</label><div style={S.modGrid}>{MODIFIERS.map(m => <button key={m.code} onClick={() => toggleEditMod(m.code)} " + SEL_HIST + ">" + CHIP + ")}</div></div>";
   const GRID_LOG = "<div style={S.modGrid}>{MODIFIERS.map(function(m) { return <button key={m.code} onClick={function() { toggleMod(m.code); }} " + SEL_LOG + ">" + CHIP + "; })}</div>";
   const stylesSrc = srcOfFile("styles.js").replace(/\r\n/g, "\n");
-  const FACTOR_STYLE = "  modFactor: {\n    fontSize: 10, color: \"var(--text-dim)\", marginTop: 1,\n    fontFamily: \"'JetBrains Mono'\"\n  },";
+  const FACTOR_STYLE = "  modFactor: {\n    fontSize: 12, color: \"var(--text-muted)\", marginTop: 1,\n    fontFamily: \"'JetBrains Mono'\"\n  },";
   // The Warnings block of the import preview as ONE text too, from its
   // condition on: a second condition there (say, only when no row was read)
   // would hide the wRVU note exactly when rows are about to be imported, and

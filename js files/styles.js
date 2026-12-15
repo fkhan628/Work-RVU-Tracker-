@@ -371,7 +371,7 @@ var S = {
   },
   modLabel: { fontSize: 11, color: "var(--text-secondary)", marginTop: 1 },
   modFactor: {
-    fontSize: 10, color: "var(--text-dim)", marginTop: 1,
+    fontSize: 12, color: "var(--text-muted)", marginTop: 1,
     fontFamily: "'JetBrains Mono'"
   },
 

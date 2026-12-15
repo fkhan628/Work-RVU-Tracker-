@@ -776,6 +776,10 @@ the per-file gates below. Run it after EVERY file change.
   blocks and destructive labels use --accent-red-soft. Keep x / ! / i.
   Use --text-secondary for the striped W5 label in a 28-day February.
   These are screen colors only, including the controls embedded in More.
+- Log and History edit/add (ASSET_V 82, 5f-13j and 5f-20) use
+  S.modFactor at 12px with --text-muted for each chip's description.
+  Check the card and the 15% sky tint over the page in both themes.
+  Keep both entire grids and the import preview's Warnings block pinned.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the
