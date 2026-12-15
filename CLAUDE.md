@@ -894,6 +894,12 @@ the per-file gates below. Run it after EVERY file change.
   last committed form once. With a form parked, every way into Call Pay
   opens the form, and Settings' rates focus waits for the list (check.js
   5f-4).
+- Pinch zoom (ASSET_V 97, C10, check.js section 4). Keep one
+  viewport with width=device-width and initial-scale=1.0 only.
+  The shell's universal touch-action: manipulation rule allows panning
+  and pinch zoom while keeping rapid keypad, stepper and chip taps
+  separate. Leave the signature canvas's inline touchAction: "none"
+  in force for drawing. Check Safari and the installed app on a phone.
 - PIN pad DOM is appendChild-only (never `innerHTML +=`); clipboard writes
   need a catch fallback; no `viewport-fit=cover`; chunked u8toB64 in
   crypto paths. The React app loads the data even behind the lock screen,

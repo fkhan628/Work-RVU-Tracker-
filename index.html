@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="RVU Tracker">
@@ -22,14 +22,14 @@
        (build reports must state the value). The cpt-data preload is written
        from the same constant so its URL can never drift from the script tag
        below (a drift means the 700KB database downloads twice). -->
-  <script>var ASSET_V = "96";</script>
+  <script>var ASSET_V = "97";</script>
   <link rel="preload" href="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js" as="script" crossorigin>
   <link rel="preload" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js" as="script" crossorigin>
   <link rel="preload" href="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" as="script" crossorigin>
   <script>document.write('<link rel="preload" href="js%20files/cpt-data.js?v=' + ASSET_V + '" as="script">');</script>
 
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     body { background: #0f172a; }
     body.light-mode { background: #f1f5f9; }
     #pin-lock { display: none; position: fixed; inset: 0; z-index: 10000; background: #0f172a; }

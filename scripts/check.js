@@ -144,9 +144,20 @@ jsFiles.forEach(f => {
   }
 });
 
-// 4. index.html must NOT use viewport-fit=cover (iPhone status-bar overlap)
+// 4. One viewport, no zoom cap or viewport-fit=cover (iPhone status-bar overlap).
 const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
-check("index.html has no viewport-fit=cover", html.indexOf("viewport-fit=cover") === -1);
+{
+  const viewports = html.match(/<meta\b[^>]*\bname\s*=\s*["']?viewport\b[^>]*>/gi) || [];
+  check("index.html has one uncapped viewport and no viewport-fit=cover",
+    html.indexOf("viewport-fit=cover") === -1 && viewports.length === 1 &&
+    viewports[0] === '<meta name="viewport" content="width=device-width, initial-scale=1.0">', JSON.stringify(viewports));
+  // The shell rule also applies to the plain PIN keypad. The signature
+  // canvas needs its inline override to keep finger drawing independent.
+  const dir = fs.readFileSync(path.join(JS_DIR, "directorships.js"), "utf8");
+  check("C10: shell permits panning and pinch without double-tap zoom, signature pad keeps touch-action none",
+    /^\s*\*\s*\{[^}]*\btouch-action:\s*manipulation;\s*\}/m.test(html) &&
+    /<canvas ref=\{canvasRef\}[^>]*\btouchAction: "none"/.test(dir));
+}
 
 // 4b. Atomic deploy set + loader structure. index.html carries TWO literal
 // arrays: `plain` (classic scripts, execute during parse - must stay
