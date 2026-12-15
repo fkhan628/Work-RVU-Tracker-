@@ -672,6 +672,11 @@ the per-file gates below. Run it after EVERY file change.
   labels point at their fields. Name still autofocuses and the note
   still shows the prefill. Check all six Log fields, including these
   two inside the Save as template form.
+- History and Import (ASSET_V 87, 5f-21c) keep the shared sizes
+  for all nine text, date and number fields. Custom From / To wrap
+  below two 10.75rem dates plus an 8px gap. Paste Data retains its
+  200px minimum height. Keep CPT search autofocus, decimal input mode
+  and date clearing intact.
 - Trends' Goal Pace card (Current only, like Home's pace line) uses Home's
   Tracked OR pace: Projected Annual = compProjection({ trackedWRVU: ytdRVU,
   trackedDays: daysPassed }).trackedPace with Home's inputs (logged credited

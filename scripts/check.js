@@ -3171,6 +3171,14 @@ const COMP_MONEY_PIN = 8;
   };
   const logFields = fieldIssues("log", 6);
   check("5f-21b: all six Log fields including template name and default note use full-size controls", !logFields.length, logFields.join(", "));
+
+  // 5f-21c. Keep full-width dates when the Custom pair wraps.
+  const historyFields = fieldIssues("history", 9);
+  const historyForm = readStyleFile("history");
+  if (!historyForm.includes('{dateRange === "custom" && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>') ||
+      (historyForm.match(/flex: "1 1 10\.75rem", minWidth: 0[^\n]*<input type="date" value=\{custom(Start|End)\}[^\n]*width: "100%"/g) || []).length !== 2)
+    historyFields.push("Custom date pair");
+  check("5f-21c: nine History and Import fields including the wrapping Custom range, CPT editor and paste area", !historyFields.length, historyFields.join(", "));
 }
 
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test
