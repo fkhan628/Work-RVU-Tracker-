@@ -2185,8 +2185,8 @@ const COMP_MONEY_PIN = 8;
   const moreSrc = fs.readFileSync(path.join(JS_DIR, "settings.js"), "utf8");
   check("5f-13c: More captions, disabled labels, red actions and Share App text on their theme surfaces",
     readablePages("settings.js", 1) &&
-    (moreSrc.match(/disabled=\{/g) || []).length === 7 &&
-    (moreSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 7 &&
+    (moreSrc.match(/disabled=\{/g) || []).length === 8 &&
+    (moreSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 8 &&
     !/var\(--accent-(red|violet-deep)\)/.test(moreSrc) &&
     (moreSrc.match(/var\(--accent-red-soft\)/g) || []).length === 9 &&
     /onClick=\{doShare\}[^\n]*color: "var\(--accent-violet\)"/.test(moreSrc) &&
@@ -4179,6 +4179,41 @@ try {
   vm.runInContext(utils, sb, { filename: "utils.js" });
 } catch (e) { sbErr = e.message; sb = null; }
 check("utils.js loads in a vm sandbox", !!sb, sbErr);
+// A3. Replay both startup writes against the same damaged primary twice.
+if (sb) {
+  const prev = [sb.localStorage, sb.console, sb.showDataAlert], bad = [];
+  try {
+    const key = "rvu-tracker-data", lg = sb.LAST_GOOD_KEY, ck = sb.CORRUPT_KEY;
+    const old = JSON.stringify(vm.runInContext("defState()", sb));
+    const full = JSON.stringify(Object.assign(JSON.parse(old), { entries: [{ id: "sample" }] }));
+    const cut = full.slice(0, -1), noop = () => {};
+    sb.console = { warn: noop, error: noop }; sb.showDataAlert = noop;
+    for (const mode of ["normal", "full", "read", "none"]) {
+      const mem = { [key]: mode === "read" ? full : cut };
+      if (mode !== "none") mem[lg] = old;
+      let writes = 0;
+      sb.localStorage = { getItem: k => { if (mode === "read" && k === key) throw Error("read"); return k in mem ? mem[k] : null; },
+        setItem: (k, v) => { if (mode === "full" && k === ck) throw Error("quota"); if (k !== ck) writes++; mem[k] = v; },
+        removeItem: k => { delete mem[k]; } };
+      for (let i = 0; i < 2; i++) {
+        const d = sb.loadData();
+        sb.saveLastGood(d); sb.saveData(d);
+        if (writes || !sb.pendingRecovery || mem[key] !== (mode === "read" ? full : cut) ||
+            mem[lg] !== (mode === "none" ? undefined : old) || (mode === "normal" && mem[ck] !== cut)) bad.push(mode + i);
+      }
+      if (!sb.pendingRecovery) continue;
+      if (mode === "read" && (!sb.acceptRecovery() || writes)) bad.push("read error replacement");
+      if (mode === "normal") {
+        mem[key] = full;
+        if (!sb.acceptRecovery() || mem[key] !== full || mem[ck] !== cut) bad.push("changed while deciding");
+        mem[key] = cut;
+        if (sb.acceptRecovery() || mem[key] !== old || mem[ck] !== undefined || sb.pendingRecovery) bad.push("explicit acceptance");
+      }
+    }
+  } catch (e) { bad.push(e.message); }
+  finally { [sb.localStorage, sb.console, sb.showDataAlert] = prev; if ("pendingRecovery" in sb) sb.pendingRecovery = null; }
+  check("A3: recovery pauses both startup writes across reload, quota and read errors until explicit acceptance", !bad.length, bad.join(", "));
+}
 // For a moment after an update a phone can hold this utils.js beside an OLDER
 // cpt-data.js (six elements a row, no CMS_MORE), and a phone whose data file
 // failed to load has an empty CMS_RAW (crypto.js). utils.js must still load,
@@ -7277,10 +7312,8 @@ if (sb) {
       writes.length === w3start && banners2.length === b3start && warns.length === warn3start,
       JSON.stringify({ w1: w1, b1: b1, warn1: warn1, w2: w2, b2: b2, warn2: warn2, w3: writes.length - w3start }));
   } finally { sb.localStorage = realLS; sb.console = realConsole; sb.showDataAlert = realAlert2; }
-  // Last-good recovery keeps repairData's loss notice. showDataAlert keeps
-  // ONE bar, so the recovery banner (the last one shown) must carry the
-  // snapshot's fixed.loss text; the discarded primary's notice must not
-  // appear; a clean snapshot's banner and the recovered data are unchanged.
+  // One panel, only the chosen snapshot's repair notice. No transient
+  // banner for the rejected primary, or for an unusable snapshot.
   const realLS8 = sb.localStorage, realConsole8 = sb.console, realAlert8 = sb.showDataAlert;
   try {
     const mem = {}, seen = [];
@@ -7293,7 +7326,7 @@ if (sb) {
     const fN = sb.repairData(ncStore([ncE(1, true)])), bN = seen.length - bL.length;
     // Primary fails validation (a non-numeric rate) and carries its own garbled mark (47563).
     const bad8 = JSON.stringify({ entries: [ncE(3, "y")], settings: { ratePerRVU: "abc" } });
-    const last8 = () => seen[seen.length - 1];
+    const last8 = () => sb.pendingRecovery.message;
     mem[sb.LAST_GOOD_TIME_KEY] = "T0";
     mem[SK8] = bad8; mem[LG8] = JSON.stringify(ncStore([ncE(2, true)]));
     const rC = sb.loadData(), bC = last8();
@@ -7305,23 +7338,23 @@ if (sb) {
     // text must stay out of the FAILED banner.
     mem[SK8] = bad8; mem[LG8] = JSON.stringify(Object.assign(ncStore([ncE(1, "x")]), { settings: { ratePerRVU: "abc" } }));
     const rF = sb.loadData(), bF = last8();
-    const HEAD8 = "DATA RECOVERY: your saved data failed validation. An older snapshot (saved T0) was loaded instead - anything logged after that snapshot is NOT in the app right now.";
+    const HEAD8 = "Your saved data failed validation. Saving is paused. ";
+    const tail8 = " The original and a separate raw copy are still on this device.";
     check("repairData exposes its loss text as fixed.loss (same text as its banner; length unchanged); in-shape data has none",
       fL.loss === LOSS8 && bL.length === 1 && bL[0] === LOSS8 && fL.length === 1 && fL[0] === "entries.noCredit" &&
       fN.loss === undefined && fN.length === 0 && bN === 0,
       JSON.stringify({ fL: fL, loss: fL.loss, bL: bL, fN: fN, bN: bN }));
-    check("last-good recovery: the recovery banner carries the snapshot's loss notice (not the discarded primary's); clean snapshot and failed-recovery banners unchanged; data unchanged",
-      bC[0].indexOf(HEAD8 + " The unreadable data was preserved") === 0 && bC[0].indexOf("In that snapshot") === -1 && bC[1] === sb.clearCorruptCopy &&
-      bLg[0] === bC[0].replace(HEAD8, HEAD8 + " In that snapshot: " + LOSS8) && bLg[1] === sb.clearCorruptCopy &&
-      seen.some(s => s[0].indexOf("2026-03-13 47563") !== -1) && bLg[0].indexOf("47563") === -1 && !/[^\x00-\x7f]/.test(bLg[0]) && mem[CK8] === bad8 &&
+    check("last-good recovery: one notice, only the chosen snapshot's repair loss, no dismissal or automatic replacement",
+      bC === HEAD8 + "An older snapshot (saved T0) has 1 procedure. Later changes may be missing." + tail8 &&
+      bLg === bC.replace("1 procedure.", "2 procedures.").replace(tail8, " In that snapshot: " + LOSS8 + tail8) &&
+      seen.length === 1 && seen[0][0] === LOSS8 && bLg.indexOf("47563") === -1 && !/[^\x00-\x7f]/.test(bLg) &&
+      mem[CK8] === bad8 && mem[SK8] === bad8 &&
       JSON.stringify(rC) === JSON.stringify(ncStore([ncE(2, true)])) &&
       JSON.stringify(rL) === JSON.stringify(ncStore([ncE(1), ncE(2, true)])) &&
-      bE[0].indexOf("DATA RECOVERY FAILED: your saved data failed validation and no valid snapshot exists") === 0 && bE[0].indexOf("In that snapshot") === -1 &&
-      rE.entries.length === 0 && sb.validateData(rE) === true &&
-      bF[0].indexOf("DATA RECOVERY FAILED") === 0 && bF[0].indexOf("In that snapshot") === -1 && bF[0].indexOf("47561") === -1 &&
-      seen.some(s => s[0] === LOSS8 && s !== bF) && rF.entries.length === 0,
-      JSON.stringify({ bC: bC[0], bLg: bLg[0], bE: bE[0], bF: bF[0] }));
-  } finally { sb.localStorage = realLS8; sb.console = realConsole8; sb.showDataAlert = realAlert8; }
+      bE === HEAD8 + "No usable snapshot was found." + tail8 && bF === bE &&
+      rE.entries.length === 0 && sb.validateData(rE) === true && rF.entries.length === 0,
+      JSON.stringify({ bC, bLg, bE, bF }));
+  } finally { sb.pendingRecovery = null; sb.localStorage = realLS8; sb.console = realConsole8; sb.showDataAlert = realAlert8; }
 
   // ---- 7b: call cases and wRVU credit (made-up site names; built-in names
   // come from DEFAULT_PAY_SITES at run time) ----
@@ -8492,8 +8525,9 @@ if (sb) {
         okB = J(l3.directorships) === "[]" && J(l4.directorships) === "[]" && writes.length === w3;
         // A pre-feature last-good snapshot behind an unreadable primary: an empty list, and the banner never mentions it.
         mem[SKD] = "{not json"; mem[sb.LAST_GOOD_KEY] = J({ entries: [], settings: { ratePerRVU: 55, paySitesSeeded: true } }); mem[sb.LAST_GOOD_TIME_KEY] = "T0";
-        const bStart = banners.length, l5 = sb.loadData(), last = banners[banners.length - 1] || "";
-        okC = J(l5.directorships) === "[]" && banners.length === bStart + 1 && /DATA RECOVERY/.test(last) && !/irectorship/.test(last);
+        const bStart = banners.length, l5 = sb.loadData(), last = sb.pendingRecovery.message;
+        okC = J(l5.directorships) === "[]" && banners.length === bStart && /An older snapshot/.test(last) && !/irectorship/.test(last);
+        sb.pendingRecovery = null;
         info = { w1: w1, b1: b1, w2: w2, last: last.slice(0, 80) };
       } finally { sb.localStorage = realLS; sb.console = realConsole; sb.showDataAlert = realA; }
       check("directorships T3: loadData gives a pre-feature store an empty list once (no banner, no rewrite after), never the preset; [] stays [] with no write; a pre-feature last-good snapshot gets an empty list silently",

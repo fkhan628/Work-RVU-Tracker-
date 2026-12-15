@@ -1,7 +1,7 @@
 // =======================================
 // SETTINGS (with wRVU Editor)
 // =======================================
-function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleTheme, showComp, toggleComp, openAcute, openCallPay, showUndo, openHistory, backupFocus, openDirectorships }) {
+function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleTheme, showComp, toggleComp, openAcute, openCallPay, showUndo, openHistory, backupFocus, recoveryFile, openDirectorships }) {
   const { settings } = data;
   const [editSearch, setEditSearch] = useState("");
   const [editCat, setEditCat] = useState("All");
@@ -61,7 +61,7 @@ function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleThe
   // THE backup code. The clipboard copy and the file share this builder, so a
   // file's text pastes into Restore (and into an older build) unchanged.
   var buildBackupCode = function(pin) {
-    return window.RVU_CRYPTO.encrypt(pin, JSON.stringify(data)).then(function(enc) {
+    return window.RVU_CRYPTO.encrypt(pin, JSON.stringify(recoveryFile ? recoveryFile.value : data)).then(function(enc) {
       return btoa(unescape(encodeURIComponent(JSON.stringify({ encrypted: true, v: 1, payload: enc }))));
     });
   };
@@ -127,7 +127,7 @@ function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleThe
     var count = data.entries.length, shifts = (data.payShifts || []).length;
     setFileBusy(true);
     Promise.resolve().then(function() { return buildBackupCode(pin); }).then(function(encoded) {
-      var name = backupFileName(todayLocal()), file = null;
+      var name = recoveryFile ? (recoveryFile.original ? "rvu-damaged-" : "rvu-snapshot-") + todayLocal() + ".txt" : backupFileName(todayLocal()), file = null;
       try { file = new File([encoded], name, { type: "text/plain" }); } catch(e) { file = null; }
       setFileBusy(false);
       setBackupFile({ text: encoded, name: name, file: file, kb: Math.max(1, Math.round(encoded.length / 1024)), count: count, shifts: shifts, shareFailed: false });
@@ -143,15 +143,15 @@ function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleThe
     var failed = function(e) {
       sharingRef.current = false;
       setBackupFile(function(cur) { return cur === bf ? { ...bf, shareFailed: true } : cur; });
-      setBackupStatus("Couldn't open the share sheet" + (e && e.name ? " (" + e.name + ")" : "") + ". Use Copy Encrypted Backup instead.");
+      setBackupStatus("Couldn't open the share sheet" + (e && e.name ? " (" + e.name + ")" : "") + (recoveryFile ? ". Use Download File instead." : ". Use Copy Encrypted Backup instead."));
       setBackupWarn(true);
     };
     try {
       navigator.share({ files: [bf.file] }).then(function() {   // files only: on iOS, adding text makes a second item
         sharingRef.current = false;
-        setBackupStamp(markBackupSaved("file", todayLocal()));
+        if (!recoveryFile) setBackupStamp(markBackupSaved("file", todayLocal()));
         setBackupFile(null); setBackupWarn(false);
-        setBackupStatus("Backup file saved (" + bf.count + " procedures).");
+        setBackupStatus(recoveryFile ? "Recovery file saved." : "Backup file saved (" + bf.count + " procedures).");
         setTimeout(function() { setBackupStatus(""); }, 5000);
       }).catch(function(e) { if (e && e.name === "AbortError") { sharingRef.current = false; return; } failed(e); });   // sheet closed: the panel stays
     } catch(e) { failed(e); }
@@ -161,11 +161,11 @@ function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleThe
     if (!bf) return;
     try {
       downloadBlob(new Blob([bf.text], { type: "text/plain" }), bf.name);
-      setBackupStamp(markBackupSaved("file", todayLocal()));
+      if (!recoveryFile) setBackupStamp(markBackupSaved("file", todayLocal()));
       setBackupFile(null); setBackupWarn(false);
-      setBackupStatus("Backup file downloaded (" + bf.name + ").");
+      setBackupStatus(recoveryFile ? "Recovery file downloaded." : "Backup file downloaded (" + bf.name + ").");
       setTimeout(function() { setBackupStatus(""); }, 5000);
-    } catch(e) { setBackupStatus("Download failed. Use Copy Encrypted Backup instead."); setBackupWarn(true); }
+    } catch(e) { setBackupStatus(recoveryFile ? "Download failed. Retry or use Save / Share File if available." : "Download failed. Use Copy Encrypted Backup instead."); setBackupWarn(true); }
   };
 
   var doShare = function() {
@@ -777,6 +777,22 @@ function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleThe
       if (showUndo) showUndo({ type: "delete", entries: removed, message: "Removed " + removed.length + " duplicate(s)" });
     }
   };
+
+  // Use the existing encrypted file and two-tap share path. Never
+  // present a damaged string as a restorable store or stamp a backup.
+  if (recoveryFile) return <div style={{ ...S.card, marginTop: 12 }}>
+    <div style={{ color: "var(--text-muted)", lineHeight: 1.5, fontSize: 14 }}>{recoveryFile.original
+      ? "The encrypted original needs manual repair. Restore cannot open it."
+      : "The encrypted snapshot can be restored as a backup."}</div>
+    {!backupFile && <button className="rvu-action" disabled={fileBusy} onClick={saveBackupFile} style={S.saveBtn}>
+      {fileBusy ? "Encrypting..." : recoveryFile.original ? "Prepare encrypted original" : "Prepare encrypted snapshot"}
+    </button>}
+    {backupFile && <div>
+      {canShareFile(backupFile.file) && <button style={S.saveBtn} onClick={shareBackupFile}>Save / Share File</button>}
+      <button style={{ ...S.secondaryBtn, minHeight: 44, marginTop: 8 }} onClick={downloadBackupFile}>Download File</button>
+    </div>}
+    {backupStatus && <div role="status" style={{ marginTop: 8, color: "var(--text-primary)" }}>{backupStatus}</div>}
+  </div>;
 
   const tRVU = data.entries.reduce((s, e) => s + creditedRVU(e), 0);
   // Summary Stats count credited cases; no-credit cases get one quiet line.

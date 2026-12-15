@@ -94,7 +94,14 @@ function App() {
   // mirror was a dead shim - never defined in production). The loaded gate
   // stays: the save effect below must not clobber localStorage with the
   // initial defState before loadData has run.
-  useEffect(() => { var initialData = loadData(); if (validateData(initialData)) { saveLastGood(initialData); } setData(initialData); setLoaded(true); }, []);
+  useEffect(() => {
+    var initialData = loadData();
+    if (!pendingRecovery) {
+      if (validateData(initialData)) saveLastGood(initialData);
+      setData(initialData);
+    }
+    setLoaded(true);
+  }, []);
   useEffect(() => { if (!loaded) return; saveData(data); }, [data, loaded]);
   const upd = fn => setData(prev => ({ ...fn(prev) }));
 
@@ -191,6 +198,7 @@ function App() {
   };
 
   if (!loaded) return <div style={S.loading}>Loading...</div>;
+  if (pendingRecovery) return <RecoveryPanel recovery={pendingRecovery} data={data} db={db} showComp={showComp} toggleComp={toggleComp} />;
   return (
     <div style={S.shell} className="rvu-shell"><div style={S.app}>
       {/* Scrollable content area */}
@@ -231,6 +239,31 @@ function App() {
       <Nav view={view} setView={setView} />
     </div></div>
   );
+}
+
+// Only the encrypted file controls from More are available here.
+function RecoveryPanel({ recovery, data, db, showComp, toggleComp }) {
+  var r = recovery;
+  var replace = function() {
+    if (r.snapshot) {
+      if (!confirm("Replace the original with this older snapshot and discard the raw copy? Later changes will be lost.")) return;
+    } else if (prompt("This discards the damaged data and starts empty. Type START EMPTY to continue:") !== "START EMPTY") return;
+    var error = acceptRecovery();
+    if (error) alert(error);
+    else location.reload();
+  };
+  return <div style={S.shell} className="rvu-shell"><div style={S.app}>
+    <div style={S.content} className="rvu-content"><div className="rvu-readable" style={S.page}>
+      <div role="alert" style={S.card}>
+        <h1 style={{ ...S.title, color: "var(--accent-red-soft)" }}>Data recovery</h1>
+        <div style={{ color: "var(--text-primary)", lineHeight: 1.5 }}>{r.message}</div>
+      </div>
+      <button style={{ ...S.secondaryBtn, minHeight: 44 }} onClick={function() { location.reload(); }}>Retry reading saved data</button>
+      {r.raw !== null && <Settings data={data} db={db} showComp={showComp} toggleComp={toggleComp} recoveryFile={{ value: { damagedStore: r.raw }, original: true }} />}
+      {r.snapshot && <Settings data={data} db={db} showComp={showComp} toggleComp={toggleComp} recoveryFile={{ value: r.snapshot }} />}
+      {r.canReplace && <button style={S.saveBtn} onClick={replace}>{r.snapshot ? "Use older snapshot" : "Start empty"}</button>}
+    </div></div>
+  </div></div>;
 }
 
 function Nav({ view, setView }) {
