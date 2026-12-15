@@ -711,7 +711,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
     }, 1200);
   };
 
-  return (<div style={S.page}>
+  return (<div className="rvu-readable" style={S.page}>
     <div style={{ ...S.header, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
       <h1 style={S.title}>Log Encounter</h1>
       {openCallPay && <button onClick={function() { openCallPay("log"); }} style={{ minHeight: 44, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(14,165,233,0.3)", background: "rgba(14,165,233,0.06)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer", flexShrink: 0 }}>Call pay</button>}
@@ -885,7 +885,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         // row's own code is marked.
         var cell = herniaOpen.kind !== null && herniaOpen.size !== null ? hernia.grid[herniaOpen.kind][herniaOpen.size][st] : null;
         var on = !!cell && cell.code === cur.code;
-        return (<button key={label} disabled={!cell} aria-pressed={on} onClick={function() { selectCode(cptMap[cell.code]); setShowFavs(false); }} style={{ flex: 1, minHeight: 64, padding: "6px 8px", borderRadius: 10, border: on ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.1)" : cell ? "var(--bg-card)" : "transparent", color: on ? "var(--accent-sky)" : cell ? "var(--text-primary)" : "var(--text-faint)", fontSize: 13, fontWeight: 600, cursor: cell ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
+        return (<button key={label} className="rvu-action" disabled={!cell} aria-pressed={on} onClick={function() { selectCode(cptMap[cell.code]); setShowFavs(false); }} style={{ flex: 1, minHeight: 64, padding: "6px 8px", borderRadius: 10, border: on ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.1)" : cell ? "var(--bg-card)" : "transparent", color: on ? "var(--accent-sky)" : cell ? "var(--text-primary)" : "var(--text-faint)", fontSize: 13, fontWeight: 600, cursor: cell ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
           <span>{label}</span>
           {cell && <span style={{ fontSize: 12, fontFamily: "JetBrains Mono" }}><span style={{ color: "var(--accent-sky)" }}>{cell.code}</span>{" "}<span style={{ color: "var(--accent-green)" }}>{cell.wRVU}</span></span>}
         </button>);
@@ -1073,7 +1073,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         <div style={S.cardLabel}>Encounter Summary</div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {!tplSaving && <button onClick={openTplForm} style={{ padding: "3px 9px", borderRadius: 6, border: "1px solid rgba(16,185,129,0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>Save as template</button>}
-          <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: isCall ? "rgba(139,92,246,0.15)" : "rgba(14,165,233,0.15)", color: isCall ? "var(--accent-violet)" : "var(--accent-sky)", fontWeight: 600 }}>{isCall ? "Call" + (pickedSite ? " - " + pickedSite.name : "") : "Private"}</span>
+          <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: isCall ? "rgba(139,92,246,0.15)" : "rgba(14,165,233,0.15)", color: isCall ? "var(--accent-violet)" : "var(--accent-sky-soft)", fontWeight: 600 }}>{isCall ? "Call" + (pickedSite ? " - " + pickedSite.name : "") : "Private"}</span>
           {ncNow && <span style={S.ncTag}>no credit</span>}
         </div>
       </div>
@@ -1085,7 +1085,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         <div style={{ fontSize: 10, color: "var(--text-faint)", lineHeight: 1.5, marginBottom: 8 }}>Templates store CPT codes only - keep names and default notes free of patient info. The note above was copied from the current case; edit or clear it before saving.</div>
         <div style={{ display: "flex", gap: 6 }}>
           <button onClick={function() { setTplSaving(false); }} style={{ padding: "7px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>
-          <button onClick={saveTemplate} disabled={!tplName.trim()} style={{ ...S.saveBtn, flex: 1, padding: "7px 12px", fontSize: 12, opacity: tplName.trim() ? 1 : 0.4 }}>Save template</button>
+          <button onClick={saveTemplate} className="rvu-action" disabled={!tplName.trim()} style={{ ...S.saveBtn, flex: 1, padding: "7px 12px", fontSize: 12, opacity: tplName.trim() ? 1 : 0.4 }}>Save template</button>
         </div>
       </div>}
       <div style={{ marginTop: 8 }}>{procs.filter(function(p){return p.code;}).map(function(p, i) {
@@ -1198,7 +1198,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         {saved ? <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: "var(--accent-green)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{saved}</div>
         : fix ? <button onClick={toTop} style={{ flex: 1, minWidth: 0, minHeight: 44, textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer" }}>{line1}<div style={{ fontSize: 13, fontWeight: 600, color: "var(--accent-amber)" }}>{fix + " \u2191"}</div></button>
         : <div style={{ flex: 1, minWidth: 0 }}>{line1}<div style={{ fontSize: 16, fontFamily: "JetBrains Mono", fontWeight: 700, color: "var(--text-bright)", whiteSpace: "nowrap" }}>{ncNow ? <span style={{ color: "var(--text-dim)" }}>{ncRVUNow.toFixed(2) + " wRVU "}<span style={S.ncTag}>no credit</span></span> : credRVU.toFixed(2) + " wRVU"}</div></div>}
-        <button onClick={save} disabled={!!saved || !saveReady} style={{ flexShrink: 0, height: 48, padding: "0 18px", borderRadius: 12, border: "none", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer", opacity: saved || saveReady ? 1 : 0.45, background: saved ? "linear-gradient(135deg, #047857, #065f46)" : isCall ? "linear-gradient(135deg, #7c3aed, #6d28d9)" : "linear-gradient(135deg, #0369a1, #075985)" }}>{saved ? "\u2713 Logged" : "Log " + (isCall ? "Call" : "Private")}</button>
+        <button onClick={save} className={saved ? "" : "rvu-action"} disabled={!!saved || !saveReady} style={{ flexShrink: 0, height: 48, padding: "0 18px", borderRadius: 12, border: "none", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer", opacity: saved || saveReady ? 1 : 0.45, background: saved ? "linear-gradient(135deg, #047857, #065f46)" : isCall ? "linear-gradient(135deg, #7c3aed, #6d28d9)" : "linear-gradient(135deg, #0369a1, #075985)" }}>{saved ? "\u2713 Logged" : "Log " + (isCall ? "Call" : "Private")}</button>
       </div>);
     })()}
   </div>);

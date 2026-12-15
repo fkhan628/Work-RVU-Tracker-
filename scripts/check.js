@@ -2195,6 +2195,25 @@ const COMP_MONEY_PIN = 8;
   check("5f-13d: Acute table and empty state use readable captions on the page and card",
     readablePages("acute.js", 2) &&
     ["bg-base", "bg-card"].every(bg => legible("text-muted", bg)));
+  // 5f-13e. Test the dark end of the selected-code gradient as well as
+  // the ordinary card. Include the two overlays (usage and no-credit).
+  const logText = fs.readFileSync(path.join(JS_DIR, "log.js"), "utf8");
+  check("5f-13e: Log captions, selected card, Private/Call tags and disabled actions keep the green Logged state",
+    readablePages("log.js", 1) &&
+    ss.includes("linear-gradient(135deg, var(--selected-from) 0%, var(--bg-card) 100%)") &&
+    ["selected-from", "bg-card"].every(bg =>
+      ["selected-code", "text-muted", "text-primary", "accent-star", "accent-sky", "accent-green"].every(k => legible(k, bg)) &&
+      [dark, light].every(t => onTint(t, "text-muted", bg, t["tag-bg"]) &&
+        onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.12)"))) &&
+    logText.includes('color: isCall ? "var(--accent-violet)" : "var(--accent-sky-soft)"') &&
+    [dark, light].every(t => ["card-main-from", "card-main-to"].every(bg =>
+      onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.15)") &&
+      onTint(t, "accent-violet", bg, "rgba(139,92,246,0.15)"))) &&
+    logText.includes('className="rvu-action" disabled={!cell}') &&
+    logText.includes('onClick={saveTemplate} className="rvu-action" disabled={!tplName.trim()}') &&
+    logText.includes('onClick={save} className={saved ? "" : "rvu-action"} disabled={!!saved || !saveReady}') &&
+    logText.includes('background: saved ? "linear-gradient(135deg, #047857, #065f46)"') &&
+    (logText.match(/var\(--text-ghost\)/g) || []).length === 2);
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }

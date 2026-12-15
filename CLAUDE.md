@@ -749,6 +749,13 @@ the per-file gates below. Run it after EVERY file change.
 - Acute Care History (ASSET_V 76, 5f-13d) uses rvu-readable on
   both its empty state and its table page. Dark captions include the
   sticky month cells, empty months, headers and the rounding note.
+- Log (ASSET_V 77, 5f-13e) uses rvu-readable. Dark --selected-from
+  is #0c2e49 so even the blue end of the selected card supports the
+  caption, code, star, amount, usage and no-credit text. The Private
+  badge in Encounter Summary uses --accent-sky-soft. The two empty
+  result stars stay --text-ghost. Unavailable hernia cells, Save
+  template and an unready Save use rvu-action. After saving, Logged
+  stays green and disabled. Keep the single Save and its geometry.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the

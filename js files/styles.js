@@ -21,7 +21,7 @@
     "  --text-dim: #64748b;",
     "  --text-faint: #475569;",
     "  --text-ghost: #334155;",
-    "  --selected-from: #0c4a6e;",
+    "  --selected-from: #0c2e49;",
     "  --selected-code: #38bdf8;",
     "  --global-90: #f59e0b;",
     "  --global-10: #0ea5e9;",
