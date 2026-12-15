@@ -761,6 +761,10 @@ the per-file gates below. Run it after EVERY file change.
   --accent-sky-soft on selected blue tints. Delete and blocking labels
   use --accent-red-soft. Keep the single probLine, the "x " for blocks
   and "! " for warnings, with --accent-amber for warnings.
+- Compare (ASSET_V 79, 5f-13g) uses rvu-readable for its captions,
+  including the SVG axis and month labels. Inspect SVG text by its
+  computed fill. The Excel error label uses --accent-red-soft on its
+  tint. Upload Excel and Save Month use rvu-action while disabled.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the

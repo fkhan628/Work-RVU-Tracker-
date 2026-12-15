@@ -2231,6 +2231,19 @@ const COMP_MONEY_PIN = 8;
       [dark, light].every(t => onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.15)") &&
         onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.12)") &&
         onTint(t, "text-muted", bg, "rgba(14,165,233,0.12)"))));
+  // 5f-13g. Both sets of SVG text use the inherited caption variable.
+  // Read actual fill in the browser, not the surrounding element's color.
+  const compareSrc = fs.readFileSync(path.join(JS_DIR, "compare.js"), "utf8");
+  check("5f-13g: Compare axis and month labels, disabled actions and Excel status colours",
+    readablePages("compare.js", 1) &&
+    (compareSrc.match(/<text [^\n]*?fill="var\(--text-faint\)"/g) || []).length === 2 &&
+    legible("text-muted", "bg-card") && legible("text-muted", "bg-base") &&
+    compareSrc.includes('className="rvu-action" disabled={xlLoading}') &&
+    compareSrc.includes('className="rvu-action" disabled={!editMonth}') &&
+    compareSrc.includes('color: xlError.startsWith("Imported") ? "var(--accent-green)" : "var(--accent-red-soft)"') &&
+    [dark, light].every(t => onTint(t, "accent-red-soft", "bg-base", "rgba(239,68,68,0.1)") &&
+      onTint(t, "accent-green", "bg-base", "rgba(16,185,129,0.1)") &&
+      onTint(t, "accent-green", "bg-card", "rgba(16,185,129,0.1)")));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }

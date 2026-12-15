@@ -372,7 +372,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
 
   var [hoverIdx, setHoverIdx] = useState(-1);
 
-  return (<div style={S.page}>
+  return (<div className="rvu-readable" style={S.page}>
     <div style={S.header}><h1 style={S.title}>Compare</h1><p style={S.subtitle}>Institution vs. Your Tracked RVUs</p></div>
 
     {/* Summary cards */}
@@ -539,10 +539,10 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
       <input ref={xlRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: "none" }} onChange={function(e) { if (e.target.files && e.target.files[0]) handleExcelUpload(e.target.files[0]); e.target.value = ""; }} />
       <button onClick={function() { if (showAdd) { resetForm(); } else { setShowAdd(true); setEditMonth(todayLocal().slice(0, 7)); } }} style={{ ...S.secondaryBtn, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showAdd ? "Cancel" : "+ Add Month"}</button>
-      <button onClick={function() { if (!xlLoading && xlRef.current) xlRef.current.click(); }} disabled={xlLoading} style={{ ...S.secondaryBtn, flex: 1, color: "var(--accent-green)", borderColor: "rgba(16,185,129,0.3)", opacity: xlLoading ? 0.6 : 1 }}>{xlLoading ? "Loading Excel engine..." : "\u2191 Upload Excel"}</button>
+      <button onClick={function() { if (!xlLoading && xlRef.current) xlRef.current.click(); }} className="rvu-action" disabled={xlLoading} style={{ ...S.secondaryBtn, flex: 1, color: "var(--accent-green)", borderColor: "rgba(16,185,129,0.3)", opacity: xlLoading ? 0.6 : 1 }}>{xlLoading ? "Loading Excel engine..." : "\u2191 Upload Excel"}</button>
     </div>
 
-    {xlError && <div style={{ marginBottom: 10, padding: "8px 12px", borderRadius: 8, background: xlError.startsWith("Imported") ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)", color: xlError.startsWith("Imported") ? "var(--accent-green)" : "var(--accent-red)", fontSize: 13, textAlign: "center" }}>{xlError}</div>}
+    {xlError && <div style={{ marginBottom: 10, padding: "8px 12px", borderRadius: 8, background: xlError.startsWith("Imported") ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)", color: xlError.startsWith("Imported") ? "var(--accent-green)" : "var(--accent-red-soft)", fontSize: 13, textAlign: "center" }}>{xlError}</div>}
 
     {/* Excel preview panel (xlPanel: also open on a sheet with no rows) */}
     {xlPanel && <div style={{ ...S.card, border: "1px solid rgba(16,185,129,0.3)", marginBottom: 12 }}>
@@ -624,7 +624,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         <input type="text" inputMode="numeric" value={editCases} onChange={function(e) { setEditCases(e.target.value.replace(/[^0-9]/g, "")); }} placeholder="0" style={{ ...S.numberInput, width: "100%" }} />
       </div>
       <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 8 }}>Total: <span style={{ fontFamily: "JetBrains Mono", color: "var(--accent-violet)", fontWeight: 600 }}>{((parseFloat(editWork) || 0) + (parseFloat(editSplit) || 0)).toFixed(1)} wRVUs</span></div>
-      <button onClick={saveMonth} disabled={!editMonth} style={{ ...S.saveBtn, opacity: editMonth ? 1 : 0.4, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{editRow ? "Update Month" : "Save Month"}</button>
+      <button onClick={saveMonth} className="rvu-action" disabled={!editMonth} style={{ ...S.saveBtn, opacity: editMonth ? 1 : 0.4, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{editRow ? "Update Month" : "Save Month"}</button>
     </div>}
 
     {/* Monthly detail list (collapsible) */}
