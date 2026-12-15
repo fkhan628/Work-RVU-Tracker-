@@ -2541,7 +2541,7 @@ const COMP_MONEY_PIN = 8;
     bad.length === 0 && info.fillAA >= 4.5 && info.gradEndAA >= 4.5 && info.saveBtns === 2, JSON.stringify(info));
 }
 
-// 5f-17. Log / History tap targets (CLAUDE.md "Tap targets"): no clickable
+// 5f-17. Log / History / More tap targets (CLAUDE.md "Tap targets"): no clickable
 // <span> (stars, x's and arrows are real buttons with an aria-label) and no
 // button inside a button (the result rows and Proc tabs hold their star /
 // arrows / remove x as sibling buttons). S.hitBtn is 44x44 and log.js uses
@@ -2553,21 +2553,33 @@ const COMP_MONEY_PIN = 8;
   const nameOf = el => el.openingElement && el.openingElement.name && el.openingElement.name.name;
   const hasAttr = (el, a) => el.openingElement.attributes.some(x => x.type === "JSXAttribute" && x.name && x.name.name === a);
   const srcs = {};
-  const targets = { "log.js": new Map(), "history.js": new Map() };
-  ["log.js", "history.js"].forEach(f => {
+  const targets = { "log.js": new Map(), "history.js": new Map(), "settings.js": new Map() };
+  const moreIssues = [];
+  let moreButtons = 0, moreChips = 0;
+  const sharedStyle = (n, key) => n && n.type === "MemberExpression" && !n.computed && n.object.name === "S" && n.property.name === key;
+  Object.keys(targets).forEach(f => {
     const src = fs.readFileSync(path.join(JS_DIR, f), "utf8"); srcs[f] = src;
     walk(parser.parse(src, AST_OPTS), n => {
       if (n.type !== "JSXElement") return;
       if (nameOf(n) === "button") {
         const click = edAttr(n.openingElement, "onClick"), style = edAttr(n.openingElement, "style");
         const handler = click && click.value && click.value.expression, obj = style && style.value && style.value.expression;
+        if (f === "settings.js") {
+          moreButtons++;
+          if (obj && obj.type === "ConditionalExpression" && sharedStyle(obj.consequent, "catBtnActive") && sharedStyle(obj.alternate, "catBtn")) moreChips++;
+          else if (!handler || !obj || obj.type !== "ObjectExpression") moreIssues.push(n.loc.start.line);
+        }
         if (handler && obj && obj.type === "ObjectExpression") {
           const size = {};
           for (const p of obj.properties) {
-            if (p.type === "SpreadElement") { delete size.minHeight; delete size.minWidth; }
+            if (p.type === "SpreadElement") {
+              delete size.minHeight; delete size.minWidth;
+              if (sharedStyle(p.argument, "hitBtn")) size.minHeight = size.minWidth = 44;
+            }
             else if (p.type === "ObjectProperty" && ["minHeight", "minWidth"].includes(p.key.name)) size[p.key.name] = p.value.value;
           }
           targets[f].set(src.slice(handler.start, handler.end), size);
+          if (f === "settings.js" && !(size.minHeight >= 44 && size.minWidth >= 44)) moreIssues.push(n.loc.start.line);
         }
       }
       if (nameOf(n) === "span" && hasAttr(n, "onClick")) bad.push(f + ":" + n.loc.start.line + " span onClick");
@@ -2598,7 +2610,7 @@ const COMP_MONEY_PIN = 8;
     histBack: (hist.match(/style=\{\{ \.\.\.S\.backBtn, minHeight: 44 \}\}>Back</g) || []).length,
     plainBack: (hist.match(/style=\{S\.backBtn\}/g) || []).length,
     histDelete: /style=\{\{ \.\.\.S\.deleteBtn, minWidth: 44, minHeight: 44,[^}]*\}\}>Delete</.test(hist) };
-  check("5f-17: Log / History tap targets - no clickable span or button-in-button in log.js / history.js, glyph and S.hitBtn buttons labelled; S.hitBtn 44x44 (relative, zIndex 1) on the 10 Log glyph controls; Today/Yesterday, Private/Call (Log + edit panel), History Back x3 and row Delete at 44px",
+  check("5f-17: Log / History / More tap targets - no clickable span or button-in-button, glyph and S.hitBtn buttons labelled; S.hitBtn 44x44 (relative, zIndex 1) on the 10 Log glyph controls; Today/Yesterday, Private/Call (Log + edit panel), History Back x3 and row Delete at 44px",
     bad.length === 0 && info.hitBtn44 && info.hitUses === 10 && info.clearX && info.dayChips && info.logPrivCall === 2 && info.histPrivCall === 2 && info.histBack === 3 && info.plainBack === 0 && info.histDelete, JSON.stringify(info));
 
   // 5f-22. Leave a full target beside the 44px sibling remove button.
@@ -2624,6 +2636,19 @@ const COMP_MONEY_PIN = 8;
       !hist.includes('{isSwiped && <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 80,'))
     historyIssues.push("swipe width");
   check("5f-23: four wrapping History filter rows, 44px Export, Clear and Add, 80px swipe reveal", !historyIssues.length, historyIssues.join(", "));
+
+  // 5f-26. Only the two category chip declarations in the values editor stay compact.
+  const more = srcs["settings.js"];
+  if (moreButtons !== 58 || moreChips !== 2) moreIssues.push(moreButtons + " buttons, " + moreChips + " chip declarations");
+  if (!more.includes('<button onClick={openRow} aria-expanded={isOpen}') ||
+      !more.includes('aria-pressed={isMe}') || !more.includes('aria-label={"Remove partner " + nm}') ||
+      !more.includes('aria-label={"Delete template " + t.name}')) moreIssues.push("month or roster actions");
+  for (const [when, delta, direction] of [["ti > 0", "-1", "up"], ["ti < list.length - 1", "1", "down"]]) {
+    if (!more.includes(when + ' && <button onClick={function() { moveTemplate(t.id, ' + delta +
+        '); }} aria-label={"Move " + t.name + " ' + direction + '"} style={{ ...S.hitBtn,')) moreIssues.push(direction);
+  }
+  check("5f-26: More actions at least 44px both ways, labelled roster and template controls, compact editor chips",
+    !moreIssues.length, moreIssues.join(", "));
 }
 
 // 5f-18. History's Save keeps a stored case's pricing (CLAUDE.md "Entries'

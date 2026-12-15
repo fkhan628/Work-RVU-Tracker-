@@ -793,12 +793,12 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       ? "The encrypted original needs manual repair. Restore cannot open it."
       : recoveryFile.duplicateIds ? "This snapshot contains duplicate IDs. You can use it here, but its file needs manual repair before Restore."
       : "The encrypted snapshot can be restored as a backup."}</div>
-    {!backupFile && <button className="rvu-action" disabled={fileBusy} onClick={saveBackupFile} style={S.saveBtn}>
+    {!backupFile && <button className="rvu-action" disabled={fileBusy} onClick={saveBackupFile} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44 }}>
       {fileBusy ? "Encrypting..." : recoveryFile.original ? "Prepare encrypted original" : "Prepare encrypted snapshot"}
     </button>}
     {backupFile && <div>
-      {canShareFile(backupFile.file) && <button style={S.saveBtn} onClick={shareBackupFile}>Save / Share File</button>}
-      <button style={{ ...S.secondaryBtn, minHeight: 44, marginTop: 8 }} onClick={downloadBackupFile}>Download File</button>
+      {canShareFile(backupFile.file) && <button style={{ ...S.saveBtn, minWidth: 44, minHeight: 44 }} onClick={shareBackupFile}>Save / Share File</button>}
+      <button style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, marginTop: 8 }} onClick={downloadBackupFile}>Download File</button>
     </div>}
     {backupStatus && <div role="status" style={{ marginTop: 8, color: "var(--text-primary)" }}>{backupStatus}</div>}
   </div>;
@@ -827,7 +827,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           <div style={S.cardLabel}>Appearance</div>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>{theme === "dark" ? "Dark mode" : "Light mode"}</div>
         </div>
-        <button onClick={toggleTheme} style={{ padding: "8px 16px", borderRadius: 10, border: "1px solid var(--border-default)", background: theme === "dark" ? "var(--bg-card)" : "rgba(14,165,233,0.1)", color: theme === "dark" ? "var(--text-primary)" : "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, transition: "all 0.2s" }}>
+        <button onClick={toggleTheme} style={{ minWidth: 44, minHeight: 44, padding: "8px 16px", borderRadius: 10, border: "1px solid var(--border-default)", background: theme === "dark" ? "var(--bg-card)" : "rgba(14,165,233,0.1)", color: theme === "dark" ? "var(--text-primary)" : "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, transition: "all 0.2s" }}>
           <span style={{ fontSize: 16 }}>{theme === "dark" ? "\u2600" : "\u263D"}</span>
           {theme === "dark" ? "Light Mode" : "Dark Mode"}
         </button>
@@ -841,7 +841,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           <div style={S.cardLabel}>Security</div>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>PIN lock with AES-256-GCM encryption</div>
         </div>
-        <button onClick={() => { if (window.RVU_CRYPTO && window.RVU_CRYPTO.lock) window.RVU_CRYPTO.lock(); }} style={{ padding: "8px 16px", borderRadius: 10, border: "1px solid rgba(239,68,68,0.3)", background: "rgba(239,68,68,0.05)", color: "var(--accent-red-soft)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+        <button onClick={() => { if (window.RVU_CRYPTO && window.RVU_CRYPTO.lock) window.RVU_CRYPTO.lock(); }} style={{ minWidth: 44, minHeight: 44, padding: "8px 16px", borderRadius: 10, border: "1px solid rgba(239,68,68,0.3)", background: "rgba(239,68,68,0.05)", color: "var(--accent-red-soft)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
           <span style={{ fontSize: 14 }}>{"\uD83D\uDD12"}</span>
           Lock Now
         </button>
@@ -850,7 +850,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       <div style={{ marginTop: 10, padding: "10px 12px", background: "var(--bg-inset)", borderRadius: 8, border: "1px solid var(--border-subtle)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>Recovery Hint</div>
-          <button onClick={() => { if (!editingHint) setHintDraft(hintText); setEditingHint(!editingHint); }} style={{ background: "none", border: "none", color: "var(--accent-sky)", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>{editingHint ? "Cancel" : (hintText ? "Edit" : "Add")}</button>
+          <button onClick={() => { if (!editingHint) setHintDraft(hintText); setEditingHint(!editingHint); }} style={{ minWidth: 44, minHeight: 44, background: "none", border: "none", color: "var(--accent-sky)", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>{editingHint ? "Cancel" : (hintText ? "Edit" : "Add")}</button>
         </div>
         {!editingHint ? (
           <div style={{ fontSize: 12, color: hintText ? "var(--text-primary)" : "var(--text-faint)", marginTop: 4, fontStyle: hintText ? "normal" : "italic" }}>{hintText || "No hint set"}</div>
@@ -858,8 +858,8 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           <div style={{ marginTop: 6 }}>
             <input type="text" maxLength={100} value={hintDraft} onChange={e => setHintDraft(e.target.value)} placeholder="e.g. Birthday year + house number" style={{ ...S.searchInput, padding: "8px 10px", borderRadius: 6, background: "var(--bg-inset)", color: "var(--text-primary)", fontFamily: "inherit" }} />
             <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-              <button onClick={() => { var h = hintDraft.trim(); try { if (h) localStorage.setItem("rvu-pin-hint", h); else localStorage.removeItem("rvu-pin-hint"); setHintText(h); } catch(e) {} setEditingHint(false); }} style={{ flex: 1, padding: "6px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Save Hint</button>
-              {hintText && <button onClick={() => { setHintText(""); try { localStorage.removeItem("rvu-pin-hint"); } catch(e) {} setEditingHint(false); }} style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "none", color: "var(--accent-red-soft)", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>Remove</button>}
+              <button onClick={() => { var h = hintDraft.trim(); try { if (h) localStorage.setItem("rvu-pin-hint", h); else localStorage.removeItem("rvu-pin-hint"); setHintText(h); } catch(e) {} setEditingHint(false); }} style={{ minWidth: 44, minHeight: 44, flex: 1, padding: "6px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Save Hint</button>
+              {hintText && <button onClick={() => { setHintText(""); try { localStorage.removeItem("rvu-pin-hint"); } catch(e) {} setEditingHint(false); }} style={{ minWidth: 44, minHeight: 44, padding: "6px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "none", color: "var(--accent-red-soft)", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>Remove</button>}
             </div>
           </div>
         )}
@@ -889,7 +889,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
                 setTimeout(function() { setBioStatus(""); }, 3000);
               });
             }
-          }} style={{ padding: "8px 16px", borderRadius: 10, border: bioEnabled ? "1px solid rgba(16,185,129,0.3)" : "1px solid var(--border-default)", background: bioEnabled ? "rgba(16,185,129,0.08)" : "var(--bg-card)", color: bioEnabled ? "var(--accent-green)" : "var(--text-muted)", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+          }} style={{ minWidth: 44, minHeight: 44, padding: "8px 16px", borderRadius: 10, border: bioEnabled ? "1px solid rgba(16,185,129,0.3)" : "1px solid var(--border-default)", background: bioEnabled ? "rgba(16,185,129,0.08)" : "var(--bg-card)", color: bioEnabled ? "var(--accent-green)" : "var(--text-muted)", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
             {bioEnabled ? "Disable" : "Enable"}
           </button>
         </div>
@@ -911,7 +911,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     <div style={S.card}>
       <div style={S.cardLabel}>Monthly Acute Care</div>
       <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>The group's acute-care pool and each partner's shifts, per month. Tap a month to add or edit. Institution totals are shown for reference - edit those in Compare.</div>
-      <button onClick={function() { setAcuteEarlier(function(n) { return n + 1; }); }} style={{ minHeight: 44, padding: "0 2px", marginTop: 4, background: "none", border: "none", color: "var(--selected-code)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>{"Show the 12 months before " + reconMonthLabel(reconYearMonths[0])}</button>
+      <button onClick={function() { setAcuteEarlier(function(n) { return n + 1; }); }} style={{ minWidth: 44, minHeight: 44, padding: "0 2px", marginTop: 4, background: "none", border: "none", color: "var(--selected-code)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>{"Show the 12 months before " + reconMonthLabel(reconYearMonths[0])}</button>
       <div style={{ marginTop: 8 }}>
         {reconYearMonths.map(function(mk) {
           var instRow = (data.institutionData || []).find(function(r) { return r && r.month === mk; });
@@ -933,13 +933,13 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           };
           var saveDisabled = poolDraft.trim() !== "" && isNaN(parseFloat(poolDraft));
           return (<div key={mk} style={{ borderBottom: "1px solid rgba(51,65,85,0.4)" }}>
-            <div onClick={openRow} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 2px", cursor: "pointer" }}>
+            <button onClick={openRow} aria-expanded={isOpen} style={{ minWidth: 44, minHeight: 44, width: "100%", border: "none", background: "none", fontFamily: "inherit", flexWrap: "wrap", gap: 6, display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 2px", cursor: "pointer" }}>
               <span style={{ fontSize: 13, color: acuteEntry ? "var(--text-primary)" : "var(--text-dim)" }}>{reconMonthLabel(mk)}</span>
-              <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+              <span style={{ display: "flex", flexWrap: "wrap", marginLeft: "auto", justifyContent: "flex-end", alignItems: "baseline", gap: 8 }}>
                 {instTotalRef !== undefined && <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-faint)" }}>inst {round2(instTotalRef).toFixed(1)}</span>}
                 <span style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: acuteEntry ? "var(--accent-green-soft)" : "var(--text-faint)", fontWeight: acuteEntry ? 600 : 400 }}>{acuteEntry ? round2(acuteEntry.pool).toLocaleString() : "\u2014"}</span>
               </span>
-            </div>
+            </button>
             {isOpen && <div style={{ padding: "2px 2px 12px" }}>
               {/* per-month fields stack */}
               {instTotalRef !== undefined && <div style={{ fontSize: 11, color: "var(--text-faint)", marginBottom: 8, padding: "6px 10px", borderRadius: 6, background: "var(--bg-inset)", border: "1px dashed var(--border-default)" }}>
@@ -959,11 +959,11 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
                   })}
                 </div>
               </>}
-              <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={saveAcuteMonth} className="rvu-action" disabled={saveDisabled} style={{ ...S.saveBtn, flex: 1, padding: "8px 12px", fontSize: 12, opacity: saveDisabled ? 0.4 : 1 }}>Save</button>
-                {acuteEntry && <button onClick={function() { setShowSplitFor(showSplitFor === mk ? null : mk); }} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(52,211,153,0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 12, cursor: "pointer" }}>{showSplitFor === mk ? "Hide split" : "View split"}</button>}
-                <button onClick={function() { setExpandedMonth(null); setPoolDraft(""); setShiftsDraft({}); setShowSplitFor(null); }} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>
-                {acuteEntry && <button onClick={clearAcuteMonth} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(239,68,68,0.3)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 12, cursor: "pointer" }}>Clear</button>}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+                <button onClick={saveAcuteMonth} className="rvu-action" disabled={saveDisabled} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, marginTop: 0, padding: "8px 12px", fontSize: 12, opacity: saveDisabled ? 0.4 : 1 }}>Save</button>
+                {acuteEntry && <button onClick={function() { setShowSplitFor(showSplitFor === mk ? null : mk); }} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(52,211,153,0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 12, cursor: "pointer" }}>{showSplitFor === mk ? "Hide split" : "View split"}</button>}
+                <button onClick={function() { setExpandedMonth(null); setPoolDraft(""); setShiftsDraft({}); setShowSplitFor(null); }} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+                {acuteEntry && <button onClick={clearAcuteMonth} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(239,68,68,0.3)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 12, cursor: "pointer" }}>Clear</button>}
               </div>
               {showSplitFor === mk && (function() {
                 var m = acuteMonths[mk];
@@ -973,12 +973,12 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
                 return (<div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "var(--bg-inset)", border: "1px solid rgba(52,211,153,0.2)" }}>
                   <div style={{ fontSize: 11, fontFamily: "JetBrains Mono", color: "var(--text-muted)", marginBottom: 6 }}>Pool {round2(sp.pool).toFixed(2)} | Units {sp.units % 1 === 0 ? sp.units : round2(sp.units).toFixed(2)} | Value/unit {round2(sp.valuePerUnit).toFixed(2)}</div>
                   {Object.keys(m.shifts).map(function(nm) {
-                    return (<div key={nm} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", borderTop: "1px solid rgba(51,65,85,0.4)" }}>
-                      <span style={{ fontSize: 12, color: nm === (data.acuteMe || "") ? "var(--accent-green-soft)" : "var(--text-primary)", fontWeight: nm === (data.acuteMe || "") ? 600 : 400 }}>{nm}</span>
-                      <span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-muted)" }}>{m.shifts[nm]} <span style={{ color: "var(--text-bright)", fontWeight: 600 }}>{round2(sp.shares[nm]).toFixed(2)}</span></span>
+                    return (<div key={nm} style={{ display: "flex", gap: 8, justifyContent: "space-between", padding: "3px 0", borderTop: "1px solid rgba(51,65,85,0.4)" }}>
+                      <span style={{ minWidth: 0, overflowWrap: "anywhere", fontSize: 12, color: nm === (data.acuteMe || "") ? "var(--accent-green-soft)" : "var(--text-primary)", fontWeight: nm === (data.acuteMe || "") ? 600 : 400 }}>{nm}</span>
+                      <span style={{ flexShrink: 0, fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-muted)" }}>{m.shifts[nm]} <span style={{ color: "var(--text-bright)", fontWeight: 600 }}>{round2(sp.shares[nm]).toFixed(2)}</span></span>
                     </div>);
                   })}
-                  <button onClick={function() { copyAcuteTable(mk); }} style={{ marginTop: 8, padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Copy table</button>
+                  <button onClick={function() { copyAcuteTable(mk); }} style={{ minWidth: 44, minHeight: 44, marginTop: 8, padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Copy table</button>
                   {copyStatus && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--accent-green-soft)" }}>{copyStatus}</span>}
                 </div>);
               })()}
@@ -993,41 +993,45 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     <div style={S.card}>
       <div style={S.cardLabel}>Acute Care Group</div>
       <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>Partner roster for the monthly acute-care pool split. Enter each month's pool and shifts in Monthly Acute Care above; shares are computed from shifts. Tap Me to mark yourself.</div>
-      <button onClick={function() { if (openAcute) openAcute("settings"); }} style={{ marginTop: 8, padding: "6px 12px", borderRadius: 6, border: "1px solid rgba(52,211,153,0.3)", background: "rgba(16,185,129,0.06)", color: "var(--accent-green-soft)", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>View full history</button>
+      <button onClick={function() { if (openAcute) openAcute("settings"); }} style={{ minWidth: 44, minHeight: 44, marginTop: 8, padding: "6px 12px", borderRadius: 6, border: "1px solid rgba(52,211,153,0.3)", background: "rgba(16,185,129,0.06)", color: "var(--accent-green-soft)", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>View full history</button>
       <div style={{ marginTop: 8 }}>
         {acuteRoster.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)", padding: "8px 0" }}>No partners yet - add names below or import JSON.</div>}
         {acuteRoster.map(function(nm) {
           var isMe = (data.acuteMe || "") === nm;
           return (<div key={nm} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid rgba(51,65,85,0.4)" }}>
-            <button onClick={function() { setAcuteMe(nm); }} style={{ padding: "2px 8px", borderRadius: 10, border: isMe ? "1px solid rgba(52,211,153,0.5)" : "1px solid var(--border-default)", background: isMe ? "rgba(16,185,129,0.12)" : "transparent", color: isMe ? "var(--accent-green-soft)" : "var(--text-faint)", fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Me</button>
+            <button onClick={function() { setAcuteMe(nm); }} aria-pressed={isMe} aria-label={"Mark " + nm + " as Me"} style={{ minWidth: 44, minHeight: 44, padding: "2px 8px", borderRadius: 10, border: isMe ? "1px solid rgba(52,211,153,0.5)" : "1px solid var(--border-default)", background: isMe ? "rgba(16,185,129,0.12)" : "transparent", color: isMe ? "var(--accent-green-soft)" : "var(--text-faint)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Me</button>
             {renaming === nm ? (<>
-              <input type="text" value={renameDraft} onChange={function(e) { setRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: "1 1 10.5rem", padding: "5px 8px", marginBottom: 0 }} />
-              <button onClick={function() { renamePartner(nm); }} style={{ padding: "4px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Save</button>
-              <button onClick={function() { setRenaming(null); setRenameDraft(""); }} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Cancel</button>
+              <input type="text" aria-label={"Rename partner " + nm} value={renameDraft} onChange={function(e) { setRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: "1 1 10.5rem", padding: "5px 8px", marginBottom: 0 }} />
+              <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+                <button onClick={function() { renamePartner(nm); }} style={{ minWidth: 44, minHeight: 44, padding: "4px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Save</button>
+                <button onClick={function() { setRenaming(null); setRenameDraft(""); }} style={{ minWidth: 44, minHeight: 44, padding: "4px 8px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Cancel</button>
+              </div>
             </>) : (<>
-              <span style={{ flex: 1, fontSize: 13, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nm}</span>
-              <button onClick={function() { setRenaming(nm); setRenameDraft(nm); }} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Rename</button>
-              <button onClick={function() { removePartner(nm); }} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 11, cursor: "pointer" }}>x</button>
+              <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: 13, color: "var(--text-primary)", overflowWrap: "anywhere" }}>{nm}</span>
+              <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+                <button onClick={function() { setRenaming(nm); setRenameDraft(nm); }} aria-label={"Rename partner " + nm} style={{ minWidth: 44, minHeight: 44, padding: "4px 8px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Rename</button>
+                <button onClick={function() { removePartner(nm); }} aria-label={"Remove partner " + nm} style={{ ...S.hitBtn, borderRadius: 6, border: "1px solid var(--border-default)", color: "var(--accent-red-soft)", fontSize: 18 }}>{"\u00D7"}</button>
+              </div>
             </>)}
           </div>);
         })}
         <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
           <input type="text" value={newPartner} onChange={function(e) { setNewPartner(e.target.value); }} placeholder="New partner name" style={{ ...S.searchInput, flex: 1, marginBottom: 0 }} />
-          <button onClick={addPartner} className="rvu-action" disabled={!newPartner.trim()} style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "#0369a1", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer", opacity: newPartner.trim() ? 1 : 0.4 }}>Add</button>
+          <button onClick={addPartner} className="rvu-action" disabled={!newPartner.trim()} style={{ minWidth: 44, minHeight: 44, padding: "8px 14px", borderRadius: 8, border: "none", background: "#0369a1", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer", opacity: newPartner.trim() ? 1 : 0.4 }}>Add</button>
         </div>
       </div>
       <div style={{ marginTop: 12, borderTop: "1px solid var(--border-default)", paddingTop: 10 }}>
-        <button onClick={function() { setShowAcuteImport(!showAcuteImport); setAcuteImportStatus(""); }} style={{ background: "none", border: "1px solid var(--border-default)", borderRadius: 6, color: showAcuteImport ? "var(--accent-sky)" : "var(--text-muted)", fontSize: 11, cursor: "pointer", padding: "4px 10px" }}>{showAcuteImport ? "Hide import" : "Import acute data (JSON)"}</button>
+        <button onClick={function() { setShowAcuteImport(!showAcuteImport); setAcuteImportStatus(""); }} style={{ minWidth: 44, minHeight: 44, background: "none", border: "1px solid var(--border-default)", borderRadius: 6, color: showAcuteImport ? "var(--accent-sky)" : "var(--text-muted)", fontSize: 11, cursor: "pointer", padding: "4px 10px" }}>{showAcuteImport ? "Hide import" : "Import acute data (JSON)"}</button>
         {showAcuteImport && <div style={{ marginTop: 8 }}>
           <div style={{ fontSize: 10, color: "var(--text-faint)", lineHeight: 1.5, marginBottom: 6 }}>{'Paste: {"acuteRoster": [..], "acuteMe": "..", "acuteMonths": {"YYYY-MM": {"pool": n, "shifts": {"name": n}}}}. Pasted months overwrite same months; other months untouched. All-or-nothing: one bad month imports nothing.'}</div>
           <textarea value={acuteImportText} onChange={function(e) { setAcuteImportText(e.target.value); }} placeholder="Paste acute JSON here..." style={{ ...S.notesInput, minHeight: 80, fontFamily: "JetBrains Mono" }} />
-          <button onClick={doAcuteImport} className="rvu-action" disabled={!acuteImportText.trim()} style={{ ...S.saveBtn, width: "100%", marginTop: 6, padding: "8px 12px", fontSize: 12, opacity: acuteImportText.trim() ? 1 : 0.4 }}>Import</button>
+          <button onClick={doAcuteImport} className="rvu-action" disabled={!acuteImportText.trim()} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, width: "100%", marginTop: 6, padding: "8px 12px", fontSize: 12, opacity: acuteImportText.trim() ? 1 : 0.4 }}>Import</button>
         </div>}
         {acuteImportStatus && <div style={{ marginTop: 6, fontSize: 11, color: acuteImportStatus.indexOf("failed") !== -1 ? "var(--accent-red-soft)" : "var(--accent-green-soft)" }}>{acuteImportStatus}</div>}
       </div>
     </div>
 
-    </> : <div style={S.card}><button onClick={function() { setAcuteReveal(true); }} style={{ minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Track a group acute-care pool</button></div>}
+    </> : <div style={S.card}><button onClick={function() { setAcuteReveal(true); }} style={{ minWidth: 44, minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Track a group acute-care pool</button></div>}
 
     {/* Call Pay - dollar-only call-shift pay (callpay.js). Site names and
         rates are USER-ENTERED data; never hardcode them in source, except
@@ -1036,8 +1040,8 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       <div style={S.cardLabel}>Call Pay</div>
       <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>Call stipends, call-in fees and hourly pay per site, in dollars. Kept separate from wRVUs and Comp.</div>
       <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 6 }}>{(data.paySites || []).length + " site" + ((data.paySites || []).length === 1 ? "" : "s") + ", " + (data.payShifts || []).length + " shift" + ((data.payShifts || []).length === 1 ? "" : "s")}{payNeedsType > 0 ? <span style={{ color: "var(--accent-amber)" }}>{" \u00B7 " + payNeedsType + " need" + (payNeedsType === 1 ? "s" : "") + " a type"}</span> : null}</div>
-      <button onClick={function() { if (openCallPay) openCallPay("settings"); }} style={{ marginTop: 8, minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid rgba(14,165,233,0.3)", background: "rgba(14,165,233,0.06)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Open Call Pay</button>
-      <button onClick={function() { if (openCallPay) openCallPay("settings", "rates"); }} style={{ marginTop: 8, minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Call pay rates</button>
+      <button onClick={function() { if (openCallPay) openCallPay("settings"); }} style={{ marginTop: 8, minWidth: 44, minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid rgba(14,165,233,0.3)", background: "rgba(14,165,233,0.06)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Open Call Pay</button>
+      <button onClick={function() { if (openCallPay) openCallPay("settings", "rates"); }} style={{ marginTop: 8, minWidth: 44, minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Call pay rates</button>
     </div>
 
     {/* Directorships (directorships.js): list, editor, signature. Guarded -
@@ -1057,10 +1061,10 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
             <span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-dim)", letterSpacing: 2, flex: 1 }}>{"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}{settings.apiKeyLast4 || "\u2022\u2022\u2022\u2022"}</span>
             <span style={{ fontSize: 9, color: "var(--accent-green)", background: "rgba(16,185,129,0.1)", padding: "2px 6px", borderRadius: 3 }}>AES-256</span>
           </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <div style={{ flex: 1, fontSize: 11, color: "var(--text-dim)", lineHeight: 1.4 }}>Key is AES-256-GCM encrypted with your PIN.</div>
-            <button onClick={() => { setShowApiKeyInput(true); setNewApiKey(""); }} style={{ padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" }}>Change</button>
-            <button onClick={removeApiKey} style={{ padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" }}>Remove</button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            <div style={{ flex: "1 1 8rem", fontSize: 11, color: "var(--text-dim)", lineHeight: 1.4 }}>Key is AES-256-GCM encrypted with your PIN.</div>
+            <button onClick={() => { setShowApiKeyInput(true); setNewApiKey(""); }} style={{ minWidth: 44, minHeight: 44, padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" }}>Change</button>
+            <button onClick={removeApiKey} style={{ minWidth: 44, minHeight: 44, padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" }}>Remove</button>
           </div>
         </div>
       ) : (
@@ -1070,8 +1074,8 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
             <input type="password" value={newApiKey} onChange={e => setNewApiKey(e.target.value.trim())} placeholder="sk-ant-..." style={{ ...S.searchInput, fontFamily: "JetBrains Mono" }} />
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button className="rvu-action" disabled={!newApiKey || newApiKey.length < 10} onClick={() => { encryptAndStoreApiKey(newApiKey, upd).then(() => { setNewApiKey(""); setShowApiKeyInput(false); }); }} style={{ ...S.saveBtn, flex: 1, opacity: newApiKey.length >= 10 ? 1 : 0.4, padding: "8px 12px", fontSize: 12 }}>Encrypt & Save Key</button>
-            {hasApiKey(settings) && <button onClick={() => { setShowApiKeyInput(false); setNewApiKey(""); }} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>}
+            <button className="rvu-action" disabled={!newApiKey || newApiKey.length < 10} onClick={() => { encryptAndStoreApiKey(newApiKey, upd).then(() => { setNewApiKey(""); setShowApiKeyInput(false); }); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, opacity: newApiKey.length >= 10 ? 1 : 0.4, padding: "8px 12px", fontSize: 12 }}>Encrypt & Save Key</button>
+            {hasApiKey(settings) && <button onClick={() => { setShowApiKeyInput(false); setNewApiKey(""); }} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>}
           </div>
         </div>
       )}
@@ -1085,24 +1089,26 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
         {(data.templates || []).length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)", padding: "6px 0" }}>No templates yet.</div>}
         {(data.templates || []).map(function(t, ti) {
           var list = data.templates || [];
-          return (<div key={t.id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 0", borderBottom: ti < list.length - 1 ? "1px solid rgba(51,65,85,0.4)" : "none" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-              {ti > 0 ? <span onClick={function() { moveTemplate(t.id, -1); }} style={{ fontSize: 13, cursor: "pointer", color: "var(--text-faint)", padding: "0 4px", lineHeight: 1.1 }}>{"\u25B2"}</span> : <span style={{ fontSize: 13, padding: "0 4px", lineHeight: 1.1, visibility: "hidden" }}>{"\u25B2"}</span>}
-              {ti < list.length - 1 ? <span onClick={function() { moveTemplate(t.id, 1); }} style={{ fontSize: 13, cursor: "pointer", color: "var(--text-faint)", padding: "0 4px", lineHeight: 1.1 }}>{"\u25BC"}</span> : <span style={{ fontSize: 13, padding: "0 4px", lineHeight: 1.1, visibility: "hidden" }}>{"\u25BC"}</span>}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
+          return (<div key={t.id} style={{ padding: "8px 0", borderBottom: ti < list.length - 1 ? "1px solid rgba(51,65,85,0.4)" : "none" }}>
+            <div style={{ overflowWrap: "anywhere" }}>
               {tplRenaming === t.id
                 ? <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    <input type="text" value={tplRenameDraft} onChange={function(e) { setTplRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: 1, padding: "5px 8px", marginBottom: 0 }} />
-                    <button onClick={function() { renameTemplate(t.id); }} style={{ padding: "5px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Save</button>
+                    <input type="text" aria-label={"Rename template " + t.name} value={tplRenameDraft} onChange={function(e) { setTplRenameDraft(e.target.value); }} autoFocus style={{ ...S.searchInput, flex: 1, padding: "5px 8px", marginBottom: 0 }} />
+                    <button onClick={function() { renameTemplate(t.id); }} style={{ minWidth: 44, minHeight: 44, padding: "5px 10px", borderRadius: 6, border: "none", background: "#0369a1", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Save</button>
                   </div>
                 : <div>
-                    <div style={{ fontSize: 13, color: "var(--text-primary)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
-                    <div style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.codes.join(", ")}{t.note ? " | note" : ""}</div>
+                    <div style={{ fontSize: 13, color: "var(--text-primary)", fontWeight: 600 }}>{t.name}</div>
+                    <div style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>{t.codes.join(", ")}{t.note ? " | note" : ""}</div>
                   </div>}
             </div>
-            {tplRenaming !== t.id && <button onClick={function() { setTplRenaming(t.id); setTplRenameDraft(t.name); }} style={{ padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer", flexShrink: 0 }}>Rename</button>}
-            <button onClick={function() { deleteTemplate(t); }} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid rgba(239,68,68,0.3)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 11, cursor: "pointer", flexShrink: 0 }}>x</button>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 6 }}>
+              <div style={{ display: "flex", width: 92, gap: 4, justifyContent: ti === 0 ? "flex-end" : "flex-start", marginRight: "auto" }}>
+                {ti > 0 && <button onClick={function() { moveTemplate(t.id, -1); }} aria-label={"Move " + t.name + " up"} style={{ ...S.hitBtn, fontSize: 13, color: "var(--text-muted)" }}>{"\u25B2"}</button>}
+                {ti < list.length - 1 && <button onClick={function() { moveTemplate(t.id, 1); }} aria-label={"Move " + t.name + " down"} style={{ ...S.hitBtn, fontSize: 13, color: "var(--text-muted)" }}>{"\u25BC"}</button>}
+              </div>
+              {tplRenaming !== t.id && <button onClick={function() { setTplRenaming(t.id); setTplRenameDraft(t.name); }} aria-label={"Rename template " + t.name} style={{ minWidth: 44, minHeight: 44, padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer", flexShrink: 0 }}>Rename</button>}
+              <button onClick={function() { deleteTemplate(t); }} aria-label={"Delete template " + t.name} style={{ ...S.hitBtn, borderRadius: 6, border: "1px solid rgba(239,68,68,0.3)", color: "var(--accent-red-soft)", fontSize: 18 }}>{"\u00D7"}</button>
+            </div>
           </div>);
         })}
       </div>
@@ -1115,7 +1121,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>Scanning is turned off. An API key is still stored on this device.</div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
         <span style={{ flex: 1, fontSize: 12, color: "var(--text-dim)" }}>{"\u2022\u2022\u2022\u2022"}{settings.apiKeyLast4 || ""} (AES-256, encrypted with your PIN)</span>
-        <button onClick={removeApiKey} style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>Remove</button>
+        <button onClick={removeApiKey} style={{ minWidth: 44, minHeight: 44, padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>Remove</button>
       </div>
     </div>)}
 
@@ -1123,7 +1129,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     <div style={S.card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={S.cardLabel}>wRVU Values Editor</div>
-        <button onClick={() => setShowEditor(!showEditor)} style={S.linkBtn}>{showEditor ? "Hide" : "Edit Values"}</button>
+        <button onClick={() => setShowEditor(!showEditor)} style={{ ...S.linkBtn, minWidth: 44, minHeight: 44 }}>{showEditor ? "Hide" : "Edit Values"}</button>
       </div>
       <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
         Data: CMS CY{DATA_YEAR} PFS  {db.length} codes  {overrideCount > 0 ? overrideCount + " custom override(s)" : "No overrides"}
@@ -1149,13 +1155,13 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           })}
           {editFiltered.length > 30 && <div style={{ fontSize: 11, color: "var(--text-faint)", padding: 8, textAlign: "center" }}>Showing 30 of {editFiltered.length} - narrow your search</div>}
         </div>
-        {overrideCount > 0 && <button onClick={resetOverrides} style={{ ...S.dangerBtn, width: "100%", marginTop: 8, fontSize: 12, padding: "8px 12px" }}>Reset All to CMS Defaults</button>}
+        {overrideCount > 0 && <button onClick={resetOverrides} style={{ ...S.dangerBtn, minWidth: 44, minHeight: 44, width: "100%", marginTop: 8, fontSize: 12, padding: "8px 12px" }}>Reset All to CMS Defaults</button>}
       </>}
     </div>
 
     <div style={S.card}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={S.cardLabel}>Summary Stats</div><CompEye showComp={showComp} toggleComp={toggleComp} /></div><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>{[["Total Cases", credCount, "var(--text-primary)"], ["Total wRVUs", tRVU.toFixed(1), "var(--text-primary)"], ["Avg wRVU/Case", avg.toFixed(2), "var(--accent-sky)"], ["Total Comp", fmtDollar(tRVU * settings.ratePerRVU, showComp), "var(--accent-green)"]].map(function(item) { return (<div key={item[0]}><div style={{ fontSize: 11, color: "var(--text-dim)" }}>{item[0]}</div><div style={{ fontSize: 20, fontFamily: "JetBrains Mono", color: item[2], fontWeight: 600 }}>{item[1]}</div></div>); })}</div>
-      {ncCount > 0 && <div onClick={function() { if (openHistory) openHistory(null); }} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8, cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{ncRVU.toFixed(1)}</span>{" wRVU across " + ncCount + " case" + (ncCount === 1 ? "" : "s")}</span><span style={{ marginLeft: 6, color: "var(--text-dim)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span></div>}</div>
-    <div style={{ display: "flex", gap: 8, marginTop: 8 }}><button onClick={expExcel} className="rvu-action" disabled={excelBusy} style={{ ...S.secondaryBtn, color: "var(--accent-green)", borderColor: "rgba(16,185,129,0.3)", opacity: excelBusy ? 0.6 : 1 }}>{excelBusy ? "Loading..." : "Export Excel"}</button><button onClick={expCSV} style={S.secondaryBtn}>Export CSV</button><button onClick={expJSON} style={S.secondaryBtn}>JSON</button></div>
+      {ncCount > 0 && <button onClick={function() { if (openHistory) openHistory(null); }} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8, cursor: "pointer", display: "flex", alignItems: "center", minWidth: 44, minHeight: 44, width: "100%", fontFamily: "inherit", textAlign: "left", background: "none", border: "none" }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{ncRVU.toFixed(1)}</span>{" wRVU across " + ncCount + " case" + (ncCount === 1 ? "" : "s")}</span><span style={{ marginLeft: 6, color: "var(--text-dim)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span></button>}</div>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}><button onClick={expExcel} className="rvu-action" disabled={excelBusy} style={{ ...S.secondaryBtn, padding: "10px 6px", flex: "1 1 auto", minWidth: 44, minHeight: 44, color: "var(--accent-green)", borderColor: "rgba(16,185,129,0.3)", opacity: excelBusy ? 0.6 : 1 }}>{excelBusy ? "Loading..." : "Export Excel"}</button><button onClick={expCSV} style={{ ...S.secondaryBtn, padding: "10px 6px", flex: "1 1 auto", minWidth: 44, minHeight: 44 }}>Export CSV</button><button onClick={expJSON} style={{ ...S.secondaryBtn, padding: "10px 6px", flex: "1 1 auto", minWidth: 44, minHeight: 44 }}>JSON</button></div>
 
     {/* Backup & Restore */}
     <div ref={backupCardRef} style={{ ...S.card, border: "1px solid rgba(14,165,233,0.3)" }}>
@@ -1167,32 +1173,32 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
         // var(--global-90) is the theme-aware amber (#f59e0b dark, #8a5a00 light).
         return <div style={{ fontSize: 12, marginTop: 6, color: due ? "var(--global-90)" : "var(--text-dim)", fontWeight: due ? 600 : 400 }}>{txt}</div>;
       })()}
-      <button onClick={saveBackupFile} className="rvu-action" disabled={fileBusy} style={{ ...S.saveBtn, marginTop: 10, fontSize: 15, opacity: fileBusy ? 0.6 : 1 }}>{fileBusy ? "Encrypting..." : "Save Backup File"}</button>
+      <button onClick={saveBackupFile} className="rvu-action" disabled={fileBusy} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, marginTop: 10, fontSize: 15, opacity: fileBusy ? 0.6 : 1 }}>{fileBusy ? "Encrypting..." : "Save Backup File"}</button>
       {backupFile && (function() {
         var bf = backupFile, shareOk = canShareFile(bf.file), showDl = !shareOk || finePointer() || bf.shareFailed;
         return (<div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "var(--bg-inset)", border: "1px solid rgba(14,165,233,0.3)" }}>
           <div style={{ fontSize: 12, color: "var(--text-primary)", fontWeight: 600, wordBreak: "break-all" }}>{"Ready: " + bf.name}</div>
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.5 }}>{bf.count + " procedures, " + bf.shifts + " call-pay shift" + (bf.shifts === 1 ? "" : "s") + ", " + bf.kb + " KB. Choose Save to Files - iCloud Drive is best."}</div>
-          {shareOk && <button onClick={shareBackupFile} style={{ ...S.secondaryBtn, width: "100%", marginTop: 8, minHeight: 44, color: "var(--accent-sky)", borderColor: "rgba(14,165,233,0.3)" }}>Save / Share File</button>}
-          {showDl && <button onClick={downloadBackupFile} style={{ ...S.secondaryBtn, width: "100%", marginTop: 8, minHeight: 44 }}>Download File</button>}
-          <button onClick={function() { setBackupFile(null); }} style={{ ...S.linkBtn, display: "block", width: "100%", marginTop: 6, minHeight: 36 }}>Cancel</button>
+          {shareOk && <button onClick={shareBackupFile} style={{ ...S.secondaryBtn, width: "100%", marginTop: 8, minWidth: 44, minHeight: 44, color: "var(--accent-sky)", borderColor: "rgba(14,165,233,0.3)" }}>Save / Share File</button>}
+          {showDl && <button onClick={downloadBackupFile} style={{ ...S.secondaryBtn, width: "100%", marginTop: 8, minWidth: 44, minHeight: 44 }}>Download File</button>}
+          <button onClick={function() { setBackupFile(null); }} style={{ ...S.linkBtn, display: "block", width: "100%", marginTop: 6, minWidth: 44, minHeight: 44 }}>Cancel</button>
         </div>);
       })()}
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <button onClick={copyBackup} style={{ ...S.secondaryBtn, flex: 1, color: "var(--accent-sky)", borderColor: "rgba(14,165,233,0.3)" }}>{"\uD83D\uDD12"} Copy Encrypted Backup</button>
-        <button onClick={function() { setShowRestore(!showRestore); }} style={{ ...S.secondaryBtn, flex: 1 }}>{showRestore ? "Cancel" : "Restore"}</button>
+        <button onClick={copyBackup} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-sky)", borderColor: "rgba(14,165,233,0.3)" }}>{"\uD83D\uDD12"} Copy Encrypted Backup</button>
+        <button onClick={function() { setShowRestore(!showRestore); }} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1 }}>{showRestore ? "Cancel" : "Restore"}</button>
       </div>
       {backupStatus && <div style={{ fontSize: 12, color: (backupManual || backupWarn) ? "var(--accent-amber)" : "var(--accent-green)", marginTop: 6, textAlign: "center" }}>{backupStatus}</div>}
       {backupManual && <div style={{ marginTop: 6 }}>
         <textarea readOnly value={backupManual} onFocus={function(e) { e.target.select(); }} style={{ ...S.notesInput, minHeight: 80, fontFamily: "JetBrains Mono" }} />
-        <button onClick={function() { setBackupManual(""); setBackupStatus(""); }} style={{ ...S.secondaryBtn, width: "100%", marginTop: 6, minHeight: 44 }}>Done</button>
+        <button onClick={function() { setBackupManual(""); setBackupStatus(""); }} style={{ ...S.secondaryBtn, width: "100%", marginTop: 6, minWidth: 44, minHeight: 44 }}>Done</button>
       </div>}
       {showRestore && <div style={{ marginTop: 10 }}>
-        <button onClick={function() { if (restoreFileRef.current) restoreFileRef.current.click(); }} style={{ ...S.secondaryBtn, width: "100%", minHeight: 44, color: "var(--accent-sky)", borderColor: "rgba(14,165,233,0.3)" }}>Restore from File...</button>
+        <button onClick={function() { if (restoreFileRef.current) restoreFileRef.current.click(); }} style={{ ...S.secondaryBtn, width: "100%", minWidth: 44, minHeight: 44, color: "var(--accent-sky)", borderColor: "rgba(14,165,233,0.3)" }}>Restore from File...</button>
         <input ref={restoreFileRef} type="file" accept=".txt,.json,text/plain,application/json" style={{ display: "none" }} onChange={function(e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreFromFile(f); }} />
         <div style={{ fontSize: 11, color: "var(--text-faint)", textAlign: "center", margin: "10px 0 6px" }}>or paste a backup code</div>
         <textarea value={restoreText} onChange={function(e) { setRestoreText(e.target.value); }} placeholder="Paste your backup code here..." style={{ ...S.notesInput, minHeight: 80, fontFamily: "JetBrains Mono" }} />
-        <button onClick={doRestore} className="rvu-action" disabled={!restoreText.trim()} style={{ ...S.saveBtn, width: "100%", marginTop: 8, opacity: restoreText.trim() ? 1 : 0.4 }}>Restore Data</button>
+        <button onClick={doRestore} className="rvu-action" disabled={!restoreText.trim()} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, width: "100%", marginTop: 8, opacity: restoreText.trim() ? 1 : 0.4 }}>Restore Data</button>
       </div>}
     </div>
 
@@ -1201,13 +1207,13 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       <div style={S.cardLabel}>Share App</div>
       <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>Send RVU Tracker to a colleague. Opens your device share sheet, or copies the link if unavailable.</div>
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        <button onClick={doShare} style={{ ...S.secondaryBtn, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{"\uD83D\uDD17"} Share App Link</button>
+        <button onClick={doShare} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{"\uD83D\uDD17"} Share App Link</button>
       </div>
       {shareStatus && <div style={{ fontSize: 12, color: "var(--accent-green)", marginTop: 6, textAlign: "center" }}>{shareStatus}</div>}
     </div>
 
-    <div style={{ marginTop: 8 }}><button onClick={removeDuplicates} style={{ ...S.secondaryBtn, width: "100%", color: "var(--accent-amber-soft)", borderColor: "rgba(251,191,36,0.3)" }}>Remove Duplicates</button></div>
-    <div style={{ marginTop: 8 }}><button onClick={clear} style={{ ...S.dangerBtn, width: "100%" }}>Delete All Procedures</button></div>
+    <div style={{ marginTop: 8 }}><button onClick={removeDuplicates} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, width: "100%", color: "var(--accent-amber-soft)", borderColor: "rgba(251,191,36,0.3)" }}>Remove Duplicates</button></div>
+    <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--border-default)" }}><button onClick={clear} style={{ ...S.dangerBtn, minWidth: 44, minHeight: 44, width: "100%" }}>Delete All Procedures</button></div>
     {/* Which build this phone runs (index.html ASSET_V) - a home-screen app
         can keep an old copy until it is fully closed and reopened. */}
     <div style={{ marginTop: 16, textAlign: "center", fontSize: 11, color: "var(--text-faint)" }}>{"App version " + (typeof ASSET_V === "string" ? ASSET_V : "?")}</div>

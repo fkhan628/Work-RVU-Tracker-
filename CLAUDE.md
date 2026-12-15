@@ -741,6 +741,13 @@ the per-file gates below. Run it after EVERY file change.
   All three Older selects use backgroundColor, never the background
   shorthand, to keep one chevron when selecting a year and returning
   to Older (5f-21h).
+- More actions (ASSET_V 99, 5f-17 and 5f-26) have a 44px minimum
+  each way except the compact Values Editor category chips. Wrap full
+  partner names, template names and codes. Keep Me separate from Rename
+  and Remove. Name the S.hitBtn actions by partner or template, and show
+  move arrows only for available directions. Keep both month and split
+  actions reachable and leave a gap before Delete All Procedures.
+  Preserve historical names, roster writes and all confirmations.
 - More fields (ASSET_V 90, 5f-21e) keep the shared minimums in
   all 16 field locations, including conditional editors and the
   read-only backup area. A partner name labels its shift input and
