@@ -2192,6 +2192,9 @@ const COMP_MONEY_PIN = 8;
     /onClick=\{doShare\}[^\n]*color: "var\(--accent-violet\)"/.test(moreSrc) &&
     ["text-muted", "accent-red-soft", "accent-violet"].every(k => ["bg-base", "bg-card", "bg-inset"].every(bg => legible(k, bg))) &&
     [dark, light].every(t => onTint(t, "accent-red-soft", "bg-card", "rgba(239,68,68,0.05)")));
+  check("5f-13d: Acute table and empty state use readable captions on the page and card",
+    readablePages("acute.js", 2) &&
+    ["bg-base", "bg-card"].every(bg => legible("text-muted", bg)));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }

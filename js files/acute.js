@@ -24,7 +24,7 @@ function AcuteHistory({ data, onBack }) {
   const [year, setYear] = useState(years.length ? years[0] : "");
 
   if (!years.length) return (
-    <div style={S.page}>
+    <div className="rvu-readable" style={S.page}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
         <button onClick={onBack} style={S.backBtn}>Back</button>
         <h1 style={{ ...S.title, marginBottom: 0 }}>Acute Care History</h1>
@@ -77,7 +77,7 @@ function AcuteHistory({ data, onBack }) {
   var stickyCol = { position: "sticky", left: 0, zIndex: 1, background: "var(--bg-card)", textAlign: "left", borderRight: "1px solid var(--border-default)" };
 
   return (
-    <div style={S.page}>
+    <div className="rvu-readable" style={S.page}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
         <button onClick={onBack} style={S.backBtn}>Back</button>
         <h1 style={{ ...S.title, marginBottom: 0 }}>Acute Care History</h1>

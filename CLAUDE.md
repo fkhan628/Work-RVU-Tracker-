@@ -746,6 +746,9 @@ the per-file gates below. Run it after EVERY file change.
   --accent-red-soft, including Lock Now on a red tint. Share App uses
   --accent-violet. The embedded Directorships card inherits the page's
   caption colours. The separate PIN screen is outside this page.
+- Acute Care History (ASSET_V 76, 5f-13d) uses rvu-readable on
+  both its empty state and its table page. Dark captions include the
+  sticky month cells, empty months, headers and the rounding note.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the
