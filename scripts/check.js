@@ -2162,6 +2162,24 @@ const COMP_MONEY_PIN = 8;
     trendSrc.includes("var catText = " + JSON.stringify(trendVars) + ";") &&
     trendSrc.includes("color: catText[i % catText.length]") &&
     ["text-muted"].concat(trendText).every(k => ["bg-base", "bg-card", "card-main-from", "card-main-to"].every(bg => legible(k, bg))));
+  // 5f-13b. Include Import's three screens and History's edit/add panel.
+  // Cover tag tints as well as ordinary cards. The live scan checks paint.
+  const onTint = (theme, role, surface, tint) => {
+    const ink = rgb(theme[role]), bg = rgb(theme[surface]);
+    const a = /^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(tint);
+    if (!ink || !bg || !a || !(+a[4] >= 0 && +a[4] <= 1)) return false;
+    return ratio(ink, bg.map((x, i) => Math.round(x * (1 - a[4]) + a[i + 1] * a[4]))) >= 4.5;
+  };
+  const historySrc = fs.readFileSync(path.join(JS_DIR, "history.js"), "utf8");
+  check("5f-13b: History and Import captions, tags, selected modifiers and disabled labels stay readable",
+    readablePages("history.js", 5) &&
+    (historySrc.match(/disabled=\{/g) || []).length === 7 &&
+    (historySrc.match(/className="rvu-action" disabled=\{/g) || []).length === 7 &&
+    ss.includes('"button.rvu-action:disabled { opacity: 1 !important; color: var(--text-muted) !important; -webkit-text-fill-color: currentColor; background: var(--bg-inset) !important; outline: 1px dashed currentColor; outline-offset: -3px; cursor: not-allowed !important; }"') &&
+    legible("text-muted", "bg-inset") &&
+    [dark, light].every(t => onTint(t, "text-muted", "bg-base", t["tag-bg"]) &&
+      onTint(t, "text-muted", "bg-card", t["tag-bg"]) &&
+      onTint(t, "text-muted", "bg-base", "rgba(14,165,233,0.15)")));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }

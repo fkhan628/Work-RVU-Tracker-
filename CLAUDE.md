@@ -735,6 +735,12 @@ the per-file gates below. Run it after EVERY file change.
   --accent-pink-soft for those three hues. The marks keep their own
   palette. The pink fallback is for an older styles.js. Test all eight
   text colours on the page, card and both gradient stops in both themes.
+- History and Import (ASSET_V 74, 5f-13b) use rvu-readable on all
+  five S.page roots. Check muted captions over --tag-bg and the selected
+  modifier tint. Plain text buttons with a disabled state opt into
+  rvu-action. While disabled they use muted text on the inset surface
+  with a dashed outline, at full opacity in both themes. Keep the native
+  disabled test. The inline dimming remains for an older styles.js.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the

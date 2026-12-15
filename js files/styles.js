@@ -111,6 +111,9 @@
     "}",
     /* Opt in per view, including its shared labels. Leave light mode alone. */
     "body:not(.light-mode) .rvu-readable { --text-dim: var(--text-muted); --text-faint: var(--text-muted); }",
+    /* Opt in on plain text buttons. Override inline filled/opacity styles
+       only while disabled. An inset outline leaves the hit box unchanged. */
+    "button.rvu-action:disabled { opacity: 1 !important; color: var(--text-muted) !important; -webkit-text-fill-color: currentColor; background: var(--bg-inset) !important; outline: 1px dashed currentColor; outline-offset: -3px; cursor: not-allowed !important; }",
     /* --- Animations --- */
     "@keyframes rvuFadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }",
     "@keyframes rvuSlideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }",
