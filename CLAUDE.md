@@ -769,6 +769,13 @@ the per-file gates below. Run it after EVERY file change.
   The two-way arrow on the empty Add Institution Data card uses the
   heading's --accent-violet in both themes. Keep the card's Compare
   destination (5f-6) and check both pace tints under the rate caption.
+- Directorships (ASSET_V 81, 5f-13i) uses rvu-readable for entry,
+  edit, repeat and review. Log hours Save stays at full opacity and
+  still validates on tap. Five native disabled actions use rvu-action.
+  Selected chips and form choices use --accent-sky-soft. Problems,
+  blocks and destructive labels use --accent-red-soft. Keep x / ! / i.
+  Use --text-secondary for the striped W5 label in a 28-day February.
+  These are screen colors only, including the controls embedded in More.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the

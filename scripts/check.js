@@ -2259,6 +2259,27 @@ const COMP_MONEY_PIN = 8;
         onTint(t, "text-muted", "bg-base", "rgba(139,92,246,0.03)") &&
         [green, amber].every(tint => ratio(rgb(t["text-muted"]), layer(card, tint, 0.08)) >= 4.5);
     }));
+  // 5f-13i. Log hours Save is active for validation. Only the five
+  // native disabled actions get the dashed treatment. On a 28-day
+  // February review, W5 is drawn over both a stripe and the card.
+  const dirViewSrc = fs.readFileSync(path.join(JS_DIR, "directorships.js"), "utf8");
+  const hoursSave = dirViewSrc.match(/<button onClick=\{saveNew\}[^\n]+?\{saveLabel\}<\/button>/);
+  check("5f-13i: Directorships active Save, disabled labels, selections, warnings and week labels",
+    readablePages("directorships.js", 4) &&
+    hoursSave && hoursSave[0].includes("...primary") && !/opacity|disabled/.test(hoursSave[0]) &&
+    dirViewSrc.includes('var primary = { border: "none", background: "#0369a1", color: "#fff" };') &&
+    ratio([255, 255, 255], rgb("#0369a1")) >= 4.5 &&
+    (dirViewSrc.match(/disabled=\{/g) || []).length === 5 &&
+    (dirViewSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 5 &&
+    (dirViewSrc.match(/color: on \? "var\(--accent-sky-soft\)"/g) || []).length === 2 &&
+    dirViewSrc.includes('fl.level === "block" ? "var(--accent-red-soft)" : fl.level === "warn" ? amber') &&
+    dirViewSrc.includes('fl.level === "block" ? "x " : fl.level === "warn" ? "! " : "i "') &&
+    dirViewSrc.includes('color: none ? "var(--text-secondary)" : "var(--text-faint)" }}>{"W"') &&
+    ["bg-base", "bg-card"].every(bg => ["text-muted", "accent-red-soft", "global-90"].every(k => legible(k, bg))) &&
+    [dark, light].every(t => onTint(t, "accent-sky-soft", "bg-card", "rgba(14,165,233,0.15)") &&
+      onTint(t, "accent-sky", "bg-card", "rgba(14,165,233,0.06)") &&
+      onTint(t, t === dark ? "text-muted" : "text-faint", "bg-card", "rgba(148,163,184,0.08)") &&
+      onTint(t, "text-secondary", "bg-card", "rgba(148,163,184,0.15)")));
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }
