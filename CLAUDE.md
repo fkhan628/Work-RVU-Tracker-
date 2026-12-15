@@ -878,6 +878,15 @@ the per-file gates below. Run it after EVERY file change.
   modifiers, never 51 (S8); check.js runs handleScanResponse itself on
   made-up replies (S9). No real scan has been run on this model.
 - `crypto.js` DATA_KEY must equal `utils.js` SK (check.js asserts).
+- Restore persistence (ASSET_V NEXT): Settings stages the decoded copy,
+  deferring repair notices. App's commitRestore calls the same writeStore
+  as saveData under runStoreTask. Check the local revision as well as
+  the saved bytes before adopting the replacement. Only a successful primary
+  write clears Undo and the restore form, shows losses and reports success.
+  A thrown write leaves the current data and paste intact for retry. A
+  file can be selected again. App skips its save effect only for the exact
+  replacement object, so a later edit saves and the fifth-save rule holds.
+  With older App or utils, new Settings asks for reload before restoring.
 - Backups: the file text IS the clipboard code (one builder, settings.js
   buildBackupCode). "Restore from File..." and a pasted code share
   restoreFromText -> finishRestore (a bad PIN asks once for the backup's

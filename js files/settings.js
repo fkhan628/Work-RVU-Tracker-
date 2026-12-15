@@ -1,7 +1,7 @@
 // =======================================
 // SETTINGS (with wRVU Editor)
 // =======================================
-function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleTheme, showComp, toggleComp, openAcute, openCallPay, showUndo, openHistory, backupFocus, openDirectorships }) {
+function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, theme, toggleTheme, showComp, toggleComp, openAcute, openCallPay, showUndo, openHistory, backupFocus, openDirectorships }) {
   const { settings } = data;
   const [editSearch, setEditSearch] = useState("");
   const [editCat, setEditCat] = useState("All");
@@ -262,6 +262,10 @@ function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleThe
   };
 
   var finishRestore = function(restored, label) {
+    if (typeof commitRestore !== "function" || typeof writeStore !== "function" || typeof showRepairNotice !== "function") {
+      alert("Reload the app before restoring a backup.");
+      return;
+    }
     if (!restored.entries || !Array.isArray(restored.entries)) {
       alert("Invalid backup: no procedure entries found.");
       return;
@@ -280,36 +284,36 @@ function Settings({ data, db, cptMap, categories, upd, setView, theme, toggleThe
     // Computed on the raw backup, before repairData runs.
     msg += dirRestoreNote(restored, data);
     if (confirm(msg)) {
-      // A restore replaces everything: a pending Undo (e.g. from Delete All)
-      // must not act on top of it.
-      if (showUndo) showUndo(null);
-      // Same repair/migration path as loadData - old backups containing the
-      // legacy reconMonths field migrate into institutionData with zero loss.
-      repairData(restored);
-      upd(function() {
-        return {
-          entries: restored.entries || [],
-          settings: { ...defSettings(), ...(restored.settings || {}) },
-          rvuOverrides: restored.rvuOverrides || {},
-          favorites: restored.favorites || [],
-          institutionData: restored.institutionData || [],
-          acuteRoster: restored.acuteRoster || [],
-          acuteMe: restored.acuteMe || "",
-          acuteMonths: restored.acuteMonths || {},
-          templates: restored.templates || [],
-          paySites: restored.paySites || [],
-          payShifts: restored.payShifts || [],
-          directorships: restored.directorships,
-          dirEntries: restored.dirEntries || [],
-          dirHandoff: restored.dirHandoff || {},
-          dirSignatureEnc: restored.dirSignatureEnc || null,
-          dataVersion: restored.dataVersion || DATA_VERSION
-        };
+      // Repair the decoded copy only. A refused save leaves the form,
+      // any pending Undo and the current data available for another try.
+      var fixed = repairData(restored, true);
+      var next = {
+        entries: restored.entries || [],
+        settings: { ...defSettings(), ...(restored.settings || {}) },
+        rvuOverrides: restored.rvuOverrides || {},
+        favorites: restored.favorites || [],
+        institutionData: restored.institutionData || [],
+        acuteRoster: restored.acuteRoster || [],
+        acuteMe: restored.acuteMe || "",
+        acuteMonths: restored.acuteMonths || {},
+        templates: restored.templates || [],
+        paySites: restored.paySites || [],
+        payShifts: restored.payShifts || [],
+        directorships: restored.directorships,
+        dirEntries: restored.dirEntries || [],
+        dirHandoff: restored.dirHandoff || {},
+        dirSignatureEnc: restored.dirSignatureEnc || null,
+        dataVersion: restored.dataVersion || DATA_VERSION
+      };
+      commitRestore(next, function(error) {
+        if (error) { alert(error); return; }
+        if (showUndo) showUndo(null);
+        showRepairNotice(fixed);
+        setShowRestore(false);
+        setRestoreText("");
+        setBackupStatus("");
+        alert("Restored " + restored.entries.length + " procedures and " + plural(cnt(restored.payShifts), "call-pay shift") + " successfully!");
       });
-      setShowRestore(false);
-      setRestoreText("");
-      setBackupStatus("");
-      alert("Restored " + restored.entries.length + " procedures and " + plural(cnt(restored.payShifts), "call-pay shift") + " successfully!");
     }
   };
 

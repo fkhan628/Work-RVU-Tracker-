@@ -1548,7 +1548,7 @@ function payBucketInLine(b) {
 // Repair-before-reject: coerce every field validateData requires to be numeric
 // (currently only settings.ratePerRVU) plus settings.annualGoal, which shares
 // the same text-input history. Returns the names of repaired fields.
-function repairData(d) {
+function repairData(d, deferNotice) {
   var fixed = [];
   if (d && d.settings) {
     ["ratePerRVU", "annualGoal", "reconGoal"].forEach(function(k) {
@@ -1926,8 +1926,12 @@ function repairData(d) {
   // The banner text also rides on the result as fixed.loss (a non-index
   // property: length/join/JSON are unchanged) so recoverFromBad, whose own
   // banner replaces this one, can carry it.
-  if (lossMsgs.length > 0) { fixed.loss = lossMsgs.join(" "); showDataAlert(fixed.loss); }
+  if (lossMsgs.length > 0) { fixed.loss = lossMsgs.join(" "); if (!deferNotice) showRepairNotice(fixed); }
   return fixed;
+}
+
+function showRepairNotice(fixed) {
+  if (fixed.loss) showDataAlert(fixed.loss);
 }
 
 // Loud recovery: never silently substitute older data for newer. Preserve the
@@ -2021,14 +2025,16 @@ function loadData() {
   }
 }
 var _saveGoodCounter = 0;
+// Called inside runStoreTask. Quota throws before counting the save.
+function writeStore(d) {
+  if (!writePrimary(d)) return false;
+  _saveGoodCounter++;
+  if (_saveGoodCounter % 5 === 0 && validateData(d)) saveLastGood(d);
+  return true;
+}
 function saveData(d, hasPauseUI) {
   try {
-    if (!writePrimary(d)) {
-      if (!hasPauseUI) showDataAlert("Saving stopped. Saved data changed or could not be checked. Back up this copy before reloading.");
-      return;
-    }
-    _saveGoodCounter++;
-    if (_saveGoodCounter % 5 === 0 && validateData(d)) { saveLastGood(d); }
+    if (!writeStore(d) && !hasPauseUI) showDataAlert("Saving stopped. Saved data changed or could not be checked. Back up this copy before reloading.");
   } catch(e) {
     console.error("RVU Tracker: saveData error:", e);
     showDataAlert("SAVE FAILED - your latest change was NOT saved (" + (e && e.message ? e.message : "storage error") + "). Free up space or export a backup from Settings before closing the app.");

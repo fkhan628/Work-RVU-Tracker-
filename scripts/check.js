@@ -3209,9 +3209,11 @@ fs.readdirSync(path.join(APP, "scripts")).filter(f => /\.js$/.test(f)).forEach(f
   // malformed value becomes [] with a banner (a `|| []` here would hide that).
   const fr = findDeclared(settingsAst, "finishRestore");
   const frSrc = fr ? settingsSrc.slice(fr.start, fr.end) : "";
+  const repairAt = frSrc.search(/repairData\(restored(?:, true)?\)/);
+  const writeAt = frSrc.search(/upd\(function\(\)|commitRestore\(/);
   check("directorships G2: loadData and finishRestore pass `directorships` raw (no || []), and finishRestore repairs before it writes",
     /directorships: s\.directorships,/.test(utils) && !/directorships: s\.directorships \|\|/.test(utils) &&
-    /directorships: restored\.directorships,/.test(frSrc) && frSrc.indexOf("repairData(restored)") !== -1 && frSrc.indexOf("repairData(restored)") < frSrc.indexOf("upd(function()"));
+    /directorships: restored\.directorships,/.test(frSrc) && repairAt >= 0 && writeAt > repairAt);
   // G3: the JSON export strips the signature.
   const ex = findDeclared(settingsAst, "expJSON");
   const exSrc = ex ? settingsSrc.slice(ex.start, ex.end) : "";
@@ -4260,6 +4262,91 @@ if (sb) {
   mem[key] += " "; oldApp.saveData(d);
   check("Mixed: old App saves with new utils and gets an alert on conflict", edit && mem[key].endsWith(" ") &&
     alerts.length === 1 && /^Saving stopped/.test(alerts[0]));
+}
+// A16. Run the actual finishRestore, App commit and [data, loaded, savePaused] effect.
+// Flush the effect only after the click returns. Observe storage AT each
+// dialog and Undo cancellation, including a failed write on save number 5.
+if (sb && settingsAst) {
+  const J = JSON.stringify, bad = [], dialogs = [], undo = [], changes = [], warnings = [], cleared = [];
+  const mem = {}, writes = [], noop = () => {}, app = parser.parse(bootAppSrc, AST_OPTS);
+  const fr = findDeclared(settingsAst, "finishRestore"), commit = findDeclared(app, "commitRestore");
+  const sk = vm.runInContext("SK", sb), lg = sb.LAST_GOOD_KEY;
+  let refuse = true, accept = false, effect, queued, inLock = false;
+  const drain = () => { if (queued) { const f = queued; queued = null; inLock = true; f(); inLock = false; } };
+  walk(app.program, n => {
+    if (n.type === "CallExpression" && n.callee.name === "useEffect" && n.arguments[1] &&
+        bootAppSrc.slice(n.arguments[1].start, n.arguments[1].end) === "[data, loaded, savePaused]") effect = n.arguments[0];
+  });
+  const env = vm.createContext({ React: {}, document: sb.document, console: { warn: noop, error: noop },
+    navigator: { locks: { request: (k,fn) => {
+      if (k !== sk || queued) bad.push("lock");
+      queued = fn; return { catch: noop };
+    } } },
+    revision: 0, storeRevision: { current: 0 }, savePaused: false, setSavePaused: v => { env.savePaused = v; },
+    localStorage: { getItem: k => k in mem ? mem[k] : null, removeItem: noop, setItem: (k,v) => {
+      if (!inLock) bad.push("unlocked");
+      if (k === sk && refuse) throw Error("QuotaExceededError");
+      writes.push(k); mem[k] = v;
+    } }, loaded: true, restoredData: { current: null }, confirm: () => accept,
+    setData: d => { changes.push(d); env.data = d; }, upd: fn => env.setData(fn(env.data)),
+    showUndo: v => undo.push([v, mem[sk]]), alert: s => dialogs.push([s, mem[sk]]),
+    setShowRestore: noop, setRestoreText: v => cleared.push(v), setBackupStatus: noop });
+  vm.runInContext(cpt, env); vm.runInContext(utils, env);
+  env.showDataAlert = s => warnings.push(s);
+  env.data = vm.runInContext("defState()", env);
+  const before = mem[sk] = mem[lg] = J(env.data);
+  env.loadData(); env._saveGoodCounter = 4;
+  const lift = (src, n) => vm.runInContext("(" + src.slice(n.start, n.end) + ")", env);
+  if (commit) env.commitRestore = lift(bootAppSrc, commit);
+  const finish = lift(settingsSrc, fr);
+  const attempt = () => {
+    const n = changes.length, d = JSON.parse(before);
+    d.settings.annualGoal = 123; d.templates = [null];
+    env.revision = env.storeRevision.current;
+    finish(d);
+    if (n !== changes.length || (accept && !queued)) bad.push("early");
+    drain();
+    if (changes.length !== n && effect) lift(bootAppSrc, effect)();
+    drain();
+  };
+  for (const name of ["commitRestore", "writeStore", "showRepairNotice"]) {
+    const temp = env[name];
+    env[name] = undefined; accept = true;
+    finish(JSON.parse(before));
+    check("Mixed: new Settings refuses restore without " + name, dialogs.length === 1 &&
+      dialogs[0][0] === "Reload the app before restoring a backup." && !queued && !undo.length && !changes.length);
+    dialogs.length = 0; env[name] = temp;
+  }
+  accept = false;
+  attempt();
+  if (changes.length || undo.length || cleared.length || writes.length || dialogs.length || warnings.length) bad.push("cancel");
+  accept = true; attempt();
+  if (changes.length || undo.length || cleared.length || warnings.length || dialogs.length !== 1 ||
+      !/^Restore failed/.test(dialogs[0][0]) || writes.length || mem[sk] !== before || mem[lg] !== before ||
+      J(env.data) !== before || env._saveGoodCounter !== 4) bad.push("quota");
+  refuse = false; attempt();
+  if (!effect || !commit || !/commitRestore=\{commitRestore\}/.test(bootAppSrc) || changes.length !== 1 ||
+      env.data.settings.annualGoal !== 123 || mem[sk] !== J(env.data) || mem[lg] !== mem[sk] ||
+      env._saveGoodCounter !== 5 || writes.filter(k => k === sk).length !== 1 || warnings.length !== 1 ||
+      J(undo) !== J([[null,mem[sk]]]) || J(cleared) !== '[""]' || dialogs.length !== 2 ||
+      !/^Restored /.test(dialogs[1][0]) || dialogs[1][1] !== mem[sk]) bad.push("retry");
+  check("A16: restore writes once before success and Undo cancellation, quota preserves current data for retry", !bad.length, bad.join(", "));
+  if (commit && effect) {
+    // Cached Settings still uses upd. Check the actual App effect.
+    const update = lift(bootAppSrc, findDeclared(app, "upd"));
+    env.setData = fn => { env.data = fn(env.data); };
+    update(prev => ({ ...prev, settings: { ...prev.settings, annualGoal: 55 } }));
+    lift(bootAppSrc, effect)(); drain();
+    check("Mixed: old Settings updater persists through new App", JSON.parse(mem[sk]).settings.annualGoal === 55);
+    const start = () => { env.revision = env.storeRevision.current; finish(JSON.parse(before)); };
+    const prev = mem[sk], count = writes.length;
+    start(); env.storeRevision.current++; drain();
+    const local = mem[sk] === prev && !env.savePaused && /changed/.test(dialogs[2] && dialogs[2][0]);
+    start(); mem[sk] = before + " "; drain();
+    check("Stack: intervening local edit or other tab blocks a queued restore", local && env.savePaused &&
+      mem[sk] === before + " " && mem[lg] === JSON.stringify(changes[0]) && writes.length === count &&
+      undo.length === 1 && cleared.length === 1 && dialogs.length === 4 && /changed/.test(dialogs[3][0]));
+  }
 }
 // For a moment after an update a phone can hold this utils.js beside an OLDER
 // cpt-data.js (six elements a row, no CMS_MORE), and a phone whose data file

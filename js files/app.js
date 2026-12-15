@@ -94,6 +94,9 @@ function App() {
   // mirror was a dead shim - never defined in production). The loaded gate
   // stays: the save effect below must not clobber localStorage with the
   // initial defState before loadData has run.
+  const restoredData = useRef(null);
+  const storeRevision = useRef(0);
+  const revision = storeRevision.current;
   const [savePaused, setSavePaused] = useState(false);
   useEffect(function() {
     // A cached reader could overwrite a damaged primary during startup.
@@ -104,11 +107,35 @@ function App() {
       setData(initialData); setLoaded(true);
     }, function() { setSavePaused(true); });
   }, []);
+  // An edit or a second restore can overtake file decryption or a queued
+  // lock. Check the revision the question was asked about.
+  var commitRestore = function(next, done) {
+    if (typeof runStoreTask !== "function" || typeof writeStore !== "function") {
+      done("Reload the app before restoring a backup."); return;
+    }
+    var answered = false;
+    var finish = function(msg) { if (!answered) { answered = true; done(msg); } };
+    runStoreTask(function() {
+      if (revision !== storeRevision.current) { finish("Data changed in this copy. Review it and try restoring again."); return; }
+      try { if (!writeStore(next)) return; }
+      catch (e) { finish("Restore failed. The backup was not saved. Your current data is unchanged. Free up space and retry with the same code or file."); return; }
+      storeRevision.current++;
+      restoredData.current = next;
+      setData(next);
+      finish("");
+    }, function() {
+      setSavePaused(true);
+      finish("Saved data changed or could not be checked. Nothing was restored. Reload saved data first.");
+    });
+  };
   useEffect(function() {
     if (!loaded || savePaused || typeof runStoreTask !== "function") return;
+    var saved = restoredData.current;
+    restoredData.current = null;
+    if (saved === data) return;
     runStoreTask(function() { saveData(data, true); }, function() { setSavePaused(true); });
   }, [data, loaded, savePaused]);
-  const upd = fn => setData(prev => ({ ...fn(prev) }));
+  const upd = fn => { storeRevision.current++; setData(prev => ({ ...fn(prev) })); };
 
   // Scroll content to top on view change
   useEffect(function() {
@@ -221,7 +248,7 @@ function App() {
         {view === "compare" && <ErrorBoundary name="Compare" onRetry={goHome} key="eb-compare"><Compare data={data} upd={upd} setView={setView} showComp={showComp} toggleComp={toggleComp} /></ErrorBoundary>}
         {view === "import" && <ErrorBoundary name="Import" onRetry={goHome} key="eb-import"><Import data={data} cptMap={cptMap} upd={upd} setView={setView} showUndo={showUndo} /></ErrorBoundary>}
         {view === "history" && <ErrorBoundary name="History" onRetry={goHome} key="eb-history"><History data={data} db={db} cptMap={cptMap} categories={categories} upd={upd} setView={setView} showUndo={showUndo} historyPreset={historyPreset} /></ErrorBoundary>}
-        {view === "settings" && <ErrorBoundary name="Settings" onRetry={goHome} key="eb-settings"><Settings data={data} db={db} cptMap={cptMap} categories={categories} upd={upd} setView={setView} theme={theme} toggleTheme={toggleTheme} showComp={showComp} toggleComp={toggleComp} openAcute={openAcute} openCallPay={openCallPay} showUndo={showUndo} openHistory={openHistory} backupFocus={backupFocus} openDirectorships={openDirectorships} /></ErrorBoundary>}
+        {view === "settings" && <ErrorBoundary name="Settings" onRetry={goHome} key="eb-settings"><Settings data={data} db={db} cptMap={cptMap} categories={categories} upd={upd} commitRestore={commitRestore} setView={setView} theme={theme} toggleTheme={toggleTheme} showComp={showComp} toggleComp={toggleComp} openAcute={openAcute} openCallPay={openCallPay} showUndo={showUndo} openHistory={openHistory} backupFocus={backupFocus} openDirectorships={openDirectorships} /></ErrorBoundary>}
         {view === "acute" && <ErrorBoundary name="Acute Care History" onRetry={goHome} key="eb-acute"><AcuteHistory data={data} onBack={function() { setView(acuteFrom); }} /></ErrorBoundary>}
         {view === "callpay" && <ErrorBoundary name="Call Pay" onRetry={function() { callPayDraft.current = null; goHome(); }} key="eb-callpay"><CallPay data={data} upd={upd} onBack={function() { setView(callPayFrom); }} showComp={showComp} toggleComp={toggleComp} showUndo={showUndo} focus={callPayFocus} keep={callPayDraft} /></ErrorBoundary>}
         {view === "directorships" && <ErrorBoundary name="Directorships" onRetry={goHome} key="eb-dir">{typeof Directorships === "function"
