@@ -777,8 +777,8 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
     {scanDropText && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: "rgba(245,158,11,0.1)", color: "var(--accent-amber)", fontSize: 13, lineHeight: 1.5 }}>{scanDropText}</div>}
 
 
-    <div style={{ display: "flex", gap: 8 }}>
-      <div style={{ flex: 1 }}><div style={S.fieldGroup}><label style={S.fieldLabel}>Date</label><input type="date" value={date} onChange={function(e) { setDate(e.target.value); }} style={S.dateInput} />
+    <div style={S.caseFields}>
+      <div style={S.caseDate}><div style={S.fieldGroup}><label style={S.fieldLabel}>Date</label><input type="date" value={date} onChange={function(e) { setDate(e.target.value); }} style={{ ...S.dateInput, width: "100%", padding: "10px" }} />
         <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
           {[["Today", todayLocal()], ["Yesterday", addDaysYMD(todayLocal(), -1)]].map(function(c) {
             var on = date === c[1];
@@ -788,7 +788,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
           })}
         </div>
       </div></div>
-      <div style={{ flex: 1 }}><div style={S.fieldGroup}><label style={S.fieldLabel}>Patient ID</label><input type="text" value={patientId} onChange={function(e) { setPatientId(e.target.value); }} placeholder="Initials" style={S.searchInput} /></div></div>
+      <div style={S.casePatient}><div style={S.fieldGroup}><label style={S.fieldLabel}>Patient ID</label><input type="text" value={patientId} onChange={function(e) { setPatientId(e.target.value); }} placeholder="Initials" style={S.searchInput} /></div></div>
     </div>
 
     {/* Call/Private toggle */}

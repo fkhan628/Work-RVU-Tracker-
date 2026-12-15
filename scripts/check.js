@@ -3112,6 +3112,33 @@ const COMP_MONEY_PIN = 8;
     moved20.length === 0, "moved: " + moved20.join(", ") + " - each pinned text must be there once, found: " + JSON.stringify(PINS20));
 }
 
+// 5f-21a. Shared defaults and the Date / Patient ID pair. View-specific
+// inline overrides are checked separately as each view is updated.
+{
+  let css = "";
+  const ctx = { document: { getElementById: () => null, createElement: () => ({}),
+    head: { appendChild: el => { css = el.textContent; } } } };
+  const readStyleFile = name => fs.readFileSync(path.join(JS_DIR, name + ".js"), "utf8");
+  require("vm").runInNewContext(readStyleFile("styles"), ctx);
+  const s = ctx.S;
+  const bad = ["searchInput", "dateInput", "numberInput", "notesInput"].filter(name => {
+    const f = s[name];
+    return !f || !(f.fontSize >= (name === "numberInput" ? 18 : 16)) || !(f.minHeight >= 44) ||
+      f.minWidth !== 0 || f.boxSizing !== "border-box" || f.outline === "none";
+  });
+  if (!css.includes(".rvu-content input:focus, .rvu-content textarea:focus, .rvu-content select:focus { outline: 2px solid var(--accent-sky-soft); outline-offset: 1px; }")) bad.push("focus ring");
+  const row = s.caseFields, date = s.caseDate, patient = s.casePatient;
+  if (!row || row.display !== "flex" || row.flexWrap !== "wrap" || row.columnGap !== 8 ||
+      !date || date.flex !== "1 1 11.25rem" || date.minWidth !== 0 ||
+      !patient || patient.flex !== "1 1 6.25rem" || patient.minWidth !== 0) bad.push("date and initials layout");
+  ["log", "history"].forEach(name => {
+    const src = readStyleFile(name);
+    if (!/<div style=\{S\.caseFields\}>\s*<div style=\{S\.caseDate\}>[^\n]*<input type="date"[^\n]*style=\{\{ \.\.\.S\.dateInput, width: "100%", padding: "10px" \}\}/.test(src) ||
+        !/<div style=\{S\.casePatient\}>[^\n]*placeholder="Initials" style=\{S\.searchInput\}/.test(src)) bad.push(name);
+  });
+  check("5f-21a: shared fields at least 16px and 44px tall, 18px numbers, visible focus and wrapping Log and History dates", bad.length === 0, bad.join(", "));
+}
+
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test
 // fixtures use \u escapes).
 fs.readdirSync(path.join(APP, "scripts")).filter(f => /\.js$/.test(f)).forEach(f => {

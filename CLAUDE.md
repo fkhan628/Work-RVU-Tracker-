@@ -661,6 +661,12 @@ the per-file gates below. Run it after EVERY file change.
   the owner's choice (check.js 5f-17). The hernia picker's buttons are at
   least 44px and its two big buttons 64px; its Close is a text button, not
   S.hitBtn (the S.hitBtn count in log.js stays 10).
+- Shared fields (ASSET_V 85, 5f-21a) have a 44px minimum height,
+  16px text (18px numbers), border-box sizing and a focus outline in
+  .rvu-content. Check inline overrides separately. Log and History use
+  the same wrapping Date / Patient ID row. At a 16px root its bases
+  are 180px + 8px gap + 100px, fitting the 288px inside a 320px page.
+  Keep date clearing, Today/Yesterday and linked initials unchanged.
 - Trends' Goal Pace card (Current only, like Home's pace line) uses Home's
   Tracked OR pace: Projected Annual = compProjection({ trackedWRVU: ytdRVU,
   trackedDays: daysPassed }).trackedPace with Home's inputs (logged credited

@@ -126,6 +126,7 @@
     ".rvu-content::-webkit-scrollbar { width: 3px; }",
     ".rvu-content::-webkit-scrollbar-track { background: transparent; }",
     ".rvu-content::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 3px; }",
+    ".rvu-content input:focus, .rvu-content textarea:focus, .rvu-content select:focus { outline: 2px solid var(--accent-sky-soft); outline-offset: 1px; }",
     /* --- Light mode input color scheme --- */
     "body.light-mode input[type='date'] { color-scheme: light; }",
     "body.light-mode input[type='month'] { color-scheme: light; }",
@@ -262,31 +263,36 @@ var S = {
     fontSize: 12, fontWeight: 500, color: "var(--text-muted)",
     marginBottom: 6, display: "block"
   },
+  // A 180px date, an 8px gap and 100px for initials at a 16px root.
+  // Wrap when the content box is narrower or the user enlarges text.
+  caseFields: { display: "flex", flexWrap: "wrap", columnGap: 8 },
+  caseDate: { flex: "1 1 11.25rem", minWidth: 0 },
+  casePatient: { flex: "1 1 6.25rem", minWidth: 0 },
   searchInput: {
     width: "100%", padding: "12px 14px",
     background: "var(--bg-input)", border: "1px solid var(--border-default)",
-    borderRadius: 10, color: "var(--text-bright)", fontSize: 15,
-    outline: "none", boxSizing: "border-box",
+    borderRadius: 10, color: "var(--text-bright)", fontSize: 16,
+    minWidth: 0, minHeight: 44, boxSizing: "border-box",
     transition: "border-color 0.15s"
   },
   dateInput: {
     padding: "10px 14px",
     background: "var(--bg-input)", border: "1px solid var(--border-default)",
-    borderRadius: 10, color: "var(--text-bright)", fontSize: 14,
-    outline: "none"
+    borderRadius: 10, color: "var(--text-bright)", fontSize: 16,
+    minWidth: 0, maxWidth: "100%", minHeight: 44, boxSizing: "border-box"
   },
   numberInput: {
     padding: "10px 14px",
     background: "var(--bg-inset)", border: "1px solid var(--border-default)",
     borderRadius: 10, color: "var(--text-bright)", fontSize: 18,
     fontFamily: "'JetBrains Mono'", fontWeight: 600,
-    outline: "none", width: 120
+    minWidth: 0, width: 120, minHeight: 44, boxSizing: "border-box"
   },
   notesInput: {
     width: "100%", padding: "10px 14px",
     background: "var(--bg-input)", border: "1px solid var(--border-default)",
-    borderRadius: 10, color: "var(--text-bright)", fontSize: 14,
-    outline: "none", resize: "vertical", boxSizing: "border-box"
+    borderRadius: 10, color: "var(--text-bright)", fontSize: 16,
+    minWidth: 0, minHeight: 44, resize: "vertical", boxSizing: "border-box"
   },
 
   // --- Category / Filter Row ---
