@@ -4371,7 +4371,7 @@ function dirTotalInRange(data, from, to, upTo) {
   Object.keys(groups).forEach(function(k) { months++; cents += Math.round(dirAmount(groups[k], dirById(data, k.slice(0, k.lastIndexOf(":")))) * 100); });
   return { total: cents / 100, entries: n, months: months };
 }
-// Restore confirm: what a backup would take away (computed before repair).
+// Restore confirm: what the staged backup would take away.
 function dirRestoreNote(restored, data) {
   var parts = [], bN = restored && Array.isArray(restored.dirEntries) ? restored.dirEntries.length : 0, pN = dirEntriesOf(data).length;
   if (bN === 0 && pN > 0) parts.push("this backup has no directorship hours - the " + pN + " time " + (pN === 1 ? "entry" : "entries") + " on this phone will be removed");
@@ -4876,8 +4876,56 @@ function parseImport(text, cptMap) {
 var LAST_GOOD_KEY = "rvu-tracker-last-good";
 var LAST_GOOD_TIME_KEY = "rvu-tracker-last-good-time";
 
+// Check the reader operations, not today's writer format. No changes to
+// procedure rows. Duplicate ids block a restore, never a snapshot.
+function backupProblem(d, restoring) {
+  var text = function(v) { return typeof v === "string"; };
+  var display = function(v) { return v == null || typeof v !== "object"; };
+  var numberOrZero = function(v) { return Number.isFinite(v || 0); };
+  if (!dirPlainObj(d) || !Array.isArray(d.entries)) return "no procedure entries found";
+  var ids = restoring && new Set();
+  for (var i = 0; i < d.entries.length; i++) {
+    var e = d.entries[i];
+    // Compare slices date. History sorts by code, maps modifiers, and
+    // formats both amounts with toFixed (a missing base displays as 0).
+    if (!dirPlainObj(e) || !text(e.date) || !text(e.cptCode) ||
+        (e.modifiers && (!Array.isArray(e.modifiers) || !e.modifiers.every(display))) ||
+        !numberOrZero(e.baseRVU) || !Number.isFinite(creditedRVU(e)) || !Number.isFinite(noCreditRVU(e)) ||
+        ![e.description, e.category, e.notes, e.encounterId].every(display)) return "unreadable procedure at row " + (i + 1);
+    if (ids && e.id != null) {
+      if (ids.has(String(e.id))) return "duplicate procedure ID at row " + (i + 1);
+      ids.add(String(e.id));
+    }
+  }
+  var st = { ...defSettings(), ...d.settings };
+  if (!Number.isFinite(st.ratePerRVU) || !Number.isFinite(Number(st.annualGoal)) ||
+      !Number.isFinite(Number(st.reconGoal))) return "unreadable settings";
+  if (d.favorites && !Array.isArray(d.favorites)) return "unreadable favorites";
+  if (d.acuteRoster && !d.acuteRoster.every(display)) return "unreadable acute roster";
+  if (!Object.keys(d.acuteMonths || {}).every(function(k) {
+    var m = d.acuteMonths[k];
+    return Number.isFinite(m.pool) && Object.keys(m.shifts).every(function(name) { return Number.isFinite(m.shifts[name]); });
+  })) return "unreadable acute month";
+  if (d.rvuOverrides && !Object.keys(d.rvuOverrides).every(function(k) {
+    var v = d.rvuOverrides[k];
+    return !v || (display(v) && Number.isFinite(Number(v)));
+  })) return "unreadable overrides";
+  if (d.institutionData && (!Array.isArray(d.institutionData) || !d.institutionData.every(function(r) {
+    return dirPlainObj(r) && text(r.month) && numberOrZero(r.workRVU) && numberOrZero(r.splitRVU);
+  }))) return "unreadable Compare data";
+  if (restoring && [d.paySites, d.payShifts, d.templates, d.directorships, d.dirEntries].some(function(rows) {
+    var seen = new Set();
+    return (rows || []).some(function(r) {
+      if (seen.has(r.id)) return true;
+      seen.add(r.id); return false;
+    });
+  })) return "duplicate record ID";
+  return "";
+}
+
 function saveLastGood(d) {
   try {
+    if (backupProblem(d)) return;
     var raw = JSON.stringify(d);
     if (!storeCurrent()) return;
     localStorage.setItem(LAST_GOOD_KEY, raw);

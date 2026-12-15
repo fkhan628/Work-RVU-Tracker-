@@ -244,7 +244,7 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
         <div style={{ flex: 1, cursor: "pointer" }} onClick={function() { startEdit(e); }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span style={S.histCode}>{e.cptCode}</span>
-            {e.modifiers.map(function(m) { return <span key={m} style={S.histMod}>{m}</span>; })}
+            {(e.modifiers || []).map(function(m) { return <span key={m} style={S.histMod}>{m}</span>; })}
             {e.isCall && <span style={{ fontSize: 9, color: "var(--accent-violet)", background: "rgba(139,92,246,0.15)", padding: "1px 5px", borderRadius: 3 }}>{"call" + (entrySiteId(e) ? " \u00B7 " + entrySiteLabel(e, data.paySites || []) : "")}</span>}
             {isNoCredit(e) && <span style={S.ncTag}>no credit</span>}
             {e.imported &&<span style={{ fontSize: 9, color: "var(--text-dim)", background: "var(--tag-bg)", padding: "1px 5px", borderRadius: 3 }}>imported</span>}

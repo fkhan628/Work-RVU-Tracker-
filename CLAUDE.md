@@ -878,6 +878,12 @@ the per-file gates below. Run it after EVERY file change.
   modifiers, never 51 (S8); check.js runs handleScanResponse itself on
   made-up replies (S9). No real scan has been run on this model.
 - `crypto.js` DATA_KEY must equal `utils.js` SK (check.js asserts).
+- Restore validation (ASSET_V NEXT, A4). Stage repairs on the decoded
+  copy before confirming. Show staged counts and losses. backupProblem
+  checks reader types on restore and snapshot creation. Duplicate ids
+  block restore only. Numeric procedure ids and absent optional fields
+  survive byte for byte. History displays a missing modifiers list as
+  empty, like its editor. Never add a list to the row or recalculate it.
 - Restore persistence (ASSET_V NEXT): Settings stages the decoded copy,
   deferring repair notices. App's commitRestore calls the same writeStore
   as saveData under runStoreTask. Check the local revision as well as

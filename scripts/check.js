@@ -4309,7 +4309,7 @@ if (sb && settingsAst) {
     if (changes.length !== n && effect) lift(bootAppSrc, effect)();
     drain();
   };
-  for (const name of ["commitRestore", "writeStore", "showRepairNotice"]) {
+  for (const name of ["commitRestore", "writeStore", "showRepairNotice", "backupProblem"]) {
     const temp = env[name];
     env[name] = undefined; accept = true;
     finish(JSON.parse(before));
@@ -4347,6 +4347,59 @@ if (sb && settingsAst) {
       mem[sk] === before + " " && mem[lg] === JSON.stringify(changes[0]) && writes.length === count &&
       undo.length === 1 && cleared.length === 1 && dialogs.length === 4 && /changed/.test(dialogs[3][0]));
   }
+}
+// A4. Execute Settings' actual restore and try the snapshot writer directly.
+// Keep these checks separate from boot validation: a rejected backup must
+// never send the CURRENT store down the recovery path.
+if (sb && settingsAst) {
+  const fr = findDeclared(settingsAst, "finishRestore"), bad = [], J = JSON.stringify;
+  const row = { id: "a", date: "2026-03-01", cptCode: "47562", baseRVU: 10, modifiers: ["-22"], adjustedRVU: 12 };
+  const run = (input, accept) => {
+    const writes = [], alerts = [], confirms = [], losses = [], changes = [], undo = [], cleared = [];
+    const noop = () => {};
+    const env = vm.createContext({ React: {}, console: { warn: noop }, document: sb.document,
+      commitRestore: (d,done) => { changes.push(d); done(""); },
+      localStorage: { getItem: () => null, removeItem: noop, setItem: (k,v) => writes.push([k,v]) }, alert: s => alerts.push(s),
+      confirm: s => { confirms.push(s); return accept; }, showUndo: v => undo.push(v),
+      upd: f => changes.push(f()), setShowRestore: noop, setRestoreText: s => cleared.push(s), setBackupStatus: noop });
+    vm.runInContext(cpt, env); vm.runInContext(utils, env);
+    env.data = env.loadData();
+    env.showDataAlert = s => losses.push(s);
+    vm.runInContext("(" + settingsSrc.slice(fr.start, fr.end) + ")", env)(input);
+    return { env, writes, alerts, confirms, losses, changes, undo, cleared };
+  };
+  const broken = {
+    nullRow: [null], wrongList: [{ ...row, modifiers: "bad" }], badList: [{ ...row, modifiers: [{}] }],
+    date: [{ ...row, date: 20260301 }], notes: [{ ...row, notes: {} }],
+    price: [{ ...row, adjustedRVU: Infinity, noCredit: true }], base: [{ ...row, baseRVU: "bad" }]
+  };
+  for (const [name, entries] of Object.entries(broken)) {
+    const x = run({ entries }, true);
+    x.env.saveLastGood({ ...x.env.data, entries });
+    if (x.alerts.length !== 1 || !/^Invalid backup/.test(x.alerts[0]) || x.confirms.length || x.losses.length ||
+        x.writes.length || x.changes.length || x.undo.length || x.cleared.length) bad.push(name);
+  }
+  const legacy = { id: 12, date: row.date, cptCode: row.cptCode, baseRVU: 10, adjustedRVU: 12 };
+  for (const e of [legacy, { ...legacy, baseRVU: null, modifiers: null }, { ...legacy, date: "2026-02-30" }]) {
+    const before = J([e]), x = run({ entries: [e] }, true);
+    if (x.changes.length) x.env.saveLastGood(x.changes[0]);
+    if (x.changes.length !== 1 || J(x.changes[0].entries) !== before || x.writes.length !== 2 ||
+        J(JSON.parse(x.writes[0][1]).entries) !== before) bad.push("legacy fields");
+  }
+  const dup = [legacy, { ...legacy }], x = run({ entries: dup }, true);
+  x.env.saveLastGood({ ...x.env.data, entries: dup });
+  if (x.confirms.length || x.changes.length || x.undo.length || !/duplicate procedure ID/.test(x.alerts[0]) ||
+      x.writes.length !== 2 || J(JSON.parse(x.writes[0][1]).entries) !== J(dup)) bad.push("duplicate");
+  if (!fs.readFileSync(path.join(JS_DIR, "history.js"), "utf8").includes("(e.modifiers || []).map(")) bad.push("History");
+  const old = () => ({ entries: [{ ...row, noCredit: "bad" }], settings: { ratePerRVU: "40" }, reconMonths: { "2026-01": 11 } });
+  const no = run(old(), false), yes = run(old(), true), saved = yes.changes[0];
+  if (no.confirms.length !== 1 || no.losses.length || no.changes.length || no.undo.length || no.writes.length) bad.push("cancel");
+  if (saved) yes.env.saveLastGood(saved);
+  if (!saved || J(saved.entries) !== J([row]) || saved.settings.ratePerRVU !== 40 ||
+      !saved.institutionData[0] || saved.institutionData[0].workRVU !== 11 ||
+      yes.losses.length !== 1 || yes.undo.length !== 1 || yes.undo[0] !== null || yes.writes.length !== 2 ||
+      yes.writes[0][1] !== J(saved)) bad.push("legacy");
+  check("A4: reject broken rows before confirmation and snapshot promotion, keep legacy pricing and repair notices", !bad.length, bad.join(", "));
 }
 // For a moment after an update a phone can hold this utils.js beside an OLDER
 // cpt-data.js (six elements a row, no CMS_MORE), and a phone whose data file

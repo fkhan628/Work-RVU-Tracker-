@@ -262,14 +262,20 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
   };
 
   var finishRestore = function(restored, label) {
-    if (typeof commitRestore !== "function" || typeof writeStore !== "function" || typeof showRepairNotice !== "function") {
+    if (typeof commitRestore !== "function" || typeof writeStore !== "function" ||
+        typeof showRepairNotice !== "function" || typeof backupProblem !== "function") {
       alert("Reload the app before restoring a backup.");
       return;
     }
-    if (!restored.entries || !Array.isArray(restored.entries)) {
+    if (!restored || !Array.isArray(restored.entries)) {
       alert("Invalid backup: no procedure entries found.");
       return;
     }
+    // File and paste each supply a fresh JSON.parse result. Stage all
+    // repairs here so the question describes exactly what would be saved.
+    var fixed = repairData(restored, true);
+    var problem = backupProblem(restored, true);
+    if (problem) { alert("Invalid backup: " + problem + ". Nothing was restored."); return; }
     // Call-pay counts too: a backup without call-pay data REPLACES the
     // phone's sites/shifts with nothing, so say so before confirming.
     var cnt = function(v) { return Array.isArray(v) ? v.length : 0; };
@@ -281,12 +287,9 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     var dirN = function(n) { return n + " directorship " + (n === 1 ? "entry" : "entries"); };
     var msg = (label ? "From " + label + ": " : "") + "Restore " + restored.entries.length + " procedures and " + plural(bShifts, "call-pay shift") + (showDir ? " and " + dirN(bDir) : "") + "? This will replace your current data (" + data.entries.length + " procedures, " + plural(pShifts, "call-pay shift") + (showDir ? ", " + dirN(pDir) : "") + ").";
     if (bShifts === 0 && bSites === 0 && (pShifts > 0 || pSites > 0)) msg += " WARNING: this backup has no call-pay data - the " + plural(pSites, "site") + " and " + plural(pShifts, "shift") + " on this phone will be removed. Add your sites again in Call Pay before logging call cases.";
-    // Computed on the raw backup, before repairData runs.
     msg += dirRestoreNote(restored, data);
+    if (fixed.loss) msg += "\n\nIn the backup: " + fixed.loss;
     if (confirm(msg)) {
-      // Repair the decoded copy only. A refused save leaves the form,
-      // any pending Undo and the current data available for another try.
-      var fixed = repairData(restored, true);
       var next = {
         entries: restored.entries || [],
         settings: { ...defSettings(), ...(restored.settings || {}) },
