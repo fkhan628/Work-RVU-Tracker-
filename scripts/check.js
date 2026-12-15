@@ -2289,6 +2289,17 @@ const COMP_MONEY_PIN = 8;
     /modBtnActive: \{[^}]*background: "rgba\(14,165,233,0\.15\)"/.test(ss) &&
     legible("text-muted", "bg-card") &&
     [dark, light].every(t => onTint(t, "text-muted", "bg-base", "rgba(14,165,233,0.15)")));
+  // 5f-13k. The shared Undo toast is outside the page roots. 5f-8
+  // protects its announcements and targets, 5f-13a the scoped rule.
+  const toastSrc = fs.readFileSync(path.join(JS_DIR, "app.js"), "utf8")
+    .match(/\{undoAction && <div className="rvu-readable" style=\{\{[\s\S]*?<\/div>\}/g) || [];
+  check("5f-13k: the Undo toast keeps Dismiss legible on its card above the nav and Save bar",
+    toastSrc.length === 1 &&
+    toastSrc[0].includes('bottom: view === "log" && logBar ? 148 : 64') &&
+    toastSrc[0].includes('background: "var(--bg-card)"') &&
+    /aria-label="Dismiss"[^>]*background: "none"[^>]*color: "var\(--text-faint\)"/.test(toastSrc[0]) &&
+    legible("text-primary", "bg-card") && legible("text-muted", "bg-card") &&
+    ratio(rgb(light["text-faint"]), rgb(light["bg-card"])) >= 4.5);
   check("5f-13: theme tokens - every token in both theme blocks and every var(--x) defined; accent / track / surface dark defaults pinned; every text token AA in light; no raw accent or caption-grey hex as a text colour; no hard-coded dark surface",
     bad.length === 0, bad.join(", "));
 }

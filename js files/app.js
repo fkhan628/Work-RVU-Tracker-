@@ -215,7 +215,7 @@ function App() {
       <span role="status" aria-live="polite" style={{ position: "absolute", width: 1, height: 1, margin: -1, padding: 0, border: 0, overflow: "hidden", clip: "rect(0 0 0 0)", clipPath: "inset(50%)", whiteSpace: "nowrap" }}>{undoAction ? <span key={undoSeq.current}>{undoAction.message}</span> : null}</span>
       {/* Undo toast - above the nav; on Log, above the pinned save bar (log.js: 64px bar on the ~71px nav), so Undo never covers Save.
           Undo and Dismiss are 44px targets; the toast grows upward from its fixed bottom offset. */}
-      {undoAction && <div style={{
+      {undoAction && <div className="rvu-readable" style={{
         position: "absolute", bottom: view === "log" && logBar ? 148 : 64, left: "50%", transform: "translateX(-50%)",
         zIndex: 9990, background: "var(--bg-card)", border: "1px solid var(--border-default)",
         borderRadius: 12, padding: "10px 16px", display: "flex", alignItems: "center",

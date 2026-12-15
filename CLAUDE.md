@@ -780,6 +780,9 @@ the per-file gates below. Run it after EVERY file change.
   S.modFactor at 12px with --text-muted for each chip's description.
   Check the card and the 15% sky tint over the page in both themes.
   Keep both entire grids and the import preview's Warnings block pinned.
+- The shared Undo toast (ASSET_V 83, 5f-13k) sits outside S.page.
+  Its own rvu-readable class lifts Dismiss to --text-muted in dark
+  mode. Keep 5f-8, both 44px targets and the 148/64 offsets above.
 - Unsaved forms survive a tab switch through App's MEMORY-ONLY refs (never
   persisted): Log's encounter (logDraft, which also parks the lead-code
   card's Keep as is, seqKept: it never keeps a draft on its own and the
