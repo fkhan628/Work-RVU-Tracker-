@@ -91,6 +91,12 @@ the per-file gates below. Run it after EVERY file change.
   (MODIFIERS pin) so the session that edits one is stopped and sent here
   first. Back out a later modifier-table change by shipping a forward build
   that keeps this rule - never by reverting to a build older than 66.
+- The storage build (ASSET_V 88: A1, A16, A4, A3, A2, shipped together) is
+  never reverted. Back it out with a forward build that keeps the stale-write
+  check, the write-before-success restore and the recovery pause. A build
+  older than 88 starts a missing primary empty and overwrites the snapshot
+  at once, and loads the snapshot over a damaged primary, overwriting the
+  original on its next save: the copies the recovery panel was keeping.
 - Commit and push from `RVU App Split/` (the repo root). Never commit
   billing data (`RVU Wallet Data/`), CMS source files (the `CMS 2026/`, `CMS 2025/` and `CMS NCCI/` folders
   beside the repo), or
@@ -177,7 +183,7 @@ the per-file gates below. Run it after EVERY file change.
   see a key held in a plain variable. Excel serials: epoch 1899-12-30 via local parts
   (compare.js excelDateToYM); `XLSX.read` runs with cellDates OFF so that
   helper is the only serial conversion path.
-- Storage conflicts (ASSET_V NEXT, A1). Keep the exact primary string
+- Storage conflicts (ASSET_V 88, A1). Keep the exact primary string
   in memory per document. Check before a repair, ordinary save or
   last-good write. Advance only after a successful primary write.
   App uses runStoreTask around startup and each save. Where available,
@@ -195,7 +201,7 @@ the per-file gates below. Run it after EVERY file change.
 - A repairData loss notice goes into lossMsgs and fixed.loss. During
   load, defer notices until validation. Show only the chosen copy's
   notice, including snapshot loss text on the recovery panel.
-- Missing or shapeless primary (ASSET_V NEXT, A2). Check for entries
+- Missing or shapeless primary (ASSET_V 88, A2). Check for entries
   before defaults. Only absent primary AND absent last-good start fresh.
   A real empty list wins. Share A3's panel and pendingRecovery pause.
   Do not write a raw copy for these shapes. A readable string (even
@@ -204,7 +210,7 @@ the per-file gates below. Run it after EVERY file change.
   that a file with duplicate ids needs repair before file restore.
   New App with cached History and a legacy row missing modifiers asks
   for reload on that view only. Never fill in the list on disk.
-- Recovery (ASSET_V NEXT, A3). A bad primary pauses BOTH automatic
+- Recovery (ASSET_V 88, A3). A bad primary pauses BOTH automatic
   writers across reloads, even if the one raw copy cannot fit. Keep
   the original in place. Check both strings again before a confirmed
   replacement, verify the write, then clear the copy and reload.
@@ -898,13 +904,13 @@ the per-file gates below. Run it after EVERY file change.
   modifiers, never 51 (S8); check.js runs handleScanResponse itself on
   made-up replies (S9). No real scan has been run on this model.
 - `crypto.js` DATA_KEY must equal `utils.js` SK (check.js asserts).
-- Restore validation (ASSET_V NEXT, A4). Stage repairs on the decoded
+- Restore validation (ASSET_V 88, A4). Stage repairs on the decoded
   copy before confirming. Show staged counts and losses. backupProblem
   checks reader types on restore and snapshot creation. Duplicate ids
   block restore only. Numeric procedure ids and absent optional fields
   survive byte for byte. History displays a missing modifiers list as
   empty, like its editor. Never add a list to the row or recalculate it.
-- Restore persistence (ASSET_V NEXT): Settings stages the decoded copy,
+- Restore persistence (ASSET_V 88, A16): Settings stages the decoded copy,
   deferring repair notices. App's commitRestore calls the same writeStore
   as saveData under runStoreTask. Check the local revision as well as
   the saved bytes before adopting the replacement. Only a successful primary
