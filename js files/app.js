@@ -94,8 +94,20 @@ function App() {
   // mirror was a dead shim - never defined in production). The loaded gate
   // stays: the save effect below must not clobber localStorage with the
   // initial defState before loadData has run.
-  useEffect(() => { var initialData = loadData(); if (validateData(initialData)) { saveLastGood(initialData); } setData(initialData); setLoaded(true); }, []);
-  useEffect(() => { if (!loaded) return; saveData(data); }, [data, loaded]);
+  const [savePaused, setSavePaused] = useState(false);
+  useEffect(function() {
+    // A cached reader could overwrite a damaged primary during startup.
+    if (typeof runStoreTask !== "function") { setSavePaused(true); return; }
+    runStoreTask(function() {
+      var initialData = loadData();
+      if (validateData(initialData)) saveLastGood(initialData);
+      setData(initialData); setLoaded(true);
+    }, function() { setSavePaused(true); });
+  }, []);
+  useEffect(function() {
+    if (!loaded || savePaused || typeof runStoreTask !== "function") return;
+    runStoreTask(function() { saveData(data, true); }, function() { setSavePaused(true); });
+  }, [data, loaded, savePaused]);
   const upd = fn => setData(prev => ({ ...fn(prev) }));
 
   // Scroll content to top on view change
@@ -190,9 +202,17 @@ function App() {
     setView("directorships");
   };
 
-  if (!loaded) return <div style={S.loading}>Loading...</div>;
+  if (!loaded) return <div style={S.loading}>{savePaused
+    ? <button style={S.secondaryBtn} onClick={function() { location.reload(); }}>Could not check saved data. Retry</button>
+    : "Loading..."}</div>;
   return (
     <div style={S.shell} className="rvu-shell"><div style={S.app}>
+      {savePaused && <div role="alert" style={{ flexShrink: 0, padding: 12, background: "var(--bg-card)", color: "var(--text-primary)", fontSize: 14, lineHeight: 1.4 }}>
+        <strong style={{ color: "var(--accent-red-soft)" }}>Saving stopped.</strong>{" Saved data changed or could not be checked. Changes here are not saved. To keep this copy, use More > Save Backup File before reloading."}
+        <button style={{ ...S.secondaryBtn, width: "100%", minHeight: 44, marginTop: 6 }} onClick={function() {
+          if (confirm("Reload saved data and discard unsaved changes in this copy?")) location.reload();
+        }}>Reload saved data</button>
+      </div>}
       {/* Scrollable content area */}
       <div style={S.content} className="rvu-content" ref={contentRef}>
         {view === "dashboard" && <ErrorBoundary name="Dashboard" onRetry={goHome} key="eb-dash"><Dashboard data={data} db={db} setView={setView} showComp={showComp} toggleComp={toggleComp} openAcute={openAcute} openCallPay={openCallPay} openHistory={openHistory} openBackup={openBackup} openDirectorships={openDirectorships} /></ErrorBoundary>}
