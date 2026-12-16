@@ -2637,6 +2637,12 @@ function caseCardTotals(r, typed, mates, nc) {
 // (check.js gates raw adjustedRVU arithmetic, any noCredit mention elsewhere,
 // and any use of these four names other than calling them or passing them as
 // a call argument, e.g. list.filter(isNoCredit)).
+function futureCaseNote(entries, range, today) {
+  if (!range) return "";
+  var n = entries.filter(function(e) { return e.date > today && e.date <= range.end; }).length;
+  return n === 1 ? "1 case dated after today is not counted yet" : n ? n + " cases dated after today are not counted yet" : "";
+}
+
 function isNoCredit(e) { return !!e && e.noCredit === true; }
 function creditedRVU(e) { return isNoCredit(e) ? 0 : e.adjustedRVU; }
 // Mirror of creditedRVU: for a numeric adjustedRVU,

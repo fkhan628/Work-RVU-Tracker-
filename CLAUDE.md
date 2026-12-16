@@ -809,7 +809,7 @@ the per-file gates below. Run it after EVERY file change.
 - Trends' Goal Pace card (Current only, like Home's pace line) uses Home's
   Tracked OR pace: Projected Annual = compProjection({ trackedWRVU: ytdRVU,
   trackedDays: daysPassed }).trackedPace with Home's inputs (logged credited
-  wRVU in the Current window; daysPassed = Home's dp), and onPace =
+  wRVU through today in Current, daysPassed = Home's dp), and onPace =
   projectedAnnual >= goal drives Ahead/Behind, its sign and colour, the bar
   and the Projected colour. Expected = goal x trackedPaceMonths(daysPassed)
   / 12; utils.js trackedPaceMonths is the ONE 30.44-day-month, at-least-one
@@ -1509,6 +1509,11 @@ the per-file gates below. Run it after EVERY file change.
   grouping. Compensation and goals keep drafts until blur or Enter, revert
   invalid edits and treat clearing as zero. Keep saved shift prices and
   the separate wRVU override and directorship parsers unchanged.
+
+- ASSET_V 123 (A19). Home tracked totals, pace and logged compensation, Trends Goal Pace
+  and Avg/Week and both no-credit YTD lines and History links stop today. Show the shared
+  future-case count only on Current. Calendar chips, selected-year totals, monthly charts,
+  reports, Compare and Acute statements keep their full windows.
 
 ## Working protocol
 

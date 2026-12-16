@@ -75,7 +75,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
   var creditSplit = useMemo(function() {
     var cr = [], nc = [];
     filteredEntries.forEach(function(e) { if (isNoCredit(e)) nc.push(e); else cr.push(e); });
-    return { credited: cr, nc: nc, ncEnc: countEncounters(nc), ncRVU: nc.reduce(function(s, e) { return s + noCreditRVU(e); }, 0) };
+    return { credited: cr, nc: nc };
   }, [filteredEntries]);
   var noneText = creditSplit.nc.length > 0 ? "No credited procedures in " + year + "." : "No procedures logged in " + year + ".";
 
@@ -95,10 +95,15 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
   var selTotal = filteredEntries.reduce(function(s, e) { return s + creditedRVU(e); }, 0);
   var selComp = selTotal * rate;
 
-  // YTD totals
+  var cutoff = isCurrent ? todayLocal() : "";
+  var ncThrough = cutoff && ncYearRange ? { start: ncYearRange.start, end: cutoff } : ncYearRange;
+  var futureNote = cutoff && typeof futureCaseNote === "function" ? futureCaseNote(entries, ncYearRange, cutoff) : "";
+  var ncYtd = creditSplit.nc.filter(function(e) { return !cutoff || e.date <= cutoff; });
+  var ncYtdRVU = ncYtd.reduce(function(s, e) { return s + noCreditRVU(e); }, 0);
+  var ncYtdEnc = countEncounters(ncYtd);
   var ytdEntries = entries.filter(function(e) {
     var d = new Date(e.date + "T00:00:00");
-    return d >= yearStartDate && d < yearEndDate;
+    return d >= yearStartDate && d < yearEndDate && (!cutoff || e.date <= cutoff);
   });
   var ytdRVU = ytdEntries.reduce(function(s, e) { return s + creditedRVU(e); }, 0);
 
@@ -403,6 +408,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       </div>);
     })()}
 
+    {futureNote && <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12 }}>{futureNote}</div>}
     {/* Goal Pace Card - pace math is meaningless on a finished year */}
     {goal > 0 && isCurrent && <div style={{ ...S.card, background: "linear-gradient(135deg, var(--card-main-from), var(--card-main-to))", border: "1px solid var(--border-default)" }}>
       <div style={S.cardLabel}>Goal Pace</div>
@@ -436,7 +442,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
         : <div style={S.statCard}><div style={S.statValue}>{monthlyData.length}</div><div style={S.statLabel}>Months</div></div>}
       <div style={S.statCard}><div style={{ ...S.statValue, color: "var(--accent-green)" }}>{fmtDollar(selComp, showComp)}</div><div style={S.statLabel}>Logged Comp</div></div>
     </div>
-    {creditSplit.nc.length > 0 && <button onClick={function() { if (openHistory) openHistory(ncYearRange); }} style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 4px", marginTop: -6, marginBottom: 12, ...ncLink, minWidth: 44, minHeight: 44 }}><span>{"Logged, no credit (" + (isCurrent ? "YTD" : year) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{creditSplit.ncRVU.toFixed(1)}</span>{" wRVU across " + creditSplit.ncEnc + " encounter" + (creditSplit.ncEnc === 1 ? "" : "s")}</span>{ncChevron}</button>}
+    {ncYtd.length > 0 && <button onClick={function() { if (openHistory) openHistory(ncThrough); }} style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 4px", marginTop: -6, marginBottom: 12, ...ncLink, minWidth: 44, minHeight: 44 }}><span>{"Logged, no credit (" + (isCurrent ? "YTD" : year) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{ncYtdRVU.toFixed(1)}</span>{" wRVU across " + ncYtdEnc + " encounter" + (ncYtdEnc === 1 ? "" : "s")}</span>{ncChevron}</button>}
 
     {/* Monthly bar chart - a row opens that month's detail, so it ends in ncChevron */}
     <div style={S.card}>

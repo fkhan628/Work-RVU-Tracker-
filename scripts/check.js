@@ -1736,7 +1736,7 @@ const COMP_MONEY_PIN = 8;
     // Home's inputs: the Current window's credited wRVU and the selected
     // year's logged credited wRVU for the comp tile.
     const one = (name, want) => { const d = decls(an, name); if (d.length !== 1 || !d[0].init || flat(an, d[0].init) !== want) bad.push("analytics.js: " + name + " changed (want " + want + ")"); };
-    one("ytdEntries", "entries.filter(function(e){vard=newDate(e.date+\"T00:00:00\");returnd>=yearStartDate&&d<yearEndDate;})");
+    one("ytdEntries", "entries.filter(function(e){vard=newDate(e.date+\"T00:00:00\");returnd>=yearStartDate&&d<yearEndDate&&(!cutoff||e.date<=cutoff);})");
     one("ytdRVU", "ytdEntries.reduce(function(s,e){returns+creditedRVU(e);},0)");
     one("selTotal", "filteredEntries.reduce(function(s,e){returns+creditedRVU(e);},0)");
     one("selComp", "selTotal*rate");
@@ -6433,6 +6433,52 @@ if (sb) {
   // or has more cells than the file's header, that note is FIRST and the
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
+  {
+    const entries = ["2026-01-01","2026-12-15","2026-12-16","2026-12-16","2027-01-01"].map((date,i)=>({date,adjustedRVU:i+1,noCredit:i===1||i===3}));
+    const run = (name,current) => {
+      const src = fs.readFileSync(path.join(JS_DIR,name+".js"),"utf8"), ast=parser.parse(src,AST_OPTS);
+      const date = s=>new Date(s+"T00:00:00"), ctx={entries,isCurrent:current,selectedYear:current?"current":"2026",
+        creditedRVU:sb.creditedRVU,isNoCredit:sb.isNoCredit,noCreditRVU:sb.noCreditRVU,
+        ys:date("2026-01-01"),yearBounds:{end:date("2027-01-01")},yearStartDate:date("2026-01-01"),yearEndDate:date("2027-01-01"),
+        todayLocal:()=>"2026-12-15",ncRange:{start:"2026-01-01",end:"2026-12-31"},
+        ncYearRange:{start:"2026-01-01",end:"2026-12-31"},futureCaseNote:sb.futureCaseNote,creditSplit:{nc:[entries[1],entries[3]]}};
+      const home=name==="dashboard";
+      for (const key of (home?["cutoff","ye","trackedRVU","ncThrough","yeNC","ncRVU","futureNote"]:["cutoff","ytdEntries","ytdRVU","ncThrough","ncYtd","ncYtdRVU","futureNote"])) {
+      const n=key==="ye" ? {start:src.indexOf("entries.filter",src.indexOf("const ye =")),end:src.indexOf("});",src.indexOf("const ye ="))+2} : findDeclared(ast,key);
+      if (!n) return null;
+        ctx[key]=vm.runInNewContext("("+src.slice(n.start,n.end)+")",ctx);
+      }
+      return [home?ctx.trackedRVU:ctx.ytdRVU, home?ctx.ncRVU:ctx.ncYtdRVU,ctx.ncThrough.end,ctx.futureNote,src.includes("openHistory(ncThrough)")];
+    };
+    // Follow actual JSX children from the page return. A detached block in
+    // the component body (or JSX inside an event handler) renders nothing.
+    const noteInPage = name => {
+      const src = fs.readFileSync(path.join(JS_DIR, name.toLowerCase() + ".js"), "utf8");
+      const page = findDeclared(parser.parse(src, AST_OPTS), name);
+      const ret = page.body.body.find(s => s.type === "ReturnStatement");
+      const isNote = n => n && n.type === "Identifier" && n.name === "futureNote";
+      const contains = node => {
+        if (!node || node.type !== "JSXElement") return false;
+        return node.children.some(child => {
+          if (child.type === "JSXElement") return contains(child);
+          const e = child.type === "JSXExpressionContainer" && child.expression;
+          return e && e.type === "LogicalExpression" && e.operator === "&&" && isNote(e.left) &&
+            e.right.type === "JSXElement" && e.right.children.some(c => c.type === "JSXExpressionContainer" && isNote(c.expression)) &&
+            (name !== "Dashboard" || node.children.some(c => c.type === "JSXElement" &&
+              c.children.some(t => t.type === "JSXText" && t.value.trim() === "Tracked OR wRVUs")));
+        });
+      };
+      return !!ret && contains(ret.argument);
+    };
+    const rendered = ["Dashboard", "Analytics"].filter(noteInPage);
+    check("A19: both pages return the future note in JSX, Home in the Tracked OR card",
+      rendered.length === 2, "found in " + rendered.join(", "));
+    const both=["dashboard","analytics"].map(name=>[run(name,true),run(name,false)]);
+    check("A19: Home and Trends cap YTD and its History link, retain calendar years and count both kinds of future cases",
+      both.every(x=>JSON.stringify(x)===JSON.stringify([[1,2,"2026-12-15","2 cases dated after today are not counted yet",true],[4,6,"2026-12-31","",true]])) &&
+      sb.futureCaseNote([entries[2]],{end:"2026-12-31"},"2026-12-15")==="1 case dated after today is not counted yet" &&
+      !sb.futureCaseNote(entries,{end:"2026-12-31"},"2026-12-31"), JSON.stringify(both));
+  }
   {
     const src = fs.readFileSync(path.join(JS_DIR,"dashboard.js"),"utf8"), ast = parser.parse(src,AST_OPTS);
     const trial = (start, month) => {

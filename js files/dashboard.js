@@ -45,16 +45,14 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
   var isCurrent = yearBounds.isCurrent;
   var effectiveNow = isCurrent ? now : yearBounds.end;
 
-  // Tracked data for selected year
-  const ye = entries.filter(function(e) { var d = new Date(e.date + "T12:00:00"); return d >= ys && d < yearBounds.end; });
-  const trackedRVU = ye.reduce((s, e) => s + creditedRVU(e), 0);
-  // No-credit cases (isNoCredit - e.g. acute-care pool call cases) are logged
-  // for the record but are out of every total: they show once, on a quiet
-  // line. Counts beside or dividing a credited figure count credited cases.
-  // The line counts the SAME date-string window it opens in History (and
-  // Trends uses): the Date-based window above can differ by a boundary day.
+  // Current YTD and its History link stop today. Monthly and statement data retain the full window.
   var ncRange = fiscalYearBoundsYMD(selectedYear === "current" ? curYS : selectedYear + "-01-01");
-  const yeNC = ncRange ? entries.filter(function(e) { return isNoCredit(e) && e.date >= ncRange.start && e.date <= ncRange.end; }) : [];
+  var cutoff = isCurrent ? todayLocal() : "";
+  var ncThrough = cutoff && ncRange ? { start: ncRange.start, end: cutoff } : ncRange;
+  var futureNote = cutoff && typeof futureCaseNote === "function" ? futureCaseNote(entries, ncRange, cutoff) : "";
+  const ye = entries.filter(function(e) { var d = new Date(e.date + "T12:00:00"); return d >= ys && d < yearBounds.end && (!cutoff || e.date <= cutoff); });
+  const trackedRVU = ye.reduce((s, e) => s + creditedRVU(e), 0);
+  const yeNC = ncThrough ? entries.filter(function(e) { return isNoCredit(e) && e.date >= ncThrough.start && e.date <= ncThrough.end; }) : [];
   const yeCredited = ye.filter(function(e) { return !isNoCredit(e); });
   const ncRVU = yeNC.reduce(function(s, e) { return s + noCreditRVU(e); }, 0);
   const ncEnc = countEncounters(yeNC);
@@ -257,6 +255,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
           <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>{settings.annualGoal > 0 ? orPct.toFixed(0) + "%" : ""}</span>
           {isCurrent && <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: settings.annualGoal > 0 ? (orPace >= settings.annualGoal ? "var(--accent-green-soft)" : "var(--accent-amber-soft)") : "var(--text-dim)" }}>pace {orPace.toFixed(0)}/yr</span>}
         </div>
+        {futureNote && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8 }}>{futureNote}</div>}
       </div>
       {reconInUse(data) && <div style={{ ...S.card, flex: "1 1 150px", marginBottom: 0 }}>
         <div style={{ fontSize: 10, color: "var(--accent-green-soft)", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 700 }}>Reconciliation</div>
@@ -271,7 +270,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
     </div>
     {/* Quiet derived lines - no goals, no cards */}
     {(yeNC.length > 0 || reconCount > 0 || myAcuteCount > 0 || callPay.shifts > 0 || callPay.needsType > 0 || (dirList(data).length > 0 && dirPay.entries > 0)) && <div style={{ padding: "0 4px", marginTop: -6, marginBottom: 12 }}>
-      {yeNC.length > 0 && <div onClick={function() { if (openHistory) openHistory(ncRange); }} style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3, cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 }}>
+      {yeNC.length > 0 && <div onClick={function() { if (openHistory) openHistory(ncThrough); }} style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3, cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 }}>
         <span>{"Logged, no credit (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{ncRVU.toFixed(1)}</span>{" wRVU across " + ncEnc + " encounter" + (ncEnc === 1 ? "" : "s")}</span>
         <span style={{ marginLeft: 6, color: "var(--text-dim)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>
       </div>}
