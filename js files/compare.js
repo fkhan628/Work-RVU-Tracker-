@@ -455,25 +455,27 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
   };
 
   // The 480px shell leaves at most 416px for the plot. Work in actual CSS
-  // pixels, with room for twelve 28px month labels in the horizontal plot.
+  // pixels with months across at every width. A 12px month label needs
+  // about 26px, so a narrow plot or a long range labels every second (or
+  // nth) month, always including the last.
   var plotLayout = function(width, n, maxV) {
-    var W = width || 256, down = W < 400, H = down ? 28 + 44 * n : 210;
-    var left = down ? 62 : 45, right = W - (down ? 21 : 16);
-    var month = function(i) { return down ? 50 + 44 * i : left + i * (right - left) / (n - 1); };
-    var value = function(v) { return down ? left + v / maxV * (right - left) : 170 - v / maxV * 155; };
-    var x = function(i, v) { return down ? value(v) : month(i); };
-    var y = function(i, v) { return down ? month(i) : value(v); };
+    var W = width || 256, H = 210, left = 45, right = W - 16;
+    var gap = n > 1 ? (right - left) / (n - 1) : right - left;
+    var step = Math.max(Math.ceil((n - 1) / 11), Math.ceil(26 / gap));
+    var month = function(i) { return left + i * gap; };
+    var value = function(v) { return 170 - v / maxV * 155; };
+    var x = function(i) { return month(i); };
+    var y = function(i, v) { return value(v); };
+    var label = function(i) { return i === n - 1 || (i % step === 0 && n - 1 - i >= step); };
     var band = function(i) {
-      if (down) return { x: 0, y: month(i) - 22, width: W, height: 44 };
       var start = i ? (month(i - 1) + month(i)) / 2 : 0;
       return { x: start, y: 15, width: (i === n - 1 ? W : (month(i) + month(i + 1)) / 2) - start, height: H - 15 };
     };
     var tip = function(i) {
       var m = month(i);
-      return { x: down ? W - 142 : Math.max(2, Math.min(W - 142, m > W / 2 ? m - 148 : m + 8)),
-        y: down ? Math.max(2, Math.min(H - 70, m > H / 2 ? m - 76 : m + 8)) : 15 };
+      return { x: Math.max(2, Math.min(W - 142, m > W / 2 ? m - 148 : m + 8)), y: 15 };
     };
-    return { W: W, H: H, down: down, left: left, right: right, month: month, value: value, x: x, y: y, band: band, tip: tip };
+    return { W: W, H: H, left: left, right: right, month: month, value: value, x: x, y: y, label: label, band: band, tip: tip };
   };
 
   return (<div className="rvu-readable" style={S.page}>
@@ -545,9 +547,9 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
       var pts = chartData.points;
       var maxV = chartData.max;
       var n = pts.length;
-      var layout = plotLayout(plotWidth, n, maxV), down = layout.down, W = layout.W, H = layout.H;
+      var layout = plotLayout(plotWidth, n, maxV), H = layout.H;
       var gridLines = [];
-      var divisions = down && (layout.right - layout.left) / 4 < String(maxV).length * 8 + 4 ? 2 : 4;
+      var divisions = 4;
       for (var gi = 0; gi <= divisions; gi++) {
         var gVal = maxV * gi / divisions;
         gridLines.push({ pos: layout.value(gVal), label: gVal.toFixed(0) });
@@ -564,8 +566,8 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
             {/* Grid lines */}
             {gridLines.map(function(g, i) {
               return (<g key={i}>
-                <line x1={down ? g.pos : layout.left} y1={down ? 28 : g.pos} x2={down ? g.pos : layout.right} y2={down ? H : g.pos} stroke="var(--border-subtle)" strokeWidth="1" />
-                <text x={down ? g.pos : layout.left - 4} y={down ? 16 : g.pos + 4} textAnchor={down ? "middle" : "end"} fill="var(--text-faint)" fontSize="12" fontFamily="JetBrains Mono">{g.label}</text>
+                <line x1={layout.left} y1={g.pos} x2={layout.right} y2={g.pos} stroke="var(--border-subtle)" strokeWidth="1" />
+                <text x={layout.left - 4} y={g.pos + 4} textAnchor="end" fill="var(--text-faint)" fontSize="12" fontFamily="JetBrains Mono">{g.label}</text>
               </g>);
             })}
 
@@ -591,12 +593,10 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
 
             {pts.map(function(p, i) {
               var m = layout.month(i);
-              var step = Math.ceil((n - 1) / 11);
-              var show = down || i === n - 1 || (i % step === 0 && n - 1 - i >= step);
               return (<g key={"h" + i}>
-                {show && <text x={down ? 2 : m} y={down ? m + 4 : 188} textAnchor={down ? "start" : "middle"} fill="var(--text-faint)" fontSize="12" fontFamily="JetBrains Mono">
-                  {down ? monthLabel(p.month) : monthLabel(p.month).slice(0, 3)}
-                  {!down && <tspan x={m} dy={15}>{monthLabel(p.month).slice(4)}</tspan>}
+                {layout.label(i) && <text x={m} y={188} textAnchor="middle" fill="var(--text-faint)" fontSize="12" fontFamily="JetBrains Mono">
+                  {monthLabel(p.month).slice(0, 3)}
+                  <tspan x={m} dy={15}>{monthLabel(p.month).slice(4)}</tspan>
                 </text>}
                 <rect {...layout.band(i)} fill="transparent" {...plotEvents(i)} />
               </g>);
@@ -605,7 +605,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
             {hoverIdx >= 0 && hoverIdx < pts.length && (function() {
               var hp = pts[hoverIdx], m = layout.month(hoverIdx), tip = layout.tip(hoverIdx);
               return (<g pointerEvents="none">
-                <line x1={down ? layout.left : m} y1={down ? m : 15} x2={down ? layout.right : m} y2={down ? m : 170} stroke="var(--border-default)" strokeWidth="1" strokeDasharray="3,3" />
+                <line x1={m} y1={15} x2={m} y2={170} stroke="var(--border-default)" strokeWidth="1" strokeDasharray="3,3" />
                 <g transform={"translate(" + tip.x + " " + tip.y + ")"}>
                   <rect width={140} height={68} rx="4" fill="var(--bg-inset)" stroke="var(--border-default)" strokeWidth="1" />
                   <text x={6} y={15} fill="var(--text-muted)" fontSize="12" fontFamily="DM Sans">{monthLabel(hp.month)}</text>

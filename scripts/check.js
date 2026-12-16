@@ -6548,19 +6548,25 @@ if (sb) {
       setTimeout:(f,t)=>{timers.set(++serial,{f,t});return serial;}});
     const layout=read("plotLayout",{}), errors=[];
     if(layout&&events) {
-      for(const width of [256,326,399,400,416]) for(const n of [2,12,17,72,240]) {
+      for(const width of [256,326,376,399,400,416]) for(const n of [2,12,13,17,72,240]) {
         const displayData=Array.from({length:n},(_,i)=>({month:(2000+Math.floor(i/12))+"-"+String(i%12+1).padStart(2,"0"),workRVU:i===0?0:100,splitRVU:i===0?0:5}));
         const measuredByMonth={};
         displayData.slice(1).forEach(p=>measuredByMonth[p.month]={rvu:105.01});
         const chart=read("chartData",{displayData,measuredByMonth,useMemo:f=>f()}), g=layout(width,n,chart.max);
-        if(chart.max!==200||chart.points.length!==n||g.down!==(width<400)) errors.push("scale");
+        if(chart.max!==200||chart.points.length!==n||"down" in g||g.H!==210) errors.push("scale");
+        let last=-Infinity;
         chart.points.forEach((p,i)=>{
-          const b=g.band(i), tip=g.tip(i), m=g.month(i);
+          const b=g.band(i), tip=g.tip(i), m=g.month(i), prev=i?g.band(i-1):null;
           if(p.month!==displayData[i].month||p.inst!==(i?105:0)||p.meas!==(i?105.01:0)) errors.push("data");
-          if(g.down?(b.height!==44||b.width!==width||b.y!==28+44*i):(m<b.x||m>b.x+b.width)) errors.push("hit");
-          for(const v of [p.inst,p.meas]) if(g.down?(g.y(i,v)!==m||g.x(i,v)!==g.left+v/200*(g.right-g.left)):(g.x(i,v)!==m||g.y(i,v)!==170-v/200*155)) errors.push("point");
+          if(m<b.x||m>b.x+b.width||b.y!==15||b.height!==195||(i?Math.abs(prev.x+prev.width-b.x)>1e-9:b.x!==0)||(i===n-1&&Math.abs(b.x+b.width-width)>1e-9)) errors.push("hit");
+          for(const v of [p.inst,p.meas]) if(g.x(i,v)!==m||g.y(i,v)!==170-v/200*155) errors.push("point");
           if(tip.x<0||tip.x+140>width||tip.y<0||tip.y+68>g.H) errors.push("tip");
+          if(g.label(i)) {
+            if(m-last<26||m-11<0||m+11>width) errors.push("label");
+            last=m;
+          }
         });
+        if(!g.label(n-1)||(width>=376&&n<=12&&!chart.points.every((p,i)=>g.label(i)))) errors.push("labels shown");
       }
       const touch={pointerType:"touch"}, mouse={pointerType:"mouse"};
       const tap=i=>{events(i).onPointerDown(touch);events(i).onPointerUp(touch);events(i).onPointerLeave(touch);};
@@ -6570,7 +6576,7 @@ if (sb) {
       events(1).onPointerEnter(mouse);if(active!==1) errors.push("hover");
       events(1).onPointerLeave(mouse);if(active!==-1) errors.push("leave");
     }
-    check("C7b: two orientations, complete monthly bands, both series, bounds, rapid touches and mouse hover",
+    check("C7b: months across at every width, complete monthly bands, 12px labels that fit, both series, bounds, rapid touches and mouse hover",
       !!layout&&!!events&&!errors.length&&src.includes("if (p.meas === 0) return null;")&&src.includes('pointerEvents="none"')&&
       src.includes("{...plotEvents(i)}")&&!src.includes("onMouseLeave=")&&src.includes('fontSize="12" fontFamily="JetBrains Mono"'),errors.slice(0,4).join());
   }

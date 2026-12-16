@@ -680,32 +680,32 @@ function Compare(_ref) {
   };
 
   // The 480px shell leaves at most 416px for the plot. Work in actual CSS
-  // pixels, with room for twelve 28px month labels in the horizontal plot.
+  // pixels with months across at every width. A 12px month label needs
+  // about 26px, so a narrow plot or a long range labels every second (or
+  // nth) month, always including the last.
   var plotLayout = function plotLayout(width, n, maxV) {
     var W = width || 256,
-      down = W < 400,
-      H = down ? 28 + 44 * n : 210;
-    var left = down ? 62 : 45,
-      right = W - (down ? 21 : 16);
+      H = 210,
+      left = 45,
+      right = W - 16;
+    var gap = n > 1 ? (right - left) / (n - 1) : right - left;
+    var step = Math.max(Math.ceil((n - 1) / 11), Math.ceil(26 / gap));
     var month = function month(i) {
-      return down ? 50 + 44 * i : left + i * (right - left) / (n - 1);
+      return left + i * gap;
     };
     var value = function value(v) {
-      return down ? left + v / maxV * (right - left) : 170 - v / maxV * 155;
+      return 170 - v / maxV * 155;
     };
-    var x = function x(i, v) {
-      return down ? value(v) : month(i);
+    var x = function x(i) {
+      return month(i);
     };
     var y = function y(i, v) {
-      return down ? month(i) : value(v);
+      return value(v);
+    };
+    var label = function label(i) {
+      return i === n - 1 || i % step === 0 && n - 1 - i >= step;
     };
     var band = function band(i) {
-      if (down) return {
-        x: 0,
-        y: month(i) - 22,
-        width: W,
-        height: 44
-      };
       var start = i ? (month(i - 1) + month(i)) / 2 : 0;
       return {
         x: start,
@@ -717,20 +717,20 @@ function Compare(_ref) {
     var tip = function tip(i) {
       var m = month(i);
       return {
-        x: down ? W - 142 : Math.max(2, Math.min(W - 142, m > W / 2 ? m - 148 : m + 8)),
-        y: down ? Math.max(2, Math.min(H - 70, m > H / 2 ? m - 76 : m + 8)) : 15
+        x: Math.max(2, Math.min(W - 142, m > W / 2 ? m - 148 : m + 8)),
+        y: 15
       };
     };
     return {
       W: W,
       H: H,
-      down: down,
       left: left,
       right: right,
       month: month,
       value: value,
       x: x,
       y: y,
+      label: label,
       band: band,
       tip: tip
     };
@@ -910,11 +910,9 @@ function Compare(_ref) {
     var maxV = chartData.max;
     var n = pts.length;
     var layout = plotLayout(plotWidth, n, maxV),
-      down = layout.down,
-      W = layout.W,
       H = layout.H;
     var gridLines = [];
-    var divisions = down && (layout.right - layout.left) / 4 < String(maxV).length * 8 + 4 ? 2 : 4;
+    var divisions = 4;
     for (var gi = 0; gi <= divisions; gi++) {
       var gVal = maxV * gi / divisions;
       gridLines.push({
@@ -954,16 +952,16 @@ function Compare(_ref) {
       return /*#__PURE__*/React.createElement("g", {
         key: i
       }, /*#__PURE__*/React.createElement("line", {
-        x1: down ? g.pos : layout.left,
-        y1: down ? 28 : g.pos,
-        x2: down ? g.pos : layout.right,
-        y2: down ? H : g.pos,
+        x1: layout.left,
+        y1: g.pos,
+        x2: layout.right,
+        y2: g.pos,
         stroke: "var(--border-subtle)",
         strokeWidth: "1"
       }), /*#__PURE__*/React.createElement("text", {
-        x: down ? g.pos : layout.left - 4,
-        y: down ? 16 : g.pos + 4,
-        textAnchor: down ? "middle" : "end",
+        x: layout.left - 4,
+        y: g.pos + 4,
+        textAnchor: "end",
         fill: "var(--text-faint)",
         fontSize: "12",
         fontFamily: "JetBrains Mono"
@@ -1011,18 +1009,16 @@ function Compare(_ref) {
       });
     }), pts.map(function (p, i) {
       var m = layout.month(i);
-      var step = Math.ceil((n - 1) / 11);
-      var show = down || i === n - 1 || i % step === 0 && n - 1 - i >= step;
       return /*#__PURE__*/React.createElement("g", {
         key: "h" + i
-      }, show && /*#__PURE__*/React.createElement("text", {
-        x: down ? 2 : m,
-        y: down ? m + 4 : 188,
-        textAnchor: down ? "start" : "middle",
+      }, layout.label(i) && /*#__PURE__*/React.createElement("text", {
+        x: m,
+        y: 188,
+        textAnchor: "middle",
         fill: "var(--text-faint)",
         fontSize: "12",
         fontFamily: "JetBrains Mono"
-      }, down ? monthLabel(p.month) : monthLabel(p.month).slice(0, 3), !down && /*#__PURE__*/React.createElement("tspan", {
+      }, monthLabel(p.month).slice(0, 3), /*#__PURE__*/React.createElement("tspan", {
         x: m,
         dy: 15
       }, monthLabel(p.month).slice(4))), /*#__PURE__*/React.createElement("rect", _extends({}, layout.band(i), {
@@ -1035,10 +1031,10 @@ function Compare(_ref) {
       return /*#__PURE__*/React.createElement("g", {
         pointerEvents: "none"
       }, /*#__PURE__*/React.createElement("line", {
-        x1: down ? layout.left : m,
-        y1: down ? m : 15,
-        x2: down ? layout.right : m,
-        y2: down ? m : 170,
+        x1: m,
+        y1: 15,
+        x2: m,
+        y2: 170,
         stroke: "var(--border-default)",
         strokeWidth: "1",
         strokeDasharray: "3,3"

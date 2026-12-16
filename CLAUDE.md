@@ -1536,11 +1536,16 @@ page still loads the original JSX sources and its own pinned compiler.
   success only on a resolved clipboard write or a true legacy result. Leave
   the public URL selectable on false or throw.
 
-- ASSET_V 126 (C7b). Compare measures the chart box. Below 400px put months
-  down the left at 44px each. Keep the horizontal plot at 400px and up.
-  Both use unscaled 12px labels and the same chartData. A zero tracked
-  point has no marker. Use pointer events and one cancellable 2s touch
-  timer so a second tap survives the first. Keep the tip inside the plot.
+- ASSET_V 126 (C7b), horizontal at every width since ASSET_V 132 (owner's
+  choice, 2026-12-16: the months-down-the-left layout below 400px is gone).
+  Compare measures the chart box and runs the months across in CSS pixels
+  with unscaled 12px labels. Where a label would get less than 26px (a
+  narrow phone, a long range) it labels every second or nth month, always
+  the last. Each month's tap column runs the full height between the
+  midpoints to its neighbours, so on a phone it is narrower than 44px. A
+  zero tracked point has no marker. Use pointer events and one cancellable
+  2s touch timer so a second tap survives the first. Keep the tip inside
+  the plot.
 
 - ASSET_V 127 (C9). Acute History keeps one pinned-month table. Pool over
   units and shares over shifts include totals. Keep zero, absence and no units
