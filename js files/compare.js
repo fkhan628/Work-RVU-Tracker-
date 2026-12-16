@@ -16,7 +16,27 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
   var [editRow, setEditRow] = useState(null);
   var [viewYear, setViewYear] = useState(function() { return String(new Date().getFullYear()); });
   var [showMonthlyDetail, setShowMonthlyDetail] = useState(false);
-  var [xlPreview, setXlPreview] = useState(null);
+  var [xlRows, setXlRows] = useState(null);
+  var [xlPicks, setXlPicks] = useState({});
+  var setXlPreview = function(rows) { setXlRows(rows); setXlPicks({}); };
+  var planSheet = function(input, picks) {
+    var groups = new Map(), rows = [], conflicts = [], pending = 0;
+    (input || []).forEach(function(row) {
+      if (!groups.has(row.month)) groups.set(row.month, []);
+      var options = groups.get(row.month);
+      if (!options.some(function(e) { return e.workRVU === row.workRVU &&
+        e.splitRVU === row.splitRVU && e.cases === row.cases; })) options.push(row);
+    });
+    groups.forEach(function(options, month) {
+      if (options.length > 1) conflicts.push({ month: month, options: options });
+      var selected = options.length === 1 ? options[0] : options[picks[month]];
+      if (selected) rows.push(selected);
+      else pending++;
+    });
+    return { rows: rows, conflicts: conflicts, pending: pending, count: groups.size };
+  };
+  var xlPlan = useMemo(function() { return planSheet(xlRows, xlPicks); }, [xlRows, xlPicks]);
+  var xlPreview = xlRows ? xlPlan.rows : null;
   var [xlError, setXlError] = useState("");
   var [xlSheet, setXlSheet] = useState(0);
   var [xlSheets, setXlSheets] = useState([]);
@@ -235,7 +255,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
   };
 
   var importXlData = function(mode) {
-    if (!xlPreview || xlPreview.length === 0) return;
+    if (!xlPreview || xlPreview.length === 0 || xlPlan.pending) return;
     // Replace All drops every saved month that is not in this file - say
     // which ones before doing it.
     if (mode === "replace") {
@@ -261,7 +281,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     setXlPreview(null);
     setXlRawWb(null);
     setXlSheets([]);
-    setXlError("Imported " + xlPreview.length + " months (" + total.toFixed(0) + " total wRVUs)");
+    setXlError("Imported " + xlPreview.length + (xlPreview.length === 1 ? " month (" : " months (") + total.toFixed(0) + " total wRVUs)");
     setTimeout(function() { setXlError(""); }, 4000);
   };
 
@@ -575,7 +595,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 700, color: "var(--accent-green)" }}>Excel Import Preview</div>
-          <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{xlPreview ? xlPreview.length : 0} months found</div>
+          <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{xlPlan.count} months found</div>
         </div>
         <button onClick={function() { setXlPreview(null); setXlRawWb(null); setXlSheets([]); setXlError(""); }} style={{ minWidth: 44, minHeight: 44, padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>Cancel</button>
       </div>
@@ -590,10 +610,24 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         </div>
       </div>}
 
-      {xlPreview && <div style={{ marginTop: 10, color: "var(--text-muted)", fontSize: 13, lineHeight: 1.5, overflowWrap: "anywhere" }}>{xlPreview.mapping}</div>}
+      {xlRows && <div style={{ marginTop: 10, color: "var(--text-muted)", fontSize: 13, lineHeight: 1.5, overflowWrap: "anywhere" }}>{xlRows.mapping}</div>}
       {!xlPreview && <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 8, background: "var(--bg-inset)", color: "var(--text-muted)", fontSize: 13, textAlign: "center" }}>This sheet has no rows to import. Pick another sheet above.</div>}
 
-      {xlPreview && <>
+      {xlPlan.conflicts.map(function(group) {
+        return <div key={group.month} style={{ marginTop: 12 }}>
+          <div style={S.cardLabel}>Choose one row for {group.month}</div>
+          {group.options.map(function(row, i) {
+            var selected = xlPicks[group.month] === i;
+            return <button key={i} aria-pressed={selected} onClick={function() {
+              setXlPicks(function(prev) { return { ...prev, [group.month]: i }; });
+            }} style={{ ...S.secondaryBtn, minHeight: 44, minWidth: 44, width: "100%", marginTop: 6, whiteSpace: "normal", overflowWrap: "anywhere" }}>
+              {selected ? "Selected / " : ""}Work {row.workRVU} / Call {row.splitRVU} / Cases {row.cases}
+            </button>;
+          })}
+        </div>;
+      })}
+      {xlPlan.pending > 0 && <div role="status" style={{ marginTop: 10 }}>Choose a row for each repeated month to see totals and import.</div>}
+      {xlPreview && (xlPlan.pending ? null : <>
       {/* Preview table */}
       <div style={{ maxHeight: 280, overflowY: "auto", marginTop: 10, scrollbarWidth: "thin" }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 0, fontSize: 10, color: "var(--text-dim)", padding: "4px 0", borderBottom: "1px solid var(--border-default)", fontWeight: 600 }}>
@@ -627,7 +661,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         {instData.length > 0 && <button onClick={function() { importXlData("merge"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))" }}>Merge ({xlPreview.length} months)</button>}
         <button onClick={function() { importXlData("replace"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: instData.length > 0 ? "linear-gradient(135deg, var(--fill-call), var(--fill-call-end))" : "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))" }}>{instData.length > 0 ? "Replace All" : "Import " + xlPreview.length + " months"}</button>
       </div>
-      </>}
+      </>)}
     </div>}
 
     {showAdd && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.3)", marginBottom: 12 }}>

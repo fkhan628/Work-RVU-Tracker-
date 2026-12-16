@@ -1102,6 +1102,31 @@ const COMP_MONEY_PIN = 8;
   check("5f-3b: Compare's Excel import - reader.onerror sets the banner and clears busy, onload clears busy, and the preview panel opens on xlPanel (= !!xlPreview || (!!xlRawWb && xlSheets.length > 1)) so the sheet chooser survives a sheet with no rows, and the open panel reads xlPreview only under an xlPreview guard",
     xb.length === 0, xb.join(", "));
   {
+    const vm = require("vm"), noop = () => {}, c = vm.createContext({ editRow: null, confirm: () => true,
+      setXlPreview: noop, setXlRawWb: noop, setXlSheets: noop, setTimeout: noop, setXlError: s => { c.toast = s; },
+      upd: f => { c.data = f(c.data); c.writes++; } });
+    for (const k of ["planSheet", "importXlData"]) {
+      const fn = declFn(k);
+      if (fn) c[k] = vm.runInContext("(" + csrc.slice(fn.start, fn.end) + ")", c);
+    }
+    const a = {month:"2026-01", workRVU:100, splitRVU:20, cases:1}, b = { ...a, splitRVU:0 };
+    const run = (mode, input, choices) => {
+      c.toast = ""; c.writes = 0; c.data = { institutionData: [{ ...b, month:"2025-12" }] };
+      c.xlPlan = c.planSheet ? c.planSheet(input, choices) : { rows: input };
+      c.xlPreview = c.xlPlan.rows;
+      c.importXlData(mode);
+      return { writes:c.writes, rows:JSON.parse(JSON.stringify(c.data.institutionData)), toast:c.toast };
+    };
+    const open = run("merge", [a,b], {}), merged = run("merge", [a,b], {"2026-01":0});
+    const replaced = run("replace", [a,b], {"2026-01":1}), exact = run("replace", [a,{...a}], {});
+    check("A17: Compare requires a choice for repeated months and uses one list for saving and totals",
+      !open.writes && !open.toast && merged.rows.length === 2 && merged.rows[1].splitRVU === 20 &&
+      merged.toast === "Imported 1 month (120 total wRVUs)" && replaced.rows.length === 1 &&
+      replaced.rows[0].splitRVU === 0 && replaced.toast === "Imported 1 month (100 total wRVUs)" &&
+      exact.rows.length === 1 && exact.toast === merged.toast &&
+      !run("replace",[a,{...a,cases:2}],{}).writes, JSON.stringify(open));
+  }
+  {
     const vm = require("vm"), XLSX = require("xlsx"), ctx = vm.createContext({ XLSX });
     for (const k of ["excelDateToYM", "parseExcelSheet", "importXlData"]) {
       const fn = declFn(k);
@@ -1114,7 +1139,7 @@ const COMP_MONEY_PIN = 8;
     };
     const h = ["Month", "Work RVU", "Cases"], m = "2026-01";
     const first = read([h, [m,100,12]]), noop = () => {};
-    Object.assign(ctx, { xlPreview: first, data: {}, editRow: null, upd: f => { ctx.data = f(ctx.data); },
+    Object.assign(ctx, { xlPreview: first, xlPlan: { pending: 0 }, data: {}, editRow: null, upd: f => { ctx.data = f(ctx.data); },
       setXlPreview: noop, setXlRawWb: noop, setXlSheets: noop, setXlError: noop, setTimeout: noop });
     ctx.importXlData("merge");
     const saved = JSON.parse(JSON.stringify(ctx.data.institutionData || []))[0];
@@ -1140,7 +1165,7 @@ const COMP_MONEY_PIN = 8;
     const conflict = read([["Month","Work RVU","Split Work RVUs","Other Call"],[m,100,10,20]]);
     const nested = panel.length === 1 && deep(panel[0].right, n => n.type === "JSXExpressionContainer" &&
       n.expression.type === "MemberExpression" && n.expression.property.name === "mapping" &&
-      ["xlPreview","xlRows"].includes(n.expression.object.name)).length === 1;
+      n.expression.object.name === "xlRows").length === 1;
     check("A10: statement headings, column A dates, explicit preview mapping and safe Merge",
       nested && samples.every(x => x.count === 1 && x.saved.month === m && x.saved.workRVU === 400 && x.saved.splitRVU === 50 &&
         x.saved.cases === 30 && !("mapping" in x.saved) && x.mapping.includes("Work: Work RVUs") &&
@@ -2829,7 +2854,7 @@ function paintDeclaration(line) {
   // 5f-27. Count the action handlers, excluding the two year chip
   // declarations per view. Keep the SVG's touch areas out of this gate.
   const monthlyIssues = [];
-  for (const [file, count] of [["analytics.js", 9], ["compare.js", 10]]) {
+  for (const [file, count] of [["analytics.js", 9], ["compare.js", 11]]) {
     const actions = targets[file];
     if (actions.size !== count) monthlyIssues.push(file + ": " + actions.size + " of " + count + " actions");
     for (const handler of actions.keys()) if (!fits(file, handler)) monthlyIssues.push(file + ": " + handler);

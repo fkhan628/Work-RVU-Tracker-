@@ -1469,6 +1469,11 @@ the per-file gates below. Run it after EVERY file change.
   infer Call or Cases by position. Reject invalid numbers and fractional
   cases. Accept properly grouped thousands in text.
 
+- A17 (ASSET_V 113). Compare groups statement rows before preview.
+  Count identical copies once. Require a choice when work, call or cases
+  differ. Reset choices per file and sheet. Use the selected rows for
+  totals, Merge, Replace All, dropped-month confirmation and success.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
