@@ -1495,6 +1495,11 @@ the per-file gates below. Run it after EVERY file change.
   of work as Home, including directorships. Snooze hides the Home nudge
   only. The last backup date in More still shows its actual age.
 
+- A15 (ASSET_V 120). Validate the entire Acute JSON import before
+  writing. Accept months 01 to 12, a shifts object with distinct trimmed
+  names and finite nonnegative numbers or plain decimal strings including
+  zero. Leave all months untouched on any error. No store migration.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

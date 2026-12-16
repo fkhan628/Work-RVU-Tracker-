@@ -6434,6 +6434,25 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src = settingsSrc, n = findDeclared(parser.parse(src,AST_OPTS),"doAcuteImport");
+    const run = (m, key = "2026-11") => {
+      let writes = 0, data = {acuteMonths:{"2026-11":{pool:118,shifts:{A:7}}}}, msg = "";
+      vm.runInNewContext("(" + src.slice(n.start,n.end) + ")()", {
+        acuteImportText: JSON.stringify({acuteMonths:{"2026-10":{pool:10,shifts:{}},[key]:m}}),
+        setAcuteImportStatus:s=>{msg=s;}, setAcuteImportText:()=>{}, upd:f=>{writes++; data=f(data);}
+      });
+      return {writes, msg, saved:JSON.parse(JSON.stringify(data.acuteMonths))};
+    };
+    const ok = run({pool:"0",shifts:{" A ":"0",B:1.5}});
+    const bad = [{pool:"1,200",shifts:{}},{pool:"8x",shifts:{}},{pool:2,shifts:{A:7,"A ":8}},
+      {pool:2,shifts:{A:"2x"}},{pool:1,shifts:[]},{pool:2},{pool:-1,shifts:{}}].map(m=>run(m));
+    bad.push(run({pool:2,shifts:{}},"2026-13"));
+    check("A15: reject a whole Acute import on a bad month, quantity, shifts shape or name collision",
+      bad.every(r=>!r.writes && !r.saved["2026-10"] && r.saved["2026-11"].pool === 118 && r.msg.includes("Nothing was imported")) &&
+      ok.writes === 1 && ok.saved["2026-11"].pool === 0 && ok.saved["2026-11"].shifts.A === 0 &&
+      ok.saved["2026-11"].shifts.B === 1.5, JSON.stringify(bad.map(r=>r.writes)));
+  }
+  {
     const line = (settingsSrc.match(/var due = (backupNudgeDue\([^\n]+)\;/) || [])[1];
     const due = (dirEntries, date) => line && vm.runInNewContext(line, {
       backupNudgeDue:sb.backupNudgeDue, todayLocal:() => "2026-12-15", dirEntriesOf:sb.dirEntriesOf,

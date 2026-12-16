@@ -532,24 +532,33 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !parsed.acuteMonths || typeof parsed.acuteMonths !== "object" || Array.isArray(parsed.acuteMonths)) {
       setAcuteImportStatus("Import failed: missing acuteMonths object. Nothing was imported."); return;
     }
+    var quantity = function(v) {
+      if (typeof v === "string" && /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(v.trim())) v = Number(v);
+      return Number.isFinite(v) && v >= 0 ? v : null;
+    };
     var cleanMonths = {};
-    var namesSeen = {};
+    var namesSeen = Object.create(null);
     var monthKeys = Object.keys(parsed.acuteMonths);
     for (var i = 0; i < monthKeys.length; i++) {
       var mk = monthKeys[i];
-      if (!/^\d{4}-\d{2}$/.test(mk)) { setAcuteImportStatus("Import failed: bad month key \"" + mk + "\" (expected YYYY-MM). Nothing was imported."); return; }
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mk)) { setAcuteImportStatus("Import failed: bad month key \"" + mk + "\" (expected YYYY-MM). Nothing was imported."); return; }
       var m = parsed.acuteMonths[mk];
       if (!m || typeof m !== "object" || Array.isArray(m)) { setAcuteImportStatus("Import failed: month " + mk + " is not an object. Nothing was imported."); return; }
-      var pool = typeof m.pool === "string" ? parseFloat(m.pool) : m.pool;
-      if (typeof pool !== "number" || isNaN(pool) || pool < 0) { setAcuteImportStatus("Import failed: month " + mk + " has an unreadable pool value. Nothing was imported."); return; }
+      var pool = quantity(m.pool);
+      if (pool === null) { setAcuteImportStatus("Import failed: month " + mk + " needs a nonnegative pool without commas. Nothing was imported."); return; }
+      if (!m.shifts || typeof m.shifts !== "object" || Array.isArray(m.shifts)) {
+        setAcuteImportStatus("Import failed: month " + mk + " needs a shifts object. Nothing was imported."); return;
+      }
       var shifts = {};
-      var sk = Object.keys(m.shifts || {});
+      var sk = Object.keys(m.shifts);
       for (var j = 0; j < sk.length; j++) {
         var nm = String(sk[j]).trim();
         if (!nm) { setAcuteImportStatus("Import failed: month " + mk + " has an empty partner name. Nothing was imported."); return; }
-        var sv = m.shifts[sk[j]];
-        if (typeof sv === "string") sv = parseFloat(sv);
-        if (typeof sv !== "number" || isNaN(sv) || sv < 0) { setAcuteImportStatus("Import failed: month " + mk + " has an unreadable shift count for " + nm + ". Nothing was imported."); return; }
+        if (nm === "__proto__" || Object.prototype.hasOwnProperty.call(shifts, nm)) {
+          setAcuteImportStatus("Import failed: check partner name " + nm + " in " + mk + ". Use unique names. Nothing was imported."); return;
+        }
+        var sv = quantity(m.shifts[sk[j]]);
+        if (sv === null) { setAcuteImportStatus("Import failed: month " + mk + " has an unreadable shift count for " + nm + ". Nothing was imported."); return; }
         shifts[nm] = sv;
         namesSeen[nm] = true;
       }
