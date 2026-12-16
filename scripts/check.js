@@ -2380,7 +2380,7 @@ function paintDeclaration(line) {
     (moreSrc.match(/disabled=\{/g) || []).length === 8 &&
     (moreSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 8 &&
     !/var\(--accent-(red|violet-deep)\)/.test(moreSrc) &&
-    (moreSrc.match(/var\(--accent-red-soft\)/g) || []).length === 9 &&
+    (moreSrc.match(/var\(--accent-red-soft\)/g) || []).length === 10 &&
     /onClick=\{doShare\}[^\n]*color: "var\(--accent-violet\)"/.test(moreSrc) &&
     ["text-muted", "accent-red-soft", "accent-violet"].every(k => ["bg-base", "bg-card", "bg-inset"].every(bg => legible(k, bg))) &&
     [dark, light].every(t => onTint(t, "accent-red-soft", "bg-card", t["wash-danger-subtle"])));
@@ -6433,6 +6433,24 @@ if (sb) {
   // or has more cells than the file's header, that note is FIRST and the
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
+  {
+    const ast = parser.parse(settingsSrc, AST_OPTS);
+    const fn = findDeclared(ast,"commitNumeric") || findDeclared(ast,"onNumericChange");
+    const run = raw => {
+      let saved = 75, writes = 0;
+      const commit = vm.runInNewContext("(" + settingsSrc.slice(fn.start,fn.end) + ")", {
+        settings:{ratePerRVU:saved}, set:(k,n)=>{saved=n;writes++;}, payAmountText:sb.payAmountText
+      });
+      commit(raw,()=>{},"ratePerRVU");
+      return {saved,writes};
+    };
+    const bad = ["10,50","40.5.9","12x","1,00,000","1,","1e3","-2",".","1."];
+    check("A9: refuse partial decimal text in typed rate and compensation forms, preserve grouped values and zero",
+      bad.every(v=>sb.payAmountText(v) === null && !run(v).writes) && run("1,200.50").saved === 1200.5 &&
+      run(".5").saved === 0.5 && run("").saved === 0 && run("0").saved === 0 &&
+      sb.payTypeFromForm({flat:"10,50"}).flat === null && sb.payTypeFromForm({stipend:""}).stipend === 0 &&
+      (settingsSrc.match(/onBlur=\{\(\) => commitNumeric\(/g) || []).length === 3, JSON.stringify(run("40,50")));
+  }
   {
     const src = settingsSrc, n = findDeclared(parser.parse(src,AST_OPTS),"doAcuteImport");
     const run = (m, key = "2026-11") => {

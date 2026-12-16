@@ -3655,9 +3655,14 @@ function payRepriceSummary(pairs) {
 // --- The typed rates editor's form (strings as typed; parsed ONCE on Save) ---
 // form: { effective: "YYYY-MM-DD" | "", original: bool (the Original has no
 // date), label, types: [{ key, label, hours, flat, stipend, stipendLabel,
-// ci: bool, hourly, thrH, thrM }] }. Amounts: commas stripped, then the
-// whole string must be a number (payNum) - "12abc" is refused, not read as 12.
-function payAmountText(s) { return payNum(typeof s === "string" ? s.replace(/,/g, "") : s); }
+// ci: bool, hourly, thrH, thrM }] }. Read a complete decimal. A comma
+// may group thousands but cannot substitute for the decimal point.
+function payAmountText(s) {
+  if (typeof s !== "string") return payNum(s);
+  var t = s.trim();
+  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?|\.\d+)$/.test(t)) return null;
+  return payNum(t.replace(/,/g, ""));
+}
 function payNewTypeKey() { return "t-" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 function payTypedFormFromVersion(v) {
   var types = payRateTypes(v).map(function(t) {

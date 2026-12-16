@@ -1500,6 +1500,12 @@ the per-file gates below. Run it after EVERY file change.
   names and finite nonnegative numbers or plain decimal strings including
   zero. Leave all months untouched on any error. No store migration.
 
+- A9 (ASSET_V 121). Typed rate fields and the compensation rate and
+  goals require complete nonnegative decimals. Allow valid US thousands
+  grouping. Compensation and goals keep drafts until blur or Enter, revert
+  invalid edits and treat clearing as zero. Keep saved shift prices and
+  the separate wRVU override and directorship parsers unchanged.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

@@ -1005,6 +1005,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
         : <div style={S.fieldGroup}><label style={S.fieldLabel}>Starts on</label><input type="date" value={f.effective} onChange={function(e) { setField("effective", e.target.value); }} style={S.dateInput} /></div>}
       <div style={S.fieldGroup}><label style={S.fieldLabel}>Label (optional)</label><input type="text" value={f.label} onChange={function(e) { setField("label", e.target.value); }} style={{ ...S.searchInput, padding: "10px 12px" }} /></div>
       <div style={S.fieldLabel}>Shift types</div>
+      <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>Use a decimal point for amounts, for example 40.50 or 1,200.50.</div>
       {f.types.map(function(t, i) {
         var parsed = payTypeFromForm(t);
         return (<div key={t.key} style={{ marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--border-default)" }}>

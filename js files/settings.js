@@ -654,12 +654,19 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     });
     closeAcuteEditor();
   };
-  var onNumericChange = function(raw, setText, key) {
-    var v = raw.replace(/[^0-9.]/g, "");
-    setText(v);
-    if (v === "") { set(key, 0); return; }
-    var n = parseFloat(v);
-    if (!isNaN(n) && n >= 0) set(key, n);
+  var invalidAmount = function(s) { return s !== "" && payAmountText(s) === null; };
+  var amountHint = function(s) {
+    return invalidAmount(s) ? <div role="status" style={{ color: "var(--accent-red-soft)", fontSize: 13 }}>
+      Use a decimal point, for example 40.50 or 1,200.50. The saved value is unchanged.
+    </div> : null;
+  };
+  var numericKey = function(e) { if (e.key === "Enter") e.currentTarget.blur(); };
+  var commitNumeric = function(raw, setText, key) {
+    var n = raw === "" ? 0 : payAmountText(raw);
+    var current = settings[key] || 0;
+    if (n !== null && n !== current) set(key, n);
+    var display = n === null ? current : n;
+    setText(display ? String(display) : "");
   };
   // wRVU editor: a row commits its typed draft on blur or Enter (Escape
   // reverts) only when the text changed; rvuOverrideFromText (utils.js) is
@@ -973,10 +980,10 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       </div>}
     </div>
 
-    <div style={S.card}><div style={S.cardLabel}>Compensation Rate</div><div style={S.fieldGroup}><label style={S.fieldLabel}>$ per wRVU</label><input type="text" inputMode="decimal" value={rateText} onChange={e => onNumericChange(e.target.value, setRateText, "ratePerRVU")} onBlur={function() { setRateText(settings.ratePerRVU === 0 ? "" : String(settings.ratePerRVU)); }} placeholder="0" style={S.numberInput} /></div></div>
+    <div style={S.card}><div style={S.cardLabel}>Compensation Rate</div><div style={S.fieldGroup}><label style={S.fieldLabel}>$ per wRVU</label><input type="text" inputMode="decimal" value={rateText} onChange={e => setRateText(e.target.value)} onBlur={() => commitNumeric(rateText, setRateText, "ratePerRVU")} onKeyDown={numericKey} aria-invalid={invalidAmount(rateText)} placeholder="0" style={S.numberInput} />{amountHint(rateText)}</div></div>
     <div style={S.card}><div style={S.cardLabel}>Yearly Goals</div>
-      <div style={S.fieldGroup}><label style={S.fieldLabel}>OR / Tracked goal (logged cases)</label><input type="text" inputMode="decimal" value={goalText} onChange={e => onNumericChange(e.target.value, setGoalText, "annualGoal")} onBlur={function() { setGoalText(settings.annualGoal === 0 ? "" : String(settings.annualGoal)); }} placeholder="0" style={S.numberInput} /></div>
-      {reconSeen.current && <div style={S.fieldGroup}><label style={S.fieldLabel}>Reconciliation goal (total incl. call + clinic)</label><input type="text" inputMode="decimal" value={reconGoalText} onChange={e => onNumericChange(e.target.value, setReconGoalText, "reconGoal")} onBlur={function() { setReconGoalText(!settings.reconGoal ? "" : String(settings.reconGoal)); }} placeholder="0" style={S.numberInput} /></div>}
+      <div style={S.fieldGroup}><label style={S.fieldLabel}>OR / Tracked goal (logged cases)</label><input type="text" inputMode="decimal" value={goalText} onChange={e => setGoalText(e.target.value)} onBlur={() => commitNumeric(goalText, setGoalText, "annualGoal")} onKeyDown={numericKey} aria-invalid={invalidAmount(goalText)} placeholder="0" style={S.numberInput} />{amountHint(goalText)}</div>
+      {reconSeen.current && <div style={S.fieldGroup}><label style={S.fieldLabel}>Reconciliation goal (total incl. call + clinic)</label><input type="text" inputMode="decimal" value={reconGoalText} onChange={e => setReconGoalText(e.target.value)} onBlur={() => commitNumeric(reconGoalText, setReconGoalText, "reconGoal")} onKeyDown={numericKey} aria-invalid={invalidAmount(reconGoalText)} placeholder="0" style={S.numberInput} />{amountHint(reconGoalText)}</div>}
       <div style={S.fieldGroup}><label style={S.fieldLabel}>Year Start Date</label><input type="date" value={settings.yearStart} onChange={e => set("yearStart", e.target.value)} style={S.dateInput} /><div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>{"Repeats every year. Current year: " + fmt(curYS) + " to " + (curFY ? fmt(curFY.end) : "") + "."}</div></div></div>
 
     {showAcute ? <>
