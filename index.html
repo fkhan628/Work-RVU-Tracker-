@@ -22,7 +22,7 @@
        (build reports must state the value). The cpt-data preload is written
        from the same constant so its URL can never drift from the script tag
        below (a drift means the 700KB database downloads twice). -->
-  <script>var ASSET_V = "103";</script>
+  <script>var ASSET_V = "104";</script>
   <link rel="preload" href="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js" as="script" crossorigin>
   <link rel="preload" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js" as="script" crossorigin>
   <link rel="preload" href="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" as="script" crossorigin>
@@ -30,16 +30,28 @@
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-    body { background: #0f172a; }
-    body.light-mode { background: #f1f5f9; }
-    #pin-lock { display: none; position: fixed; inset: 0; z-index: 10000; background: #0f172a; }
+    :root {
+      --boot-page: #0f172a;
+      --boot-page-light: #f1f5f9;
+      --boot-track: #1e293b;
+      --boot-spinner: #0ea5e9;
+      --boot-label: #475569;
+      --boot-title: #e2e8f0;
+      --boot-message: #94a3b8;
+      --boot-retry: #0369a1;
+      --boot-on-retry: #fff;
+      --boot-detail: #64748b;
+    }
+    body { background: var(--boot-page); }
+    body.light-mode { background: var(--boot-page-light); }
+    #pin-lock { display: none; position: fixed; inset: 0; z-index: 10000; background: var(--boot-page); }
     #app-loader { display: flex; align-items: center; justify-content: center; height: 100vh; flex-direction: column; gap: 16px; padding: 0 24px; text-align: center; }
-    #app-loader .spinner { width: 36px; height: 36px; border: 3px solid #1e293b; border-top-color: #0ea5e9; border-radius: 50%; animation: spin 0.8s linear infinite; }
-    #app-loader .label { color: #475569; font-family: -apple-system, sans-serif; font-size: 13px; }
-    #app-loader .title { color: #e2e8f0; font: 600 17px -apple-system, sans-serif; }
-    #app-loader .msg { color: #94a3b8; font: 14px/1.45 -apple-system, sans-serif; max-width: 320px; }
-    #app-loader .retry { min-height: 44px; padding: 0 32px; border: none; border-radius: 10px; background: #0369a1; color: #fff; font: 600 16px -apple-system, sans-serif; cursor: pointer; }
-    #app-loader .det { color: #64748b; font: 11px/1.4 ui-monospace, Menlo, monospace; max-width: 320px; word-break: break-all; }
+    #app-loader .spinner { width: 36px; height: 36px; border: 3px solid var(--boot-track); border-top-color: var(--boot-spinner); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    #app-loader .label { color: var(--boot-label); font-family: -apple-system, sans-serif; font-size: 13px; }
+    #app-loader .title { color: var(--boot-title); font: 600 17px -apple-system, sans-serif; }
+    #app-loader .msg { color: var(--boot-message); font: 14px/1.45 -apple-system, sans-serif; max-width: 320px; }
+    #app-loader .retry { min-height: 44px; padding: 0 32px; border: none; border-radius: 10px; background: var(--boot-retry); color: var(--boot-on-retry); font: 600 16px -apple-system, sans-serif; cursor: pointer; }
+    #app-loader .det { color: var(--boot-detail); font: 11px/1.4 ui-monospace, Menlo, monospace; max-width: 320px; word-break: break-all; }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>

@@ -805,6 +805,11 @@ the per-file gates below. Run it after EVERY file change.
   --text-primary; Top Encounters heading and descriptions --text-muted;
   its stat tiles are --bg-inset theme tiles. Its month input ignores
   a cleared value and keeps the previous month (check.js 5f-8).
+- Startup colours (ASSET_V 104, H1, 5f-29a): index.html defines --boot-*
+  before the loader. Both PIN wrappers carry their own --pin-* values.
+  The standalone data alert carries --notice-*. None needs styles.js.
+  Keep the static theme meta literal, the lock dark and the status values
+  matched to the shell. 5f-15, 5f-16 and 5f-24 check resolved colours.
 - Theme colours (styles.js): every token has a value in BOTH the :root
   (dark) and body.light-mode blocks. Text on a theme surface uses a token -
   the --text-* greys or an --accent-* hue (sky, green, amber, violet, red,
@@ -819,17 +824,18 @@ the per-file gates below. Run it after EVERY file change.
   Call Pay blocking line (red) and warning (amber) sit side by side (they
   also carry Directorships' "x " / "! " prefixes - callpay.js probLine, the
   one renderer, check.js 5f-14), and amber must stay apart from green (the
-  pace verdicts) - re-check both pairs before moving either. Literals stay
-  for fills under white text (every such fill colour, both gradient stops,
-  is at least 4.5:1 with white in both themes: blue #0369a1, gradients
+  pace verdicts) - re-check both pairs before moving either. H2 (ASSET_V
+  104, 5f-29b): name solid and gradient actions separately from text,
+  rings, chart marks and washes. Use --on-fill with --fill-* actions
+  and --on-confirm with --fill-confirm. Fills under white text (both stops)
+  are at least 4.5:1 with white in both themes: blue #0369a1, gradients
   #0369a1 to #075985, never #0ea5e9 at 2.77:1 or var(--accent-sky), which is
   #0ea5e9 in dark; green #047857 to #065f46 for Logged and Compare import /
   merge; violet #7c3aed to #6d28d9 for Log Call, Copy Summary and Compare
-  save / replace; red #dc2626 for History's swipe Delete; check.js 5f-16),
-  chart marks, most borders (the Log Private / Call radio rings and the
-  directorship status pill follow their token text colour), rgba tints, the
-  data-URI select chevrons, and everything exported (directorship PDF,
-  Excel, CSV). Trends has no hard-coded dark surface: Goal Pace and Case Mix
+  save / replace; red #dc2626 for History's swipe Delete; check.js 5f-16.
+  Border RGB roles keep each use's alpha. Keep paper previews white with
+  black ink. Exported PDF, Excel, CSV and signature drawing stay separate.
+  Trends has no hard-coded dark surface: Goal Pace and Case Mix
   use --card-main-from/to and --border-default, bar tracks --bg-track-deep,
   the monthly-goal marker --mark-goal; Home's goal tracks are --bg-track and
   its resting month bars --bar-rest-from/to; the grey "no credit" /

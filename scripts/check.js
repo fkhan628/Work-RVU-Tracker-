@@ -2075,6 +2075,27 @@ const COMP_MONEY_PIN = 8;
   check("5f-25: Log reveals the selected chip on mount using only the strip's horizontal scroll", !bad.length, bad.join(", "));
 }
 
+// 5f-29a. These three surfaces can paint before styles.js. Resolve their
+// own scoped declarations for the same static colour checks as before.
+function earlyPaint(src, prefix) {
+  const roles = {};
+  const def = new RegExp("--" + prefix + "-([a-z-]+):\\s*([^;]+);", "g");
+  const use = new RegExp("var\\(--" + prefix + "-([a-z-]+)\\)", "g");
+  let m;
+  while ((m = def.exec(src))) roles[m[1]] = m[2];
+  return { roles, source: src.replace(use, (v, k) => roles[k] || v) };
+}
+const bootPaint = earlyPaint(html, "boot");
+const pinPaintSrc = fs.readFileSync(path.join(JS_DIR, "crypto.js"), "utf8");
+const pinPaintCheck = earlyPaint(pinPaintSrc, "pin");
+const noticePaint = earlyPaint(utils, "notice");
+check("5f-29a: loader, both PIN forms and standalone alert carry their colours before app CSS",
+  html.indexOf("--boot-page:") > html.indexOf("<style>") && html.indexOf("--boot-page:") < html.indexOf("</style>") &&
+  (pinPaintSrc.match(/lockEl\.innerHTML = '<div style="' \+ pinPaint \+/g) || []).length === 2 &&
+  utils.includes('bar.style.cssText = "--notice-surface:') &&
+  [bootPaint, pinPaintCheck, noticePaint].every((p, i) =>
+    Object.keys(p.roles).length === [10, 15, 4][i] && !/var\(--(?:boot|pin|notice)-/.test(p.source)));
+
 // 5f-13. Theme colour tokens (CLAUDE.md "Theme colours"). styles.js gives
 // every token a value in BOTH the :root (dark) and body.light-mode blocks,
 // and every var(--x) a js file uses is one of them (an undefined token
@@ -2089,7 +2110,7 @@ const COMP_MONEY_PIN = 8;
 // and no style background is a slate dark-surface literal (the hidden scan
 // buttons aside): text and surfaces on a theme card use tokens. Syntactic -
 // a hex held in a variable is not seen; fills under white text, chart marks,
-// borders, tints and exports keep their literals.
+// borders and tints move to paint roles. Exports keep their literals.
 {
   const THEME_DARK = {
     "accent-sky": "#0ea5e9", "accent-sky-soft": "#38bdf8", "accent-green": "#10b981", "accent-green-soft": "#34d399",
@@ -2139,7 +2160,11 @@ const COMP_MONEY_PIN = 8;
   jsFiles.forEach(f => {
     const src = fs.readFileSync(path.join(JS_DIR, f), "utf8");
     let m; const re = /var\(--([a-z0-9-]+)\)/g;
-    while ((m = re.exec(src))) if (!(m[1] in dark) || !(m[1] in light)) used[f + ": var(--" + m[1] + ")"] = true;
+    while ((m = re.exec(src))) {
+      if (f === "crypto.js" && m[1].startsWith("pin-") && pinPaintCheck.roles[m[1].slice(4)]) continue;
+      if (f === "utils.js" && m[1].startsWith("notice-") && noticePaint.roles[m[1].slice(7)]) continue;
+      if (!(m[1] in dark) || !(m[1] in light)) used[f + ": var(--" + m[1] + ")"] = true;
+    }
   });
   Object.keys(used).forEach(u => bad.push(u + " is not defined in both theme blocks"));
   const FORBID = {};
@@ -2218,7 +2243,7 @@ const COMP_MONEY_PIN = 8;
     legible("text-muted", "bg-inset") &&
     [dark, light].every(t => onTint(t, "text-muted", "bg-base", t["tag-bg"]) &&
       onTint(t, "text-muted", "bg-card", t["tag-bg"]) &&
-      onTint(t, "text-muted", "bg-base", "rgba(14,165,233,0.15)")));
+      onTint(t, "text-muted", "bg-base", t["wash-primary-selected"])));
   // 5f-13c. More has one page. Its embedded Directorships card inherits
   // the caption rule. Only Settings' own action labels are checked here.
   const moreSrc = fs.readFileSync(path.join(JS_DIR, "settings.js"), "utf8");
@@ -2230,7 +2255,7 @@ const COMP_MONEY_PIN = 8;
     (moreSrc.match(/var\(--accent-red-soft\)/g) || []).length === 9 &&
     /onClick=\{doShare\}[^\n]*color: "var\(--accent-violet\)"/.test(moreSrc) &&
     ["text-muted", "accent-red-soft", "accent-violet"].every(k => ["bg-base", "bg-card", "bg-inset"].every(bg => legible(k, bg))) &&
-    [dark, light].every(t => onTint(t, "accent-red-soft", "bg-card", "rgba(239,68,68,0.05)")));
+    [dark, light].every(t => onTint(t, "accent-red-soft", "bg-card", t["wash-danger-subtle"])));
   check("5f-13d: Acute table and empty state use readable captions on the page and card",
     readablePages("acute.js", 2) &&
     ["bg-base", "bg-card"].every(bg => legible("text-muted", bg)));
@@ -2243,11 +2268,11 @@ const COMP_MONEY_PIN = 8;
     ["selected-from", "bg-card"].every(bg =>
       ["selected-code", "text-muted", "text-primary", "accent-star", "accent-sky", "accent-green"].every(k => legible(k, bg)) &&
       [dark, light].every(t => onTint(t, "text-muted", bg, t["tag-bg"]) &&
-        onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.12)"))) &&
+        onTint(t, "accent-sky-soft", bg, t["tag-primary-active"]))) &&
     logText.includes('color: isCall ? "var(--accent-violet)" : "var(--accent-sky-soft)"') &&
     [dark, light].every(t => ["card-main-from", "card-main-to"].every(bg =>
-      onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.15)") &&
-      onTint(t, "accent-violet", bg, "rgba(139,92,246,0.15)"))) &&
+      onTint(t, "accent-sky-soft", bg, t["tag-primary-selected"]) &&
+      onTint(t, "accent-violet", bg, t["tag-call-selected"]))) &&
     logText.includes('className="rvu-action" disabled={!cell}') &&
     logText.includes('onClick={saveTemplate} className="rvu-action" disabled={!tplName.trim()}') &&
     logText.includes('onClick={save} className={saved ? "" : "rvu-action"} disabled={!!saved || !saveReady}') &&
@@ -2267,9 +2292,9 @@ const COMP_MONEY_PIN = 8;
     paySrc.includes('var amber = "var(--accent-amber)"') &&
     ["bg-base", "bg-inset", "bg-card"].every(bg =>
       ["text-muted", "accent-red-soft", "accent-amber", "accent-green"].every(k => legible(k, bg)) &&
-      [dark, light].every(t => onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.15)") &&
-        onTint(t, "accent-sky-soft", bg, "rgba(14,165,233,0.12)") &&
-        onTint(t, "text-muted", bg, "rgba(14,165,233,0.12)"))));
+      [dark, light].every(t => onTint(t, "accent-sky-soft", bg, t["wash-primary-selected"]) &&
+        onTint(t, "accent-sky-soft", bg, t["wash-primary-active"]) &&
+        onTint(t, "text-muted", bg, t["wash-primary-active"]))));
   // 5f-13g. Both sets of SVG text use the inherited caption variable.
   // Read actual fill in the browser, not the surrounding element's color.
   const compareSrc = fs.readFileSync(path.join(JS_DIR, "compare.js"), "utf8");
@@ -2280,9 +2305,9 @@ const COMP_MONEY_PIN = 8;
     compareSrc.includes('className="rvu-action" disabled={xlLoading}') &&
     compareSrc.includes('className="rvu-action" disabled={!editMonth}') &&
     compareSrc.includes('color: xlError.startsWith("Imported") ? "var(--accent-green)" : "var(--accent-red-soft)"') &&
-    [dark, light].every(t => onTint(t, "accent-red-soft", "bg-base", "rgba(239,68,68,0.1)") &&
-      onTint(t, "accent-green", "bg-base", "rgba(16,185,129,0.1)") &&
-      onTint(t, "accent-green", "bg-card", "rgba(16,185,129,0.1)")));
+    [dark, light].every(t => onTint(t, "accent-red-soft", "bg-base", t["wash-danger-strong"]) &&
+      onTint(t, "accent-green", "bg-base", t["wash-success-strong"]) &&
+      onTint(t, "accent-green", "bg-card", t["wash-success-strong"])));
   // 5f-13h. The empty Home card has a violet tint. The rate caption
   // sits on a second tint over the 2% green Compensation card.
   const homeSrc = fs.readFileSync(path.join(JS_DIR, "dashboard.js"), "utf8");
@@ -2294,8 +2319,8 @@ const COMP_MONEY_PIN = 8;
       const layer = (bg, tint, a) => bg.map((x, i) => Math.round(x * (1 - a) + tint[i] * a));
       const green = [16, 185, 129], amber = [245, 158, 11];
       const card = layer(rgb(t["bg-base"]), green, 0.02);
-      return onTint(t, "accent-violet", "bg-base", "rgba(139,92,246,0.03)") &&
-        onTint(t, "text-muted", "bg-base", "rgba(139,92,246,0.03)") &&
+      return onTint(t, "accent-violet", "bg-base", t["wash-call-faint"]) &&
+        onTint(t, "text-muted", "bg-base", t["wash-call-faint"]) &&
         [green, amber].every(tint => ratio(rgb(t["text-muted"]), layer(card, tint, 0.08)) >= 4.5);
     }));
   // 5f-13i. Log hours Save is active for validation. Only the five
@@ -2315,19 +2340,19 @@ const COMP_MONEY_PIN = 8;
     dirViewSrc.includes('fl.level === "block" ? "x " : fl.level === "warn" ? "! " : "i "') &&
     dirViewSrc.includes('color: none ? "var(--text-secondary)" : "var(--text-faint)" }}>{"W"') &&
     ["bg-base", "bg-card"].every(bg => ["text-muted", "accent-red-soft", "global-90"].every(k => legible(k, bg))) &&
-    [dark, light].every(t => onTint(t, "accent-sky-soft", "bg-card", "rgba(14,165,233,0.15)") &&
-      onTint(t, "accent-sky", "bg-card", "rgba(14,165,233,0.06)") &&
-      onTint(t, t === dark ? "text-muted" : "text-faint", "bg-card", "rgba(148,163,184,0.08)") &&
-      onTint(t, "text-secondary", "bg-card", "rgba(148,163,184,0.15)")));
+    [dark, light].every(t => onTint(t, "accent-sky-soft", "bg-card", t["wash-primary-selected"]) &&
+      onTint(t, "accent-sky", "bg-card", t["wash-primary-soft"]) &&
+      onTint(t, t === dark ? "text-muted" : "text-faint", "bg-card", t["review-pad"]) &&
+      onTint(t, "text-secondary", "bg-card", t["review-stripe"])));
   // 5f-13j. Both modifier grids sit on the page. Selected buttons
   // tint the page, unselected buttons have an opaque card background.
   // 5f-20 pins the complete factor style and both grids.
   check("5f-13j: modifier factors use readable text on both plain and selected tiles",
     /modFactor: \{[^}]*color: "var\(--text-muted\)"/.test(ss) &&
     /modBtn: \{[^}]*background: "var\(--bg-card\)"/.test(ss) &&
-    /modBtnActive: \{[^}]*background: "rgba\(14,165,233,0\.15\)"/.test(ss) &&
+    /modBtnActive: \{[^}]*background: "var\(--wash-primary-selected\)"/.test(ss) &&
     legible("text-muted", "bg-card") &&
-    [dark, light].every(t => onTint(t, "text-muted", "bg-base", "rgba(14,165,233,0.15)")));
+    [dark, light].every(t => onTint(t, "text-muted", "bg-base", t["wash-primary-selected"])));
   // 5f-13k. The shared Undo toast is outside the page roots. 5f-8
   // protects its announcements and targets, 5f-13a the scoped rule.
   const toastSrc = fs.readFileSync(path.join(JS_DIR, "app.js"), "utf8")
@@ -2377,7 +2402,7 @@ const COMP_MONEY_PIN = 8;
 // meta; it runs when the lock shows (showPinScreen) or hides (unlock) and
 // from app.js's theme effect, after the body class is set.
 {
-  const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
+  const html = bootPaint.source;
   const cr = fs.readFileSync(path.join(JS_DIR, "crypto.js"), "utf8");
   const appSrc = fs.readFileSync(path.join(JS_DIR, "app.js"), "utf8");
   const cssBg = sel => { const m = html.match(new RegExp("\\n\\s*" + sel.replace(/[.#]/g, "\\$&") + " \\{[^}]*background: (#[0-9a-f]{6})")); return m ? m[1] : null; };
@@ -2392,7 +2417,8 @@ const COMP_MONEY_PIN = 8;
   const info = {
     body: cssBg("body"), light: cssBg("body.light-mode"), lock: cssBg("#pin-lock"),
     meta: (html.match(/<meta name="theme-color" content="(#[0-9a-f]{6})">/) || [])[1] || null,
-    rule: fn.indexOf('meta.setAttribute("content", !locked && light ? "') !== -1 ? (fn.match(/!locked && light \? "(#[0-9a-f]{6})" : "(#[0-9a-f]{6})"/) || []).slice(1).join("/") : "",
+    rule: fn.includes('meta.setAttribute("content", !locked && light ? lightPage : darkPage);')
+      ? (fn.match(/var lightPage = "(#[0-9a-f]{6})", darkPage = "(#[0-9a-f]{6})";/) || []).slice(1).join("/") : "",
     lockTest: fn.indexOf('var locked = lockEl.style.display !== "none" && lockEl.style.display !== "";') !== -1,
     lightTest: fn.indexOf('var light = document.body.classList.contains("light-mode");') !== -1,
     inShow: /lockEl\.style\.display = "flex";\s*rootEl\.style\.display = "none";\s*syncThemeColor\(\);/.test(show),
@@ -2436,6 +2462,9 @@ const COMP_MONEY_PIN = 8;
     if (/":root \{"/.test(l)) mode = "dark"; else if (/"body\.light-mode \{"/.test(l)) mode = "light";
     const m = l.match(/"\s*(--[\w-]+):\s*([^;"]+);/); if (m && mode) tok[mode][m[1]] = m[2].trim(); }); }
   const expand = s => s.replace(/var\((--[\w-]+)\)/g, (m, k) => [tok.dark[k], tok.light[k]].filter(Boolean).join(" ") || m);
+  // A named ink can be white in just one of the two themes.
+  const isWhite = ink => WHITE.test(ink) || [tok.dark, tok.light].some(t =>
+    WHITE.test(ink.replace(/var\((--[\w-]+)\)/g, (m, k) => t[k] || m)));
   // Each measurable colour in a fill under white text must reach 4.5:1;
   // anything the gate cannot measure fails too.
   const lowFills = s => { const e = expand(s);
@@ -2490,7 +2519,7 @@ const COMP_MONEY_PIN = 8;
       if (n.type !== "ObjectExpression") return;
       const rec = resolve(n, locals, [n]);
       if (rec.background && Object.keys(rec).some(k => backgroundLonghand.test(k))) mixedBackgrounds.push(f + ":" + n.loc.start.line);
-      const bg = [].concat(...FILL_KEYS.map(k => rec[k] || [])), whites = (rec.color || []).filter(w => WHITE.test(w.v));
+      const bg = [].concat(...FILL_KEYS.map(k => rec[k] || [])), whites = (rec.color || []).filter(w => isWhite(w.v));
       const under = bg.filter(g => whites.some(w => together(w, g))).map(g => g.v);
       if (under.some(v => SKY.test(v))) bad.push(f + ":" + n.loc.start.line);
       lowFills(under.join(" ")).forEach(h => bad.push(f + ":" + n.loc.start.line + " " + h));
@@ -2501,10 +2530,10 @@ const COMP_MONEY_PIN = 8;
   const cssBad = (text, where) => text.split(/[{}"']/).forEach(seg => {
     const d = {}; seg.split(";").forEach(x => { const i = x.indexOf(":"); if (i > 0) d[x.slice(0, i).trim().toLowerCase()] = x.slice(i + 1); });
     const b = (d.background || "") + (d["background-color"] || "") + (d["background-image"] || "");
-    if (SKY.test(b) && d.color !== undefined && WHITE.test(d.color)) bad.push(where + ": " + seg.trim().slice(0, 60));
-    if (d.color !== undefined && WHITE.test(d.color)) lowFills(b).forEach(h => bad.push(where + " " + h));
+    if (SKY.test(b) && d.color !== undefined && isWhite(d.color)) bad.push(where + ": " + seg.trim().slice(0, 60));
+    if (d.color !== undefined && isWhite(d.color)) lowFills(b).forEach(h => bad.push(where + " " + h));
   });
-  const lockSrc = fs.readFileSync(path.join(JS_DIR, "crypto.js"), "utf8");
+  const lockSrc = pinPaintCheck.source;
   cssBad(lockSrc, "crypto.js");
   // 5f-24. The lock surface stays dark even when the app is light (5f-15).
   const lockStyle = re => (lockSrc.match(re) || [])[1] || "";
@@ -2533,10 +2562,18 @@ const COMP_MONEY_PIN = 8;
     ratios.every(r => r >= 4.5) && hint.includes("font-size:16px;") && lockSrc.includes("pad.appendChild(btn);") &&
     lockSrc.includes("extra2.appendChild(forgotBtn);") && !/\.innerHTML\s*\+=/.test(lockSrc),
     JSON.stringify({ scroll, small, ratios: ratios.map(r => +r.toFixed(2)), hint16: hint.includes("font-size:16px;") }));
-  cssBad(html, "index.html");
+  cssBad(bootPaint.source, "index.html");
   const ss = fs.readFileSync(path.join(JS_DIR, "styles.js"), "utf8");
-  const info = { bad: bad, fillAA: +onWhite("#0369a1").toFixed(2), gradEndAA: +onWhite("#075985").toFixed(2),
-    saveBtns: (ss.match(/background: "linear-gradient\(135deg, #0369a1, #075985\)"/g) || []).length };
+  const fillMin = key => Math.min(...[tok.dark, tok.light].map(t => onWhite(t[key] || "")));
+  const info = { bad: bad, fillAA: +fillMin("--fill-primary").toFixed(2), gradEndAA: +fillMin("--fill-primary-end").toFixed(2),
+    saveBtns: (ss.match(/background: "linear-gradient\(135deg, var\(--fill-primary\), var\(--fill-primary-end\)\)"/g) || []).length };
+  const actions = ["--fill-primary", "--fill-primary-end", "--fill-success", "--fill-success-end",
+    "--fill-call", "--fill-call-end", "--fill-delete"];
+  check("5f-29b: solid and gradient action roles in both themes carry white ink. Warning confirmations use dark ink",
+    isWhite("var(--on-fill)") && !isWhite("var(--on-confirm)") &&
+    actions.every(k => [tok.dark, tok.light].every(t => /^#[0-9a-f]{6}$/.test(t[k]) && onWhite(t[k]) >= 4.5)) &&
+    [tok.dark, tok.light].every(t => t["--on-fill"] === "#fff" && t["--paper-surface"] === "#fff" &&
+      t["--paper-ink"] === "#000" && (lum(t["--fill-confirm"] || "") + 0.05) / (lum(t["--on-confirm"] || "") + 0.05) >= 4.5));
   check("5f-16: filled buttons - no style object (resolved in source order through S.* and local spreads, branch-aware), cssText or index.html rule puts white text on a sky fill or on any fill under 4.5:1 with white (every hue, both gradient stops, theme tokens at both values; unmeasurable colours fail); S.saveBtn / S.fabBtn use the deeper gradient",
     bad.length === 0 && info.fillAA >= 4.5 && info.gradEndAA >= 4.5 && info.saveBtns === 2, JSON.stringify(info));
 }
