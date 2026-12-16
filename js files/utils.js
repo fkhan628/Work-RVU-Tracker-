@@ -953,7 +953,7 @@ function showDataAlert(msg, onDismiss) {
     if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
     var bar = document.createElement("div");
     bar.id = "rvu-data-alert";
-    bar.style.cssText = "--notice-surface:#7f1d1d;--notice-ink:#fecaca;--notice-edge:#ef4444;--notice-shadow:rgba(0,0,0,0.4);"
+    bar.style.cssText = "--notice-surface:#7b1339;--notice-ink:#f1fbfc;--notice-edge:#fc7084;--notice-shadow:rgba(0,12,18,0.4);"
       + "position:fixed;top:0;left:0;right:0;z-index:99999;background:var(--notice-surface);color:var(--notice-ink);font-family:-apple-system,sans-serif;font-size:13px;line-height:1.5;padding:12px 44px 12px 14px;border-bottom:2px solid var(--notice-edge);box-shadow:0 2px 12px var(--notice-shadow);";
     var text = document.createElement("span");
     text.textContent = msg;

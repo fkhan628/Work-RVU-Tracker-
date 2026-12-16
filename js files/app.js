@@ -32,7 +32,7 @@ class ErrorBoundary extends React.Component {
         React.createElement("div", { style: { display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" } },
           React.createElement("button", {
             onClick: function() { self.setState({ hasError: false, error: null, errorInfo: null }); },
-            style: { padding: "10px 20px", borderRadius: 10, border: "none", background: "var(--fill-primary, #0369a1)", color: "var(--on-fill, #fff)", fontSize: 14, fontWeight: 600, cursor: "pointer" }
+            style: { padding: "10px 20px", borderRadius: 10, border: "none", background: "var(--fill-primary, #095fa9)", color: "var(--on-fill, #fff)", fontSize: 14, fontWeight: 600, cursor: "pointer" }
           }, "Retry"),
           onRetry && React.createElement("button", {
             onClick: function() { self.setState({ hasError: false, error: null, errorInfo: null }); if (onRetry) onRetry(); },
@@ -50,7 +50,7 @@ class ErrorBoundary extends React.Component {
                 try { dirFormFilesErase().then(function() { location.reload(); }); } catch(e) { location.reload(); }
               }
             },
-            style: { padding: "10px 20px", borderRadius: 10, border: "1px solid var(--ring-danger, #ef4444)", background: "none", color: "var(--accent-red, var(--boot-title))", fontSize: 13, cursor: "pointer" }
+            style: { padding: "10px 20px", borderRadius: 10, border: "1px solid var(--ring-danger, #fc7084)", background: "none", color: "var(--accent-red, var(--boot-title))", fontSize: 13, cursor: "pointer" }
           }, "Reset App")
         )
       );

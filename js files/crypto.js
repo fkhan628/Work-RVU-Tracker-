@@ -27,7 +27,7 @@ if(!window.CMS_RAW) window.CMS_RAW=[];
     if (!meta) return;
     var locked = lockEl.style.display !== "none" && lockEl.style.display !== "";
     var light = document.body.classList.contains("light-mode");
-    var lightPage = "#f1f5f9", darkPage = "#0f172a";
+    var lightPage = "#edf5f6", darkPage = "#081b22";
     meta.setAttribute("content", !locked && light ? lightPage : darkPage);
   }
 
@@ -215,21 +215,21 @@ if(!window.CMS_RAW) window.CMS_RAW=[];
     var subtitle = isSetup ? "Set a 4-6 digit PIN to protect your data" : "Enter your PIN to unlock RVU Tracker";
     // Both forms paint before the app theme and always stay dark.
     var pinPaint =
-        "--pin-ink:#e2e8f0;"
-      + "--pin-label:#94a3b8;"
-      + "--pin-danger:#ef4444;"
-      + "--pin-dot:#0ea5e9;"
-      + "--pin-border:#334155;"
-      + "--pin-key:rgba(30,41,59,0.6);"
-      + "--pin-input:#0f172a;"
-      + "--pin-action:#0369a1;"
+        "--pin-ink:#dceff1;"
+      + "--pin-label:#aac5ca;"
+      + "--pin-danger:#ff8e99;"
+      + "--pin-dot:#5baeff;--pin-empty:#618491;"
+      + "--pin-border:#3c5b65;"
+      + "--pin-key:rgba(18,43,52,0.6);"
+      + "--pin-input:#081b22;"
+      + "--pin-action:#095fa9;"
       + "--pin-on-action:#fff;"
-      + "--pin-hint:rgba(14,165,233,0.08);"
-      + "--pin-hint-border:rgba(14,165,233,0.2);"
-      + "--pin-danger-border:rgba(239,68,68,0.3);"
-      + "--pin-bio-border:rgba(16,185,129,0.4);"
-      + "--pin-bio:rgba(16,185,129,0.08);"
-      + "--pin-bio-ink:#10b981;";
+      + "--pin-hint:rgba(91,174,255,0.08);"
+      + "--pin-hint-border:rgba(91,174,255,0.2);"
+      + "--pin-danger-border:rgba(252,112,132,0.3);"
+      + "--pin-bio-border:rgba(56,182,149,0.4);"
+      + "--pin-bio:rgba(56,182,149,0.08);"
+      + "--pin-bio-ink:#42bc9e;";
     lockEl.innerHTML = '<div style="' + pinPaint + 'margin:auto;text-align:center;max-width:320px;width:90%;padding:20px;">'
       + '<div style="font-size:40px;margin-bottom:16px;">' + (isSetup ? "\uD83D\uDD10" : "\uD83D\uDD12") + '</div>'
       + '<div style="font-size:20px;font-weight:700;color:var(--pin-ink);margin-bottom:6px;">' + title + '</div>'
@@ -250,7 +250,7 @@ if(!window.CMS_RAW) window.CMS_RAW=[];
       for (var i = 0; i < 6; i++) {
         var filled = i < len;
         var active = i < (confirming ? confirmVal.length : pinVal.length);
-        html += '<div style="width:14px;height:14px;border-radius:50%;border:2px solid ' + (active ? "var(--pin-dot)" : "var(--pin-border)") + ';background:' + (filled ? "var(--pin-dot)" : "transparent") + ';transition:all 0.15s;"></div>';
+        html += '<div style="width:14px;height:14px;border-radius:50%;border:2px solid ' + (active ? "var(--pin-dot)" : "var(--pin-empty)") + ';background:' + (filled ? "var(--pin-dot)" : "transparent") + ';transition:all 0.15s;"></div>';
       }
       d.innerHTML = html;
     }

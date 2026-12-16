@@ -827,17 +827,17 @@ the per-file gates below. Run it after EVERY file change.
   The standalone data alert carries --notice-*. None needs styles.js.
   Keep the static theme meta literal, the lock dark and the status values
   matched to the shell. 5f-15, 5f-16 and 5f-24 check resolved colours.
+  Harbour (ASSET_V 108) uses the dark shell for the lock and for root
+  errors without styles.js. Keep Retry blue and the danger border red.
 - Theme colours (styles.js): every token has a value in BOTH the :root
   (dark) and body.light-mode blocks. Text on a theme surface uses a token -
   the --text-* greys or an --accent-* hue (sky, green, amber, violet, red,
   plus their soft / pale / deep variants, --accent-star and the Case Mix
-  pink / cyan / orange) - never a raw hex: each accent's DARK value is the
-  literal it replaced (dark defaults pinned) and its LIGHT value is a darker
-  shade of the same hue, at least 4.5:1 on white and the page #f1f5f9 (most
-  also on their pale tints; star, cyan and orange drop below 4.5:1 on a 0.1
-  tint of their own hue, so keep them off tints). Light red (#9f1239) and
-  amber (#8a5a00, also --global-90's light value, so every warning line is
-  one amber) are chosen to stay apart, also for colour-blind eyes: a
+  pink / cyan / orange). Harbour (ASSET_V 108) checks all text on the
+  page, cards, selected stop, input, inset and tags in both themes.
+  Error details must pass even without the readable caption override.
+  Light red (#7b1339) and amber (#895300, also --global-90) stay apart
+  in lightness as well as hue. A
   Call Pay blocking line (red) and warning (amber) sit side by side (they
   also carry Directorships' "x " / "! " prefixes - callpay.js probLine, the
   one renderer, check.js 5f-14), and amber must stay apart from green (the
@@ -845,15 +845,16 @@ the per-file gates below. Run it after EVERY file change.
   104, 5f-29b): name solid and gradient actions separately from text,
   rings, chart marks and washes. Use --on-fill with --fill-* actions
   and --on-confirm with --fill-confirm. Fills under white text (both stops)
-  are at least 4.5:1 with white in both themes: blue #0369a1, gradients
-  #0369a1 to #075985, never #0ea5e9 at 2.77:1 or var(--accent-sky), which is
-  #0ea5e9 in dark; green #047857 to #065f46 for Logged and Compare import /
-  merge; violet #7c3aed to #6d28d9 for Log Call, Copy Summary and Compare
-  save / replace; red #dc2626 for History's swipe Delete; check.js 5f-16.
+  are at least 4.5:1 with white in both themes (Harbour, ASSET_V 108).
+  Use blue #095fa9 to #064779 for primary actions, green #067354 to
+  #00523e for Logged and import, violet #7140bb to #562c96 for Call,
+  Copy Summary and Compare save / replace, red #b42547 for swipe Delete.
+  Keep caption blue off button fills. See check.js 5f-16.
   Border RGB roles keep each use's alpha. Keep paper previews white with
   black ink. Exported PDF, Excel, CSV and signature drawing stay separate.
   H3 (ASSET_V 105, 5f-29c): keep chart marks separate from text. Both
-  narrow tracked bars on Home use --bar-tracked-opacity (0.8). Each Older
+  narrow tracked bars on Home use --bar-tracked-opacity (1 in Harbour,
+  ASSET_V 108) to stay distinct from the resting and violet bars. Each Older
   icon is a complete URL, selected or resting, with one no-repeat image.
   Trends has no hard-coded dark surface: Goal Pace and Case Mix
   use --card-main-from/to and --border-default, bar tracks --bg-track-deep,
@@ -876,8 +877,8 @@ the per-file gates below. Run it after EVERY file change.
   text if styles.js fails before the theme loads.
   Keep button fills, chart marks and captions separate in both themes.
   The phone status bar (meta theme-color) matches what is on
-  screen: crypto.js syncThemeColor, its one writer, sets #0f172a while the
-  always-dark PIN screen shows, else the theme's page background (#f1f5f9
+  screen: crypto.js syncThemeColor, its one writer, sets #081b22 while the
+  always-dark PIN screen shows, else the theme's page background (#edf5f6
   in light); showPinScreen, unlock and app.js's theme effect call it. Its
   colours equal index.html's body / body.light-mode / #pin-lock backgrounds
   and the static meta (check.js 5f-15). manifest.json's theme_color stays
@@ -981,7 +982,7 @@ the per-file gates below. Run it after EVERY file change.
 - Lock screen (ASSET_V 96, 5f-24). Let #pin-lock scroll vertically
   on short screens. Keep the inner box centered when it fits. Forgot
   PIN?, Reset PIN, Set PIN, Skip and Save Hint are at least 44px tall.
-  Forgot PIN? and both recovery labels use #94a3b8 on the dark surface
+  Forgot PIN? and both recovery labels use #aac5ca on the dark surface
   or the tinted hint panel. The setup Recovery Hint input uses 16px text.
   Keep the red reset button, confirmation and reload, the appended
   keypad buttons, hint handlers and status bar rule (5f-15).

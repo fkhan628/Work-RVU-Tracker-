@@ -2094,7 +2094,7 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   (pinPaintSrc.match(/lockEl\.innerHTML = '<div style="' \+ pinPaint \+/g) || []).length === 2 &&
   utils.includes('bar.style.cssText = "--notice-surface:') &&
   [bootPaint, pinPaintCheck, noticePaint].every((p, i) =>
-    Object.keys(p.roles).length === [10, 15, 4][i] && !/var\(--(?:boot|pin|notice)-/.test(p.source)));
+    Object.keys(p.roles).length === [10, 16, 4][i] && !/var\(--(?:boot|pin|notice)-/.test(p.source)));
 
 // A complete Older icon contains a semicolon and escaped URL quotes.
 // Decode the CSS string before reading a property for 5f-13 and 5f-16.
@@ -2105,13 +2105,10 @@ function paintDeclaration(line) {
 // 5f-13. Theme colour tokens (CLAUDE.md "Theme colours"). styles.js gives
 // every token a value in BOTH the :root (dark) and body.light-mode blocks,
 // and every var(--x) a js file uses is one of them (an undefined token
-// silently falls back to black text / a transparent background). The accent
-// and track tokens keep the DARK value of the literal they replaced, so dark
-// defaults stay unchanged (THEME_DARK pins them, SURFACE_DARK the existing surface
-// and text tokens those literals map to); every text token's LIGHT value
-// (--text-*, --accent-*, --global-*, --selected-code; --text-ghost exempt) is
-// at least 4.5:1 on white and on the light page (#f1f5f9), and a new one
-// must join the list. No style `color` (any ternary / && branch) and no SVG
+// silently falls back to black text / a transparent background). Pin
+// Harbour dark surfaces and text. Check AA on both themes, including
+// the unthemed ErrorBoundary details on the card. Exempt only the
+// faint empty star. No style `color` (any branch) and no SVG
 // <text fill> in styles.js or a UI file is a raw accent or caption-grey hex,
 // and no style background is a slate dark-surface literal (the hidden scan
 // buttons aside): text and surfaces on a theme card use tokens. Syntactic -
@@ -2119,21 +2116,20 @@ function paintDeclaration(line) {
 // borders and tints move to paint roles. Exports keep their literals.
 {
   const THEME_DARK = {
-    "accent-sky": "#0ea5e9", "accent-sky-soft": "#38bdf8", "accent-green": "#10b981", "accent-green-soft": "#34d399",
-    "accent-amber": "#f59e0b", "accent-amber-soft": "#fbbf24", "accent-amber-pale": "#fcd34d", "accent-star": "#fbbf24",
-    "accent-violet": "#a78bfa", "accent-violet-deep": "#8b5cf6", "accent-red": "#ef4444", "accent-red-soft": "#f87171",
-    "accent-pink": "#ec4899", "accent-pink-soft": "#f472b6", "accent-cyan": "#06b6d4", "accent-orange": "#f97316",
-    "bg-track": "rgba(51,65,85,0.6)", "bg-track-deep": "#0f172a", "mark-goal": "rgba(251,191,36,0.5)",
-    "tag-bg": "rgba(100,116,139,0.15)", "bar-rest-from": "#334155", "bar-rest-to": "#475569",
-    "text-bright": "#f8fafc", "text-primary": "#e2e8f0", "text-secondary": "#cbd5e1", "text-muted": "#94a3b8",
-    "text-dim": "#64748b", "text-faint": "#475569"
+    "accent-sky": "#77bdff", "accent-sky-soft": "#93ceff", "accent-green": "#42bc9e", "accent-green-soft": "#53c2a5",
+    "accent-amber": "#ffda79", "accent-amber-soft": "#ffda79", "accent-amber-pale": "#ffe6a1", "accent-star": "#ffda79",
+    "accent-violet": "#c4abff", "accent-violet-deep": "#bea5ff", "accent-red": "#ff8e99", "accent-red-soft": "#ff8e99",
+    "accent-pink": "#f78fc4", "accent-pink-soft": "#fda4d1", "accent-cyan": "#57d1e2", "accent-orange": "#ffa16b",
+    "bg-track": "#1c323a", "bg-track-deep": "#071a21", "mark-goal": "#fff1a6",
+    "tag-bg": "#233c45", "bar-rest-from": "#587986", "bar-rest-to": "#618491",
+    "text-bright": "#f1fbfc", "text-primary": "#dceff1", "text-secondary": "#c1d9dc", "text-muted": "#aac5ca",
+    "text-dim": "#a5c1c8", "text-faint": "#a0bdc5"
   };
-  // Existing surface / text tokens the replaced literals now map to: their
-  // dark values are pinned too (a change would move dark mode everywhere).
+  // Pin the other surfaces and captions too.
   const SURFACE_DARK = {
-    "bg-base": "#0f172a", "bg-card": "#1e293b", "bg-inset": "#0f172a", "border-subtle": "#1e293b",
-    "border-default": "#334155", "card-main-from": "#1e293b", "card-main-to": "#0f172a",
-    "text-ghost": "#334155", "selected-code": "#38bdf8", "global-90": "#f59e0b", "global-10": "#0ea5e9", "global-0": "#94a3b8"
+    "bg-base": "#081b22", "bg-card": "#122b34", "bg-inset": "#0b2028", "border-subtle": "#24404a",
+    "border-default": "#3c5b65", "card-main-from": "#1a3741", "card-main-to": "#102830",
+    "text-ghost": "#334155", "selected-code": "#93ceff", "global-90": "#ffda79", "global-10": "#77bdff", "global-0": "#aac5ca"
   };
   // Every text token (--text-*, --accent-*, --global-*, --selected-code) is
   // AA in light; --text-ghost (the empty favourite star) is faint in both
@@ -2160,11 +2156,15 @@ function paintDeclaration(line) {
   const rgb = h => { const m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return null; const v = parseInt(m[1], 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
   const lum = c => { const ch = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]); };
   const ratio = (p, q) => { const x = lum(p), y = lum(q); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  TEXT_AA.forEach(k => {
-    const c = rgb(light[k]);
-    if (!c) { bad.push("--" + k + " light value " + light[k] + " is not #rrggbb"); return; }
-    [["white", [255, 255, 255]], ["#f1f5f9", [241, 245, 249]]].forEach(bg => { const r = ratio(c, bg[1]); if (r < 4.5) bad.push("--" + k + " light " + light[k] + " is " + r.toFixed(2) + ":1 on " + bg[0]); });
-  });
+  const surfaces = ["bg-base", "bg-card", "bg-input", "bg-inset", "card-main-from", "card-main-to", "selected-from", "tag-bg"];
+  for (const t of [dark, light]) for (const k of TEXT_AA) for (const bg of surfaces) {
+    const ink = rgb(t[k]), surface = rgb(t[bg]);
+    if (!ink || !surface || ratio(ink, surface) < 4.5) bad.push(k + " on " + bg + ": " + t[k] + " / " + t[bg]);
+  }
+  check("H7b: Harbour surfaces, faint empty star and readable root error details even outside rvu-readable",
+    dark["bg-base"] === "#081b22" && light["bg-base"] === "#edf5f6" && TEXT_AA.length === 26 &&
+    [dark, light].every(t => rgb(t["text-dim"]) && rgb(t["bg-card"]) && ratio(rgb(t["text-dim"]), rgb(t["bg-card"])) >= 4.5) &&
+    bootAppSrc.includes('color: "var(--text-dim, var(--boot-message))"') && !bad.length, bad.slice(0, 3).join(", "));
   const used = {};
   jsFiles.forEach(f => {
     const src = fs.readFileSync(path.join(JS_DIR, f), "utf8");
@@ -2191,9 +2191,9 @@ function paintDeclaration(line) {
   // The root boundary can render on the boot page without styles.js.
   // Exempt only these three value nodes on the actual buttons, once each.
   const needPaint = new Map([
-    ["Retry.background", "var(--fill-primary, #0369a1)"],
+    ["Retry.background", "var(--fill-primary, #095fa9)"],
     ["Retry.color", "var(--on-fill, #fff)"],
-    ["Reset App.border", "1px solid var(--ring-danger, #ef4444)"]
+    ["Reset App.border", "1px solid var(--ring-danger, #fc7084)"]
   ]);
   const boundaryPaint = new Set();
   const field = (obj, key) => {
@@ -2282,6 +2282,7 @@ function paintDeclaration(line) {
   // Cover tag tints as well as ordinary cards. The live scan checks paint.
   const onTint = (theme, role, surface, tint) => {
     const ink = rgb(theme[role]), bg = rgb(theme[surface]);
+    if (ink && rgb(tint)) return ratio(ink, rgb(tint)) >= 4.5;
     const a = /^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(tint);
     if (!ink || !bg || !a || !(+a[4] >= 0 && +a[4] <= 1)) return false;
     return ratio(ink, bg.map((x, i) => Math.round(x * (1 - a[4]) + a[i + 1] * a[4]))) >= 4.5;
@@ -2333,7 +2334,7 @@ function paintDeclaration(line) {
   check("5f-29d: Log keeps separate Private, Call and Logged actions. History uses Delete. Empty stars stay faint",
     ["primary", "call", "success"].every(k => logText.includes("linear-gradient(135deg, var(--fill-" + k + "), var(--fill-" + k + "-end))")) &&
     historySrc.includes('background: "var(--fill-delete)"') &&
-    [dark, light].every(t => t["wash-scan-disabled"] === "rgba(30,41,59,0.5)") &&
+    dark["wash-scan-disabled"] === "rgba(18,43,52,0.5)" && light["wash-scan-disabled"] === "rgba(255,255,255,0.5)" &&
     dark["text-ghost"] === "#334155" && light["text-ghost"] === "#cbd5e1");
   // 5f-13f. The site picker uses 12% blue, chips and weekdays 15%.
   // A selected site can also have a muted second line. See 5f-14 for
@@ -2356,12 +2357,26 @@ function paintDeclaration(line) {
   // Read actual fill in the browser, not the surrounding element's color.
   const compareSrc = fs.readFileSync(path.join(JS_DIR, "compare.js"), "utf8");
   const homePaint = fs.readFileSync(path.join(JS_DIR, "dashboard.js"), "utf8");
-  check("5f-29c: Home keeps both 0.8 narrow tracked bars. Older switches between two complete, single chevrons",
+  const meets = (t, a, b, min) => rgb(t[a]) && rgb(t[b]) && ratio(rgb(t[a]), rgb(t[b])) >= min;
+  check("H7d: Harbour bars, overlay, goal, Case Mix and plot marks clear 3:1 against their backing colours",
+    [dark, light].every(t => {
+      const stops = ["primary", "success", "warning", "recon"].flatMap(k => ["bar-" + k, "bar-" + k + "-end"]);
+      const marks = ["primary", "call", "success", "danger", "warning", "pink", "cyan", "orange"].map(k => "mix-" + k);
+      // Home institution and resting bars sit on the card, outside the goal tracks.
+      return stops.every(k => ["bg-track", "bg-track-deep"].every(bg => meets(t, k, bg, 3))) &&
+        ["bar-institution", "bar-institution-end", "bar-rest-from", "bar-rest-to"].every(k => meets(t, k, "bg-card", 3)) &&
+        ["bar-rest-from", "bar-rest-to", "bar-institution", "bar-institution-end", "bg-card"].every(bg => meets(t, "bar-tracked", bg, 3)) &&
+        ["bar-primary", "bar-primary-end", "bar-success", "bar-success-end", "bg-card", "bg-track-deep"].every(bg => meets(t, "mark-goal", bg, 3)) &&
+        marks.concat(["plot-institution", "plot-tracked"]).every(k =>
+          ["bg-base", "bg-card", "bg-inset", "card-main-from", "card-main-to", "bg-track-deep"].every(bg => meets(t, k, bg, 3))) &&
+        meets(t, "mix-count", "bg-track-deep", 3);
+    }));
+  check("5f-29c: Home keeps both opaque narrow tracked bars. Older switches between two complete, single chevrons",
     (homePaint.match(/background: "var\(--bar-tracked\)", borderRadius: 2, opacity: "var\(--bar-tracked-opacity\)"/g) || []).length === 2 &&
-    [dark, light].every(t => t["bar-tracked-opacity"] === "0.8" && t["bar-tracked"] === "#0ea5e9" &&
+    [dark, light].every(t => t["bar-tracked-opacity"] === "1" && t["bar-tracked"] === (t === dark ? "#c4eaff" : "#002447") &&
       (t["older-chevron"] || "").startsWith('url("data:image/svg+xml;utf8,<svg ') &&
-      t["older-chevron"].includes("stroke='%2394a3b8'") &&
-      t["older-chevron-selected"] === t["older-chevron"].replace("%2394a3b8", "%23fff")) &&
+      t["older-chevron"].includes("stroke='%23" + t["text-muted"].slice(1) + "'") &&
+      t["older-chevron-selected"] === t["older-chevron"].replace("%23" + t["text-muted"].slice(1), "%23fff")) &&
     [homePaint, compareSrc, trendSrc].every(src =>
       src.includes('backgroundImage: olderSelected ? "var(--older-chevron-selected)" : "var(--older-chevron)"') &&
       src.includes('backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center"')));
@@ -2495,11 +2510,11 @@ function paintDeclaration(line) {
     metaLookups: (cr.match(/meta\[name="theme-color"\]/g) || []).length,
     contentWrites: (cr.match(/setAttribute\("content"/g) || []).length,
     contentAssigns: (cr.match(/\.content\s*=[^=]/g) || []).length,
-    htmlMentions: (html.replace('<meta name="theme-color" content="#0f172a">', "").match(/theme-color|themeColor|theme_color/gi) || []).length,
+    htmlMentions: (html.replace('<meta name="theme-color" content="#081b22">', "").match(/theme-color|themeColor|theme_color/gi) || []).length,
     writers: writers
   };
   check("5f-15: status bar - crypto.js syncThemeColor is the one theme-color writer (dark under the PIN screen, else the theme's page background, colours = index.html body / body.light-mode / #pin-lock / static meta), called in showPinScreen, unlock and app.js's theme effect",
-    info.body === "#0f172a" && info.lock === info.body && info.meta === info.body && info.light === "#f1f5f9" && info.rule === info.light + "/" + info.body &&
+    info.body === "#081b22" && info.lock === info.body && info.meta === info.body && info.light === "#edf5f6" && info.rule === info.light + "/" + info.body &&
     info.lockTest && info.lightTest && info.inShow && info.inUnlock && info.exposed && info.inEffect && info.metaLookups === 1 && info.contentWrites === 1 && info.contentAssigns === 0 && info.htmlMentions === 0 && info.writers.length === 0, JSON.stringify(info));
 }
 
@@ -2620,12 +2635,12 @@ function paintDeclaration(line) {
     const ink = (style.match(/(?:^|;)color:(#[0-9a-f]{6});/i) || [])[1];
     return ink ? (lum(ink) + 0.05) / (lum(bg) + 0.05) : 0;
   };
-  // 8% sky over #0f172a rounds to #0f2239. Pin the tint with the ratio.
-  const ratios = [contrast(buttons.forgot, "#0f172a"), contrast(empty, "#0f172a"), contrast(label, "#0f2239")];
+  // 8% sky over #081b22 rounds to #0f2734. Pin the tint with the ratio.
+  const ratios = [contrast(buttons.forgot, "#081b22"), contrast(empty, "#081b22"), contrast(label, "#0f2734")];
   const scroll = /function showPinScreen\(mode\) \{\s*lockEl\.style\.overflowY = "auto";/.test(lockSrc);
   check("5f-24: scrollable lock, 44px actions, AA recovery labels, 16px hint and attached keypad",
     scroll && !small.length && buttons.forgot.includes("font-size:12px;") && buttons.forgot.includes("background:none;") &&
-    buttons.reset.includes("color:#ef4444;") && panel.includes("background:rgba(14,165,233,0.08);") &&
+    buttons.reset.includes("color:#ff8e99;") && panel.includes("background:rgba(91,174,255,0.08);") &&
     ratios.every(r => r >= 4.5) && hint.includes("font-size:16px;") && lockSrc.includes("pad.appendChild(btn);") &&
     lockSrc.includes("extra2.appendChild(forgotBtn);") && !/\.innerHTML\s*\+=/.test(lockSrc),
     JSON.stringify({ scroll, small, ratios: ratios.map(r => +r.toFixed(2)), hint16: hint.includes("font-size:16px;") }));
@@ -2636,13 +2651,19 @@ function paintDeclaration(line) {
     saveBtns: (ss.match(/background: "linear-gradient\(135deg, var\(--fill-primary\), var\(--fill-primary-end\)\)"/g) || []).length };
   const actions = ["--fill-primary", "--fill-primary-end", "--fill-success", "--fill-success-end",
     "--fill-call", "--fill-call-end", "--fill-delete"];
+  check("H7c: Harbour action colours stay distinct from bright marks and keep white text readable",
+    [tok.dark, tok.light].every(t => actions.map(k => t[k]).join("/") ===
+      "#095fa9/#064779/#067354/#00523e/#7140bb/#562c96/#b42547" &&
+      t["--fill-confirm"] === "#ffda79" && t["--on-confirm"] === "#182529" &&
+      t["--wash-primary-selected"] !== t["--fill-primary"]));
   check("5f-29b: solid and gradient action roles in both themes carry white ink. Warning confirmations use dark ink",
     isWhite("var(--on-fill)") && !isWhite("var(--on-confirm)") &&
     actions.every(k => [tok.dark, tok.light].every(t => /^#[0-9a-f]{6}$/.test(t[k]) && onWhite(t[k]) >= 4.5)) &&
     [tok.dark, tok.light].every(t => t["--on-fill"] === "#fff" && t["--paper-surface"] === "#fff" &&
       t["--paper-ink"] === "#000" && (lum(t["--fill-confirm"] || "") + 0.05) / (lum(t["--on-confirm"] || "") + 0.05) >= 4.5));
   check("5f-16: filled buttons - no style object (resolved in source order through S.* and local spreads, branch-aware), cssText or index.html rule puts white text on a sky fill or on any fill under 4.5:1 with white (every hue, both gradient stops, theme tokens at both values; unmeasurable colours fail); S.saveBtn / S.fabBtn use the deeper gradient",
-    bad.length === 0 && info.fillAA >= 4.5 && info.gradEndAA >= 4.5 && info.saveBtns === 2, JSON.stringify(info));
+    bad.length === 0 && info.fillAA >= 4.5 && info.gradEndAA >= 4.5 && info.saveBtns === 2 &&
+    [tok.dark, tok.light].every(t => t["--fill-primary"] === bootPaint.roles.retry && t["--fill-primary"] === pinPaintCheck.roles.action), JSON.stringify(info));
 }
 
 // 5f-17. Tap targets (CLAUDE.md "Tap targets"): no clickable
