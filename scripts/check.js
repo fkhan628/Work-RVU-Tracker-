@@ -6434,6 +6434,25 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src = fs.readFileSync(path.join(JS_DIR,"dashboard.js"),"utf8"), ast = parser.parse(src,AST_OPTS);
+    const trial = (start, month) => {
+      const entries = [3,20,21].map((day,i)=>({date:month+"-"+String(day).padStart(2,"0"),adjustedRVU:[10,20,90][i],noCredit:i===2}));
+      const instData = [{month,workRVU:100,splitRVU:0}];
+      const c = vm.createContext({ entries:entries.concat([{}]), yearBounds:{end:sb.localDateYMD("2027"+start.slice(4))},
+        ys:sb.localDateYMD(start), startYM:start.slice(0,7), endYM:"2027"+start.slice(4,7), instData, instByMonth:{[month]:100},
+        localDateYMD:sb.localDateYMD, creditedRVU:sb.creditedRVU, useMemo:f=>f(), ye:entries.filter(e=>e.date>=start),
+        reconKeySet:{[month]:true}, overlapKeySet:{[month]:true}, overlapKeys:[month], overlapMyAcute:5 });
+      for (const k of ["reconKeys","reconYTD","orSameMonths","derivedCallClinic","overlapRecon","overlapOR","clinicOther","prevYearRVU"]) {
+        const n = findDeclared(ast,k);
+        c[k] = vm.runInContext(src.slice(n.start,n.end),c);
+      }
+      return [c.reconYTD,c.prevYearRVU.instTotal,c.derivedCallClinic,c.clinicOther];
+    };
+    const totals = ["2026-07-15","2026-07-01","2026-01-01"].map(s=>trial(s,s.slice(0,7)));
+    check("A18: assign each statement to one window and subtract whole credited months on both derived lines",
+      totals.every(t=>t.join() === "100,0,70,65"), JSON.stringify(totals));
+  }
+  {
     const ast = parser.parse(settingsSrc, AST_OPTS);
     const fn = findDeclared(ast,"commitNumeric") || findDeclared(ast,"onNumericChange");
     const run = raw => {

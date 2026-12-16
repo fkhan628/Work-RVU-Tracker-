@@ -570,6 +570,10 @@ the per-file gates below. Run it after EVERY file change.
   Replace All re-imports it (a Merge leaves the later copy) (check.js 5f-3 +
   value tests for Compare's writes; 5f-5 for Home's chart reading the last
   row).
+- Statement months (A18, ASSET_V 122). Count 12 months starting with
+  the Year Start month, even for a midmonth start. Prior Year Institution
+  ends before that month. Call + clinic and Clinic + other subtract all
+  credited cases in matched months. Tracked OR keeps its day boundaries.
 - Home's goal tracks: Tracked OR (logged cases via creditedRVU; goal
   settings.annualGoal) and Reconciliation (Compare's institutionData months
   in the year window, incl. call + clinic; goal settings.reconGoal).

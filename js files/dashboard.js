@@ -128,12 +128,13 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
   var reconPace = proj.comparePace;
   var orPace = proj.trackedPace;
   var orPct = settings.annualGoal > 0 ? Math.min((trackedRVU / settings.annualGoal) * 100, 100) : 0;
-  // Derived call + clinic: reconciliation minus tracked OR over the SAME months
+  // Statement months include days before a midmonth Year Start.
+  // Subtract all credited cases in the matched statement months
   // only. Negative means more OR logged than the institution credited - real
   // information, shown plainly, never clamped.
   var reconKeySet = {};
   reconKeys.forEach(function(k) { reconKeySet[k] = true; });
-  var orSameMonths = ye.reduce(function(s, e) { return reconKeySet[e.date.slice(0, 7)] ? s + creditedRVU(e) : s; }, 0);
+  var orSameMonths = entries.reduce(function(s, e) { return e && typeof e.date === "string" && reconKeySet[e.date.slice(0, 7)] ? s + creditedRVU(e) : s; }, 0);
   var derivedCallClinic = reconYTD - orSameMonths;
 
   // --- Acute care: my share + derived decomposition (quiet lines, no cards) ---
@@ -169,7 +170,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
   var overlapKeySet = {};
   overlapKeys.forEach(function(k) { overlapKeySet[k] = true; });
   var overlapRecon = overlapKeys.reduce(function(s, k) { return s + instByMonth[k]; }, 0);
-  var overlapOR = ye.reduce(function(s, e) { return overlapKeySet[e.date.slice(0, 7)] ? s + creditedRVU(e) : s; }, 0);
+  var overlapOR = entries.reduce(function(s, e) { return e && typeof e.date === "string" && overlapKeySet[e.date.slice(0, 7)] ? s + creditedRVU(e) : s; }, 0);
   var overlapMyAcute = 0;
   overlapKeys.forEach(function(k) {
     var sp = computeAcuteSplit(acuteMonthsAll[k]);
@@ -181,14 +182,13 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
   // Prior Year (Institution) card: the WHOLE prior year of institution rows.
   // (vs. Prior Year below compares the same span instead - see yoy.)
   var prevYearRVU = useMemo(function() {
-    var prevStart = new Date(ys); prevStart.setFullYear(prevStart.getFullYear() - 1);
-    var prevEnd = new Date(ys);
-    var prevInst = instData.filter(function(d) { var dDate = localDateYMD(d.month + "-01"); return dDate >= prevStart && dDate < prevEnd; });
+    var priorYM = (Number(startYM.slice(0, 4)) - 1) + startYM.slice(4);
+    var prevInst = instData.filter(function(d) { return d && d.month >= priorYM && d.month < startYM; });
     var prevInstTotal = prevInst.reduce(function(s, d) { return s + (d.workRVU || 0) + (d.splitRVU || 0); }, 0);
     var prevInstWork = prevInst.reduce(function(s, d) { return s + (d.workRVU || 0); }, 0);
     var prevInstSplit = prevInst.reduce(function(s, d) { return s + (d.splitRVU || 0); }, 0);
     return { instTotal: prevInstTotal, instWork: prevInstWork, instSplit: prevInstSplit, monthCount: prevInst.length };
-  }, [instData, ys]);
+  }, [instData, startYM]);
 
   // vs. Prior Year: the SAME span on both sides (utils.js yoyTotals over
   // priorSpanYMD, string date keys only). This window's Compare months that
