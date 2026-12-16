@@ -4609,7 +4609,7 @@ if (sb && settingsAst) {
     } }, loaded: true, restoredData: { current: null }, confirm: () => accept,
     setData: d => { changes.push(d); env.data = d; }, upd: fn => env.setData(fn(env.data)),
     showUndo: v => undo.push([v, mem[sk]]), alert: s => dialogs.push([s, mem[sk]]),
-    setShowRestore: noop, setRestoreText: v => cleared.push(v), setBackupStatus: noop });
+    expandedMonth: null, closeAcuteEditor: noop, setShowRestore: noop, setRestoreText: v => cleared.push(v), setBackupStatus: noop });
   vm.runInContext(cpt, env); vm.runInContext(utils, env);
   env.showDataAlert = s => warnings.push(s);
   env.data = vm.runInContext("defState()", env);
@@ -4680,6 +4680,7 @@ if (sb && settingsAst) {
       commitRestore: (d,done) => { changes.push(d); done(""); },
       localStorage: { getItem: () => null, removeItem: noop, setItem: (k,v) => writes.push([k,v]) }, alert: s => alerts.push(s),
       confirm: s => { confirms.push(s); return accept; }, showUndo: v => undo.push(v),
+      expandedMonth: null, closeAcuteEditor: noop,
       upd: f => changes.push(f()), setShowRestore: noop, setRestoreText: s => cleared.push(s), setBackupStatus: noop });
     vm.runInContext(cpt, env); vm.runInContext(utils, env);
     env.data = env.loadData();
@@ -10075,6 +10076,69 @@ if (sb) {
         f.rejectTx === "quota" && f.rejectRead === "gone" && f.photo === "data:image/png;base64,QQ==" && J(f.sizes) === J(["1 KB", "1 KB", "2 KB", "1 MB", "1.5 MB", "", ""]) &&
         f.dbsAfterErase === 0 && f.dbsAfterSecondErase === 0 && f.opensByErase === 0 && J(f.settled) === J(["error", "blocked", "hang", "throw"]) && f.timers.length === 6 && f.timers.every(ms => ms === 2000) && f.sets === 0 && f.lsSize === 0,
         outF);
+    }
+    // A7: open a real month, replace its source while it is open and
+    // exercise both the callback and any updater queued before replacement.
+    {
+      const J = JSON.stringify, noop = () => {}, key = "2026-11";
+      function runMonth(op) {
+        const data = Object.assign(vm.runInContext("defState()", sb), { acuteRoster: ["A", "B"], acuteMonths: {} });
+        if (op !== "blank") data.acuteMonths[key] = { pool: 118, shifts: { A: 7, B: 8 } };
+        const notices = [], c = vm.createContext({
+          data, mk: key, isOpen: false, monthSource: null, expandedMonth: null,
+          setMonthSource: v => { c.monthSource = v; c.expandedMonth = v && v.key; },
+          setExpandedMonth: v => { c.expandedMonth = v; }, setPoolDraft: v => { c.poolDraft = v; },
+          setShiftsDraft: v => { c.shiftsDraft = v; }, setShowSplitFor: v => { c.split = v; },
+          setAcuteImportStatus: noop, setAcuteImportText: noop, setRenaming: noop, setRenameDraft: noop,
+          alert: m => notices.push(m), confirm: () => true, reconMonthLabel: k => k,
+          upd: fn => { c.data = fn(c.data); }, setShowRestore: noop, setRestoreText: noop, setBackupStatus: noop,
+          writeStore: noop, showRepairNotice: noop, showUndo: noop,
+          commitRestore: (d, done) => { if (op !== "failed") c.data = d; done(op === "failed" ? "failed" : ""); }
+        });
+        for (const k of ["defSettings", "repairData", "backupProblem", "dirEntriesOf", "dirRestoreNote", "DATA_VERSION"]) c[k] = vm.runInContext(k, sb);
+        const render = () => {
+          c.acuteMonths = c.data.acuteMonths; c.acuteRoster = c.data.acuteRoster; c.acuteEntry = c.acuteMonths[key];
+        };
+        for (const name of ["openRow", "closeAcuteEditor", "monthCurrent", "checkAcuteEditor", "saveAcuteMonth",
+          "clearAcuteMonth", "doAcuteImport", "renamePartner", "finishRestore"]) {
+          const node = findDeclared(settingsAst, name);
+          if (node) c[name] = vm.runInContext("(" + settingsSrc.slice(node.start, node.end) + ")", c);
+        }
+        render(); c.openRow(); c.poolDraft = "119"; c.split = key;
+        if (op === "rename") { c.renameDraft = "Z"; c.renamePartner("A"); }
+        else if (["restore", "failed", "blank"].includes(op)) {
+          const replacement = JSON.parse(J(data));
+          if (op !== "blank") replacement.acuteMonths[key].pool = 123;
+          c.finishRestore(replacement, "sample");
+        } else {
+          c.acuteImportText = J({ acuteMonths: { [op === "other" ? "2026-10" : key]: { pool: 123, shifts: { B: 4 } } } });
+          c.doAcuteImport();
+        }
+        const replaced = J(c.data.acuteMonths);
+        if (op === "queued") {
+          const latest = c.data;
+          c.data = data;
+          c.upd = fn => { c.data = fn(latest); };
+          c.saveAcuteMonth();
+          return J(c.data.acuteMonths) === replaced;
+        }
+        render();
+        if (op === "clear") c.clearAcuteMonth();
+        if (c.checkAcuteEditor) c.checkAcuteEditor();
+        if (op === "other" || op === "failed") {
+          if (c.expandedMonth !== key || c.poolDraft !== "119") return false;
+          c.saveAcuteMonth();
+          return c.data.acuteMonths[key].pool === 119 && (op === "failed" || c.data.acuteMonths["2026-10"].pool === 123);
+        }
+        c.saveAcuteMonth();
+        if (J(c.data.acuteMonths) !== replaced || c.expandedMonth || c.poolDraft || c.split || Object.keys(c.shiftsDraft).length ||
+            !notices.some(m => /reopen/i.test(m))) return false;
+        c.openRow();
+        return op === "rename" ? c.shiftsDraft.Z === "7" && !("A" in c.shiftsDraft) : c.poolDraft === (op === "blank" ? "" : "123");
+      }
+      const failed = ["import", "restore", "rename", "blank", "clear", "queued", "other", "failed"].filter(op => !runMonth(op));
+      check("A7: acute editor rejects stale Save and Clear, reopens current data and preserves unrelated drafts",
+        !failed.length && settingsSrc.includes("useEffect(checkAcuteEditor,"), failed.join(", "));
     }
     // A6: use Settings' actual callbacks and read the serialized state after each tap.
     {

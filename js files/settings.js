@@ -311,12 +311,16 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       };
       commitRestore(next, function(error) {
         if (error) { alert(error); return; }
+        // A successful replacement also invalidates a draft for a month
+        // absent from both stores. Failed or cancelled restores keep it.
+        var closed = expandedMonth ? "\nMonthly Acute Care closed without saving the old draft. Tap a month to reopen it." : "";
+        closeAcuteEditor();
         if (showUndo) showUndo(null);
         showRepairNotice(fixed);
         setShowRestore(false);
         setRestoreText("");
         setBackupStatus("");
-        alert("Restored " + restored.entries.length + " procedures and " + plural(cnt(restored.payShifts), "call-pay shift") + " successfully!");
+        alert("Restored " + restored.entries.length + " procedures and " + plural(cnt(restored.payShifts), "call-pay shift") + " successfully!" + closed);
       });
     }
   };
@@ -355,7 +359,8 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
   // expandedMonth: which "YYYY-MM" row is open. Drafts hold raw text while
   // typing (parseFloat committed on Save - Batch 1 discipline; strings never
   // hit the store).
-  const [expandedMonth, setExpandedMonth] = useState(null);
+  const [monthSource, setMonthSource] = useState(null);
+  var expandedMonth = monthSource && monthSource.key;
   var RECON_MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   // The current year window (Home's 'Current'): Year Start's latest
   // anniversary on or before today - shown under the Year Start input, never
@@ -408,6 +413,29 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
   const [poolDraft, setPoolDraft] = useState("");
   const [shiftsDraft, setShiftsDraft] = useState({});
   const [showSplitFor, setShowSplitFor] = useState(null);
+  var closeAcuteEditor = function() {
+    setMonthSource(null);
+    setPoolDraft("");
+    setShiftsDraft({});
+    setShowSplitFor(null);
+  };
+  // The editor belongs to the exact row it opened. Another month's
+  // import preserves that row. Never save a typed name that has disappeared
+  // from the grid (for example a renamed partner on a new month).
+  var monthCurrent = function(store) {
+    if (!monthSource || (store.acuteMonths || {})[monthSource.key] !== monthSource.entry) return false;
+    var old = (monthSource.entry && monthSource.entry.shifts) || {};
+    return Object.keys(shiftsDraft).every(function(name) {
+      return !String(shiftsDraft[name]).trim() || (store.acuteRoster || []).indexOf(name) !== -1 ||
+        Object.prototype.hasOwnProperty.call(old, name);
+    });
+  };
+  var checkAcuteEditor = function() {
+    if (!expandedMonth || monthCurrent(data)) return;
+    closeAcuteEditor();
+    alert(reconMonthLabel(expandedMonth) + " changed. The old draft closed without saving. Tap the month to reopen it.");
+  };
+  useEffect(checkAcuteEditor, [monthSource, data.acuteMonths, data.acuteRoster]);
   const [copyStatus, setCopyStatus] = useState("");
 
   var addPartner = function() {
@@ -554,7 +582,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
   // are read-only here - they live in Compare.
   var saveAcuteMonth = function() {
     var key = expandedMonth;
-    if (!key) return;
+    if (!key || !monthCurrent(data)) return;
     var pd = poolDraft.trim();
     var shiftEntries = {};
     var anyShift = false;
@@ -567,6 +595,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       anyShift = true;
     });
     upd(function(prev) {
+      if (!monthCurrent(prev)) return prev;
       var am = { ...(prev.acuteMonths || {}) };
       if (pd === "" && !anyShift) { delete am[key]; }
       else {
@@ -576,23 +605,18 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       }
       return { ...prev, acuteMonths: am };
     });
-    setExpandedMonth(null);
-    setPoolDraft("");
-    setShiftsDraft({});
-    setShowSplitFor(null);
+    closeAcuteEditor();
   };
   var clearAcuteMonth = function() {
     var key = expandedMonth;
-    if (!key) return;
+    if (!key || !monthCurrent(data)) return;
     upd(function(prev) {
+      if (!monthCurrent(prev)) return prev;
       var am = { ...(prev.acuteMonths || {}) };
       delete am[key];
       return { ...prev, acuteMonths: am };
     });
-    setExpandedMonth(null);
-    setPoolDraft("");
-    setShiftsDraft({});
-    setShowSplitFor(null);
+    closeAcuteEditor();
   };
   var onNumericChange = function(raw, setText, key) {
     var v = raw.replace(/[^0-9.]/g, "");
@@ -931,14 +955,14 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           var instRow = (data.institutionData || []).find(function(r) { return r && r.month === mk; });
           var instTotalRef = instRow ? (instRow.workRVU || 0) + (instRow.splitRVU || 0) : undefined;
           var acuteEntry = acuteMonths[mk];
-          var isOpen = expandedMonth === mk;
+          var isOpen = expandedMonth === mk && monthCurrent(data);
           // Grid rows: roster order first, then any historical names in this
           // month that are no longer on the roster (so Save round-trips them).
           var gridNames = acuteRoster.slice();
           if (acuteEntry && acuteEntry.shifts) Object.keys(acuteEntry.shifts).forEach(function(n) { if (gridNames.indexOf(n) === -1) gridNames.push(n); });
           var openRow = function() {
-            if (isOpen) { setExpandedMonth(null); setPoolDraft(""); setShiftsDraft({}); setShowSplitFor(null); return; }
-            setExpandedMonth(mk);
+            if (isOpen) { closeAcuteEditor(); return; }
+            setMonthSource({ key: mk, entry: acuteEntry });
             setPoolDraft(acuteEntry && acuteEntry.pool !== undefined ? String(acuteEntry.pool) : "");
             var sd = {};
             if (acuteEntry && acuteEntry.shifts) Object.keys(acuteEntry.shifts).forEach(function(n) { sd[n] = String(acuteEntry.shifts[n]); });
@@ -976,7 +1000,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
                 <button onClick={saveAcuteMonth} className="rvu-action" disabled={saveDisabled} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, marginTop: 0, padding: "8px 12px", fontSize: 12, opacity: saveDisabled ? 0.4 : 1 }}>Save</button>
                 {acuteEntry && <button onClick={function() { setShowSplitFor(showSplitFor === mk ? null : mk); }} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(var(--edge-success-soft-rgb),0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 12, cursor: "pointer" }}>{showSplitFor === mk ? "Hide split" : "View split"}</button>}
-                <button onClick={function() { setExpandedMonth(null); setPoolDraft(""); setShiftsDraft({}); setShowSplitFor(null); }} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+                <button onClick={closeAcuteEditor} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Cancel</button>
                 {acuteEntry && <button onClick={clearAcuteMonth} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(var(--edge-danger-rgb),0.3)", background: "transparent", color: "var(--accent-red-soft)", fontSize: 12, cursor: "pointer" }}>Clear</button>}
               </div>
               {showSplitFor === mk && (function() {

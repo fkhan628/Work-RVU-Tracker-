@@ -155,6 +155,11 @@ the per-file gates below. Run it after EVERY file change.
   casesEarnRVU true (owner's choice, 2026-11-06) and "No wRVU credit" is each
   user's own switch per site; a site already stored keeps its flag.
   check.js U0-U13c pin this.
+- Monthly Acute Care (ASSET_V 106, A7). Keep the opened month's object
+  in memory. Replacement or a disappearing draft name closes the editor
+  with a notice. Guard Save and Clear against the latest row too. A
+  successful restore closes even a new month. A failed restore and an
+  unrelated month import leave the draft available.
 - Acute Care Group (ASSET_V 101, A6). Removal keeps historical names.
   Before renaming, check every stored month for both names, even at zero
   shifts. List all conflicts and leave the roster, Me and all months alone
