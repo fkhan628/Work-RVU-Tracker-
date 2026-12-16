@@ -6434,6 +6434,19 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const fn=findDeclared(parser.parse(settingsSrc,AST_OPTS),"doShare");
+    const attempts=[false,"throw",true].map(result=>{
+      let status="", manual="", attached=0;
+      const body={appendChild(x){attached++;x.parentNode=body;},removeChild(){attached--;}};
+      const document={body,createElement:()=>({style:{},focus(){},select(){}}),execCommand(){if(result==="throw")throw Error();return result;}};
+      vm.runInNewContext("("+settingsSrc.slice(fn.start,fn.end)+")()", {navigator:{},document,setTimeout(){},setShareStatus:s=>status=s,setManualLink:s=>manual=s});
+      return [status,manual,attached];
+    });
+    check("A25: legacy copy false and throw offer a selectable public link, true alone reports success",
+      attempts.slice(0,2).every(a=>!a[0]&&a[1]==="https://fkhan628.github.io/Work-RVU-Tracker-/"&&!a[2]) &&
+      attempts[2].join("|")==="Link copied to clipboard!||0" && settingsSrc.includes('userSelect: "all"') && settingsSrc.includes(">{manualLink}</div>"),JSON.stringify(attempts));
+  }
+  {
     const seen=["dashboard","analytics"].map(name=>{
       const src=fs.readFileSync(path.join(JS_DIR,name+".js"),"utf8");
       const expr=src.split("\n").find(l=>l.includes("{availableYears.")&&l.includes(" && (function()"));

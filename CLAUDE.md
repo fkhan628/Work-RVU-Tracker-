@@ -1518,6 +1518,10 @@ the per-file gates below. Run it after EVERY file change.
 - ASSET_V 124 (A23). Home and Trends offer the calendar chips or Older even
   for a single data year outside this calendar year. Empty and this-year-only stay compact.
 
+- ASSET_V 125 (A25). Share App Link keeps native share in the tap. Show copy
+  success only on a resolved clipboard write or a true legacy result. Leave
+  the public URL selectable on false or throw.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

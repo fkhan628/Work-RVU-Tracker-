@@ -196,18 +196,27 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     setTimeout(function() { setBackupStatus(""); }, 5000);
   };
 
+  var [manualLink, setManualLink] = useState("");
   var doShare = function() {
+    setManualLink(""); setShareStatus("");
     var url = "https://fkhan628.github.io/Work-RVU-Tracker-/";
     var shareData = { title: "RVU Tracker", text: "RVU Tracker - surgical wRVU and CPT tracker (PWA)", url: url };
     var copyFallback = function() {
-      var ta = document.createElement("textarea");
-      ta.value = url;
-      ta.style.cssText = "position:fixed;left:-9999px;top:0;";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try { document.execCommand("copy"); } catch(e) {}
-      document.body.removeChild(ta);
+      var ta, copied = false;
+      try {
+        ta = document.createElement("textarea");
+        ta.value = url;
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        copied = document.execCommand("copy");
+      } catch(e) {
+        copied = false;
+      } finally {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+      }
+      if (!copied) { setManualLink(url); return; }
       setShareStatus("Link copied to clipboard!");
       setTimeout(function() { setShareStatus(""); }, 3000);
     };
@@ -1298,6 +1307,9 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
         <button onClick={doShare} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(var(--edge-call-rgb),0.3)" }}>{"\uD83D\uDD17"} Share App Link</button>
       </div>
+      {manualLink && <div style={{ color: "var(--text-primary)", marginTop: 6 }}>Copy this link manually
+        <div style={{ userSelect: "all", WebkitUserSelect: "text", overflowWrap: "anywhere", fontSize: 16, padding: "10px 0" }}>{manualLink}</div>
+      </div>}
       {shareStatus && <div style={{ fontSize: 12, color: "var(--accent-green)", marginTop: 6, textAlign: "center" }}>{shareStatus}</div>}
     </div>
 
