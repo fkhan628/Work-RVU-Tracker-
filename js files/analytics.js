@@ -338,7 +338,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       </div>
       {dmNC.length > 0 && <button onClick={function() { if (openHistory) openHistory(ncMonthRange(detailMonth)); }} style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 4px", marginTop: -6, marginBottom: 12, ...ncLink, minWidth: 44, minHeight: 44 }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{dmNCRVU.toFixed(1)}</span>{" wRVU across " + dmNC.length + " procedure" + (dmNC.length === 1 ? "" : "s")}</span>{ncChevron}</button>}
       <div style={S.card}><div style={S.cardLabel}>Procedures</div><div style={{ marginTop: 8 }}>{monthProcList.map(function(p) {
-        return (<div key={p.code} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(51,65,85,0.3)" }}>
+        return (<div key={p.code} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.3)" }}>
           <div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{p.code}</span><span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: 6 }}>x{p.count}</span><div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{p.desc}</div></div>
           <div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{p.totalRVU.toFixed(2)}</div>
         </div>);
@@ -386,13 +386,13 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
           onChange={function(e) { if (e.target.value) setSelectedYear(e.target.value); }}
           style={{
             flexShrink: 0, padding: "6px 22px 6px 12px", borderRadius: 20,
-            backgroundColor: olderSelected ? "#0369a1" : "var(--bg-card)",
-            border: olderSelected ? "1px solid #0369a1" : "1px solid var(--border-default)",
-            color: olderSelected ? "#fff" : "var(--text-muted)",
+            backgroundColor: olderSelected ? "var(--fill-primary)" : "var(--bg-card)",
+            border: olderSelected ? "1px solid var(--fill-primary)" : "1px solid var(--border-default)",
+            color: olderSelected ? "var(--on-fill)" : "var(--text-muted)",
             fontSize: 16, minHeight: 44, minWidth: 0, boxSizing: "border-box",
             fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
             appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
-            backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='" + (olderSelected ? "%23fff" : "%2394a3b8") + "' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>\")",
+            backgroundImage: olderSelected ? "var(--older-chevron-selected)" : "var(--older-chevron)",
             backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center",
             fontFamily: "'DM Sans', sans-serif"
           }}
@@ -413,8 +413,8 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       </div>
       {/* Progress bar */}
       <div style={{ marginTop: 12, height: 8, background: "var(--bg-track-deep)", borderRadius: 4, overflow: "hidden", position: "relative" }}>
-        <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: Math.min(100, (expectedRVU / goal * 100)) + "%", background: "rgba(100,116,139,0.3)", borderRadius: 4 }} />
-        <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: Math.min(100, (ytdRVU / goal * 100)) + "%", background: onPace ? "linear-gradient(90deg, #10b981, #34d399)" : "linear-gradient(90deg, #f59e0b, #fbbf24)", borderRadius: 4, transition: "width 0.5s" }} />
+        <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: Math.min(100, (expectedRVU / goal * 100)) + "%", background: "var(--bar-expected)", borderRadius: 4 }} />
+        <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: Math.min(100, (ytdRVU / goal * 100)) + "%", background: onPace ? "linear-gradient(90deg, var(--bar-success), var(--bar-success-end))" : "linear-gradient(90deg, var(--bar-warning), var(--bar-warning-end))", borderRadius: 4, transition: "width 0.5s" }} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
         <span style={{ fontSize: 11, color: onPace ? "var(--accent-green)" : "var(--accent-amber)" }}>{onPace ? "Ahead of pace" : "Behind pace"} ({(onPace ? "+" : "-") + Math.abs(ytdRVU - expectedRVU).toFixed(0)})</span>
@@ -446,10 +446,10 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
           var pct = maxMonthRVU > 0 ? (m.rvu / maxMonthRVU * 100) : 0;
           var goalLine = goal > 0 ? (goal / 12) : 0;
           var goalPct = maxMonthRVU > 0 ? Math.min(100, goalLine / maxMonthRVU * 100) : 0;
-          return (<button key={m.key} onClick={function() { setDetailMonth(m.key); }} style={{ minWidth: 44, minHeight: 44, width: "100%", background: "none", border: "none", textAlign: "left", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 8, padding: "6px 0", cursor: "pointer", borderBottom: "1px solid rgba(51,65,85,0.2)" }}>
+          return (<button key={m.key} onClick={function() { setDetailMonth(m.key); }} style={{ minWidth: 44, minHeight: 44, width: "100%", background: "none", border: "none", textAlign: "left", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 8, padding: "6px 0", cursor: "pointer", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.2)" }}>
             <span style={{ width: 50, flexShrink: 0, fontSize: 11, color: "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{monthLabel(m.key)}</span>
             <span style={{ flex: 1, height: 20, background: "var(--bg-track-deep)", borderRadius: 4, position: "relative", overflow: "hidden" }}>
-              <span style={{ display: "block", height: "100%", width: pct + "%", background: m.rvu >= goalLine && goal > 0 ? "linear-gradient(90deg, #10b981, #34d399)" : "linear-gradient(90deg, #0ea5e9, #38bdf8)", borderRadius: 4, transition: "width 0.3s" }} />
+              <span style={{ display: "block", height: "100%", width: pct + "%", background: m.rvu >= goalLine && goal > 0 ? "linear-gradient(90deg, var(--bar-success), var(--bar-success-end))" : "linear-gradient(90deg, var(--bar-primary), var(--bar-primary-end))", borderRadius: 4, transition: "width 0.3s" }} />
               {goal > 0 && <span style={{ position: "absolute", top: 0, left: goalPct + "%", width: 2, height: "100%", background: "var(--mark-goal)" }} />}
             </span>
             <span style={{ minWidth: 55, textAlign: "right", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{m.rvu.toFixed(0)}</span>
@@ -467,13 +467,13 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-bright)", marginBottom: 4 }}>Case Mix</div>
       <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 12 }}>Share of procedures (grey) vs share of wRVUs (color) - what fills time vs what pays</div>
       {caseMix.list.length === 0 ? <div style={emptyHint}>{noneText}</div> : caseMix.list.map(function(c, i) {
-        var catColors = ["#0ea5e9","#10b981","#8b5cf6","#f59e0b","#ef4444","#ec4899","#06b6d4","#f97316"];
+        var catColors = ["var(--mix-primary)","var(--mix-success)","var(--mix-call)","var(--mix-warning)","var(--mix-danger)","var(--mix-pink)","var(--mix-cyan)","var(--mix-orange)"];
         // Match each bar's hue, with lighter text on dark cards.
         var catText = ["var(--accent-sky)","var(--accent-green)","var(--accent-violet)","var(--accent-amber)","var(--accent-red-soft)","var(--accent-pink-soft, var(--accent-pink))","var(--accent-cyan)","var(--accent-orange)"];
         var color = catColors[i % catColors.length];
         var caseShare = caseMix.totalProcs > 0 ? (c.count / caseMix.totalProcs * 100) : 0;
         var rvuShare = caseMix.totalRVU > 0 ? (c.rvu / caseMix.totalRVU * 100) : 0;
-        return (<div key={c.name} style={{ padding: "8px 0", borderBottom: i < caseMix.list.length - 1 ? "1px solid rgba(51,65,85,0.3)" : "none" }}>
+        return (<div key={c.name} style={{ padding: "8px 0", borderBottom: i < caseMix.list.length - 1 ? "1px solid rgba(var(--edge-divider-rgb),0.3)" : "none" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 5 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
               <div style={{ width: 10, height: 10, borderRadius: 3, background: color, flexShrink: 0 }} />
@@ -485,7 +485,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
               <div style={{ fontSize: 9, color: "var(--text-dim)" }}>avg {(c.count > 0 ? c.rvu / c.count : 0).toFixed(1)}/proc</div>
             </div>
           </div>
-          {[["cases", caseShare, "#64748b"], ["wRVU", rvuShare, color]].map(function(b) {
+          {[["cases", caseShare, "var(--mix-count)"], ["wRVU", rvuShare, color]].map(function(b) {
             return (<div key={b[0]} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
               <span style={{ width: 34, fontSize: 9, color: "var(--text-dim)", textTransform: "uppercase", flexShrink: 0 }}>{b[0]}</span>
               <div style={{ flex: 1, height: 6, background: "var(--bg-track-deep)", borderRadius: 3, overflow: "hidden" }}>
@@ -505,7 +505,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
         {topCodes.length === 0 ? <div style={emptyHint}>{noneText}</div> : topCodes.map(function(c, i) {
           var f = cptMapLocal[c.code];
           var label = (f && f.friendly) || c.desc || ("CPT " + c.code);
-          return (<div key={c.code} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < topCodes.length - 1 ? "1px solid rgba(51,65,85,0.3)" : "none" }}>
+          return (<div key={c.code} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < topCodes.length - 1 ? "1px solid rgba(var(--edge-divider-rgb),0.3)" : "none" }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{c.code}</span><span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: 6 }}>x{c.count}</span></div>
               <div style={{ fontSize: 11, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</div>
@@ -523,7 +523,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     {topProcs.length > 0 && <div style={S.card}>
       <div style={S.cardLabel}>Top Encounters</div>
       <div style={{ marginTop: 8 }}>{topProcs.map(function(p, i) {
-        return (<div key={p.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < topProcs.length - 1 ? "1px solid rgba(51,65,85,0.3)" : "none" }}>
+        return (<div key={p.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < topProcs.length - 1 ? "1px solid rgba(var(--edge-divider-rgb),0.3)" : "none" }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{p.primaryCode}</span><span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: 6 }}>x{p.count}</span></div>
             <div style={{ fontSize: 11, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.primaryDesc}</div>
@@ -554,9 +554,9 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
         });
         return (<div>
           <svg viewBox={"0 0 " + W + " " + H} style={{ width: "100%", height: "auto", display: "block" }}>
-            <line x1={PX} y1={H - PY} x2={W - PX} y2={H - PY} stroke="rgba(51,65,85,0.6)" strokeWidth="1" />
-            {encTrend.length > 1 && <polyline points={pts.join(" ")} fill="none" stroke="#0ea5e9" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
-            {pts.map(function(pt, i) { var xy = pt.split(","); return <circle key={encTrend[i].key} cx={xy[0]} cy={xy[1]} r="3" fill="#0ea5e9" />; })}
+            <line x1={PX} y1={H - PY} x2={W - PX} y2={H - PY} stroke="var(--plot-axis)" strokeWidth="1" />
+            {encTrend.length > 1 && <polyline points={pts.join(" ")} fill="none" stroke="var(--plot-tracked)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+            {pts.map(function(pt, i) { var xy = pt.split(","); return <circle key={encTrend[i].key} cx={xy[0]} cy={xy[1]} r="3" fill="var(--plot-tracked)" />; })}
           </svg>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
             {encTrend.map(function(p) {
@@ -576,10 +576,10 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       {creditSplit.credited.length === 0 ? <div style={emptyHint}>{noneText}</div> : (function() {
         var maxDow = dayOfWeek.reduce(function(m, d) { return Math.max(m, d.rvu); }, 0);
         return dayOfWeek.map(function(d) {
-          return (<div key={d.name} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: "1px solid rgba(51,65,85,0.2)" }}>
+          return (<div key={d.name} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.2)" }}>
             <div style={{ width: 50, fontSize: 11, color: "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{d.name}</div>
             <div style={{ flex: 1, height: 14, background: "var(--bg-track-deep)", borderRadius: 4, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: (maxDow > 0 ? d.rvu / maxDow * 100 : 0) + "%", background: "linear-gradient(90deg, #0ea5e9, #38bdf8)", borderRadius: 4, transition: "width 0.3s" }} />
+              <div style={{ height: "100%", width: (maxDow > 0 ? d.rvu / maxDow * 100 : 0) + "%", background: "linear-gradient(90deg, var(--bar-primary), var(--bar-primary-end))", borderRadius: 4, transition: "width 0.3s" }} />
             </div>
             <div style={{ width: 55, textAlign: "right", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{d.rvu.toFixed(0)}</div>
             <div style={{ width: 24, textAlign: "right", fontSize: 10, color: "var(--text-dim)" }}>{d.count}</div>
@@ -596,10 +596,10 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
       {shiftValueSeries.length === 0 ? <div style={emptyHint}>No acute months entered yet - add them in Settings.</div> : (function() {
         var maxV = shiftValueSeries.reduce(function(m, p) { return p.vpu !== null ? Math.max(m, p.vpu) : m; }, 0);
         return shiftValueSeries.map(function(p) {
-          return (<div key={p.key} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: "1px solid rgba(51,65,85,0.2)" }}>
+          return (<div key={p.key} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.2)" }}>
             <div style={{ width: 50, fontSize: 11, color: "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{monthLabel(p.key)}</div>
             <div style={{ flex: 1, height: 14, background: "var(--bg-track-deep)", borderRadius: 4, overflow: "hidden" }}>
-              {p.vpu !== null && <div style={{ height: "100%", width: (maxV > 0 ? p.vpu / maxV * 100 : 0) + "%", background: "linear-gradient(90deg, #059669, #34d399)", borderRadius: 4, transition: "width 0.3s" }} />}
+              {p.vpu !== null && <div style={{ height: "100%", width: (maxV > 0 ? p.vpu / maxV * 100 : 0) + "%", background: "linear-gradient(90deg, var(--bar-recon), var(--bar-recon-end))", borderRadius: 4, transition: "width 0.3s" }} />}
             </div>
             <div style={{ width: 50, textAlign: "right", fontSize: 12, fontFamily: "JetBrains Mono", color: p.vpu === null ? "var(--text-dim)" : "var(--text-primary)", fontWeight: 600 }}>{p.vpu === null ? "\u2014" : round2(p.vpu).toFixed(2)}</div>
           </div>);
@@ -618,7 +618,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
             <span>Month</span><span style={{ textAlign: "right" }}>Inst call</span><span style={{ textAlign: "right" }}>My share</span><span style={{ textAlign: "right" }}>Diff</span>
           </div>
           {crossCheck.rows.map(function(r) {
-            return (<div key={r.key} style={{ display: "grid", gridTemplateColumns: "50px 1fr 1fr 1fr", gap: 4, padding: "5px 0", borderBottom: "1px solid rgba(51,65,85,0.2)", background: r.flag ? "rgba(245,158,11,0.07)" : "transparent", borderRadius: r.flag ? 4 : 0 }}>
+            return (<div key={r.key} style={{ display: "grid", gridTemplateColumns: "50px 1fr 1fr 1fr", gap: 4, padding: "5px 0", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.2)", background: r.flag ? "var(--wash-warning-quiet)" : "transparent", borderRadius: r.flag ? 4 : 0 }}>
               <span style={{ fontSize: 11, color: "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{monthLabel(r.key).split(" ")[0]}</span>
               <span style={{ textAlign: "right", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-muted)" }}>{r.inst.toFixed(2)}</span>
               <span style={{ textAlign: "right", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{r.share.toFixed(2)}</span>
@@ -636,8 +636,8 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     </>}
 
     {/* Monthly Summary Report */}
-    <button onClick={function() { setShowSummary(!showSummary); }} aria-expanded={showSummary} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, width: "100%", marginBottom: 8, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showSummary ? "Hide Summary" : "Monthly Summary Report"}</button>
-    {showSummary && <div style={{ ...S.card, border: "1px solid rgba(139,92,246,0.25)" }}>
+    <button onClick={function() { setShowSummary(!showSummary); }} aria-expanded={showSummary} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, width: "100%", marginBottom: 8, color: "var(--accent-violet)", borderColor: "rgba(var(--edge-call-rgb),0.3)" }}>{showSummary ? "Hide Summary" : "Monthly Summary Report"}</button>
+    {showSummary && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.25)" }}>
       <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
         <span style={S.cardLabel}>Monthly Report</span>
         <input type="month" value={summaryMonth} onChange={function(e) { if (e.target.value) setSummaryMonth(e.target.value); }} style={{ ...S.dateInput, flex: "1 1 13rem", padding: "6px 8px" }} />
@@ -657,19 +657,19 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
         {[[summaryData.caseCount, "Encounters"], [summaryData.totalProcs, "Procedures"], [summaryData.avgRVU.toFixed(1), "Avg/Enc"], [summaryData.workDays, "Days"]].map(function(item) { return <div key={item[1]} style={{ background: "var(--bg-inset)", borderRadius: 6, padding: "6px 4px", textAlign: "center" }}><div style={{ fontSize: 14, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{item[0]}</div><div style={{ fontSize: 8, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: 0.5 }}>{item[1]}</div></div>; })}
       </div>
       {summaryData.privateCases + summaryData.callCases > 0 && <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <div style={{ flex: 1, padding: "6px 10px", borderRadius: 6, background: "rgba(14,165,233,0.06)", border: "1px solid rgba(14,165,233,0.15)" }}><div style={{ fontSize: 10, color: "var(--accent-sky)", fontWeight: 600 }}>Private</div><div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{summaryData.privateRVU.toFixed(1)} wRVU | {summaryData.privateCases} enc</div></div>
-        <div style={{ flex: 1, padding: "6px 10px", borderRadius: 6, background: "rgba(139,92,246,0.06)", border: "1px solid rgba(139,92,246,0.15)" }}><div style={{ fontSize: 10, color: "var(--accent-violet)", fontWeight: 600 }}>Call</div><div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{summaryData.callRVU.toFixed(1)} wRVU | {summaryData.callCases} enc</div></div>
+        <div style={{ flex: 1, padding: "6px 10px", borderRadius: 6, background: "var(--wash-primary-soft)", border: "1px solid rgba(var(--edge-primary-rgb),0.15)" }}><div style={{ fontSize: 10, color: "var(--accent-sky)", fontWeight: 600 }}>Private</div><div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{summaryData.privateRVU.toFixed(1)} wRVU | {summaryData.privateCases} enc</div></div>
+        <div style={{ flex: 1, padding: "6px 10px", borderRadius: 6, background: "var(--wash-call-soft)", border: "1px solid rgba(var(--edge-call-rgb),0.15)" }}><div style={{ fontSize: 10, color: "var(--accent-violet)", fontWeight: 600 }}>Call</div><div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{summaryData.callRVU.toFixed(1)} wRVU | {summaryData.callCases} enc</div></div>
       </div>}
       {summaryData.ncProcs > 0 && <button onClick={function() { if (openHistory) openHistory(monthBoundsYMD(summaryMonth)); }} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: -4, marginBottom: 12, ...ncLink, minWidth: 44, minHeight: 44 }}><span>{"Logged, no credit: "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{summaryData.ncRVU.toFixed(1)}</span>{" wRVU | " + summaryData.ncEnc + " enc"}</span>{ncChevron}</button>}
-      {goal > 0 && <div style={{ padding: "8px 10px", borderRadius: 6, background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.15)", marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      {goal > 0 && <div style={{ padding: "8px 10px", borderRadius: 6, background: "var(--wash-success-soft)", border: "1px solid rgba(var(--edge-success-rgb),0.15)", marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div><span style={{ fontSize: 11, color: "var(--accent-green)", fontWeight: 600 }}>Monthly Goal Pace</span><div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>Target: {(goal / 12).toFixed(0)} wRVU/month</div></div>
         <span style={{ fontSize: 14, fontFamily: "JetBrains Mono", color: "var(--accent-green)", fontWeight: 700 }}>{((summaryData.totalRVU / (goal / 12)) * 100).toFixed(0)}%</span>
       </div>}
       {summaryData.topProcs.length > 0 && <div style={{ marginBottom: 12 }}>
         <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 6 }}>Top Encounters</div>
-        {summaryData.topProcs.map(function(p) { return (<div key={p.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", borderBottom: "1px solid rgba(51,65,85,0.3)" }}><div style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{p.code}</span><span style={{ fontSize: 10, color: "var(--text-dim)", marginLeft: 4 }}>x{p.count}</span><div style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.desc.length > 35 ? p.desc.slice(0, 35) + "..." : p.desc}</div>{p.addons.length > 0 && <div style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>+ {p.addons.join(", ")}</div>}</div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600, flexShrink: 0, marginLeft: 8 }}>{p.rvu.toFixed(1)}</span></div>); })}
+        {summaryData.topProcs.map(function(p) { return (<div key={p.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.3)" }}><div style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{p.code}</span><span style={{ fontSize: 10, color: "var(--text-dim)", marginLeft: 4 }}>x{p.count}</span><div style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.desc.length > 35 ? p.desc.slice(0, 35) + "..." : p.desc}</div>{p.addons.length > 0 && <div style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>+ {p.addons.join(", ")}</div>}</div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600, flexShrink: 0, marginLeft: 8 }}>{p.rvu.toFixed(1)}</span></div>); })}
       </div>}
-      <button onClick={copySummary} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{copyStatus || "Copy Summary to Clipboard"}</button>
+      <button onClick={copySummary} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, background: "linear-gradient(135deg, var(--fill-call), var(--fill-call-end))" }}>{copyStatus || "Copy Summary to Clipboard"}</button>
     </div>}
 
     {/* Quick links */}

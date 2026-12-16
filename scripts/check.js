@@ -1649,7 +1649,7 @@ const COMP_MONEY_PIN = 8;
     // --accent-green / --accent-amber theme tokens, the bar keeps its hexes).
     const lit = x => x && x.type === "StringLiteral" ? x.value : null;
     const conds = deep(an.ast.program, n => n.type === "ConditionalExpression" && isId(n.test, "onPace")).map(n => lit(n.consequent) + "|" + lit(n.alternate)).sort();
-    const WANT = ["var(--accent-green)|var(--accent-amber)", "var(--accent-green)|var(--accent-amber)", "+|-", "Ahead of pace|Behind pace", "linear-gradient(90deg, #10b981, #34d399)|linear-gradient(90deg, #f59e0b, #fbbf24)"].sort();
+    const WANT = ["var(--accent-green)|var(--accent-amber)", "var(--accent-green)|var(--accent-amber)", "+|-", "Ahead of pace|Behind pace", "linear-gradient(90deg, var(--bar-success), var(--bar-success-end))|linear-gradient(90deg, var(--bar-warning), var(--bar-warning-end))"].sort();
     const reads = deep(an.ast.program, n => isId(n, "onPace")).length - op.length;
     if (JSON.stringify(conds) !== JSON.stringify(WANT) || reads !== WANT.length) bad.push("analytics.js: onPace must drive the bar, the verdict colour / word / sign and the Projected colour, green / Ahead / + when on pace (got " + JSON.stringify(conds) + ", " + reads + " reads)");
     // Expected: exactly goal x trackedPaceMonths(daysPassed) / 12, shown as
@@ -2096,6 +2096,12 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   [bootPaint, pinPaintCheck, noticePaint].every((p, i) =>
     Object.keys(p.roles).length === [10, 15, 4][i] && !/var\(--(?:boot|pin|notice)-/.test(p.source)));
 
+// A complete Older icon contains a semicolon and escaped URL quotes.
+// Decode the CSS string before reading a property for 5f-13 and 5f-16.
+function paintDeclaration(line) {
+  if (!/^\s*"\s*--/.test(line)) return null;
+  return /^\s*(--[a-z0-9-]+):\s*(.+);$/.exec(JSON.parse(line.trim().slice(0, -1)));
+}
 // 5f-13. Theme colour tokens (CLAUDE.md "Theme colours"). styles.js gives
 // every token a value in BOTH the :root (dark) and body.light-mode blocks,
 // and every var(--x) a js file uses is one of them (an undefined token
@@ -2139,7 +2145,10 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   const block = open => {
     const out = {}, a = ss.indexOf(open), b = a < 0 ? -1 : ss.indexOf('"}",', a);
     if (b < 0) return out;
-    ss.slice(a, b).split("\n").forEach(l => { const m = /^\s*"\s*--([a-z0-9-]+):\s*([^;]+);",\s*$/.exec(l); if (m) out[m[1]] = m[2].trim(); });
+    ss.slice(a, b).split("\n").forEach(l => {
+      const m = paintDeclaration(l);
+      if (m) out[m[1].slice(2)] = m[2].trim();
+    });
     return out;
   };
   const dark = block('":root {",'), light = block('"body.light-mode {",');
@@ -2159,8 +2168,9 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   const used = {};
   jsFiles.forEach(f => {
     const src = fs.readFileSync(path.join(JS_DIR, f), "utf8");
-    let m; const re = /var\(--([a-z0-9-]+)\)/g;
+    let m; const re = /var\(--([a-z0-9-]+)[,)]/g;
     while ((m = re.exec(src))) {
+      if (f === "app.js" && m[1].startsWith("boot-") && bootPaint.roles[m[1].slice(5)]) continue;
       if (f === "crypto.js" && m[1].startsWith("pin-") && pinPaintCheck.roles[m[1].slice(4)]) continue;
       if (f === "utils.js" && m[1].startsWith("notice-") && noticePaint.roles[m[1].slice(7)]) continue;
       if (!(m[1] in dark) || !(m[1] in light)) used[f + ": var(--" + m[1] + ")"] = true;
@@ -2171,22 +2181,58 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   Object.keys(THEME_DARK).forEach(k => { if (k.indexOf("accent-") === 0 || k.indexOf("text-") === 0) FORBID[THEME_DARK[k]] = true; });
   const lits = n => !n ? [] : n.type === "StringLiteral" ? [n.value] : n.type === "ConditionalExpression" ? lits(n.consequent).concat(lits(n.alternate)) : n.type === "LogicalExpression" ? lits(n.left).concat(lits(n.right)) : [];
   let colorProps = 0, bgProps = 0, darkExempt = 0;
+  const rawPaint = [];
   // A hard-coded slate dark surface (the Trends cards and tiles this pass
   // themed): no background literal of these in a UI file, the hidden scan
   // buttons' disabled background aside (exactly 3 in log.js - the count is
   // also the regex's positive control).
   const DARK_SURFACE = /#0f172a|#1e293b|#334155|#475569|rgba\(\s*(15\s*,\s*23\s*,\s*42|30\s*,\s*41\s*,\s*59|51\s*,\s*65\s*,\s*85)\s*,/i;
   const keyIs = (n, names) => !n.computed && ((n.key.type === "Identifier" && names.indexOf(n.key.name) !== -1) || (n.key.type === "StringLiteral" && names.indexOf(n.key.value) !== -1));
+  // The root boundary can render on the boot page without styles.js.
+  // Exempt only these three value nodes on the actual buttons, once each.
+  const needPaint = new Map([
+    ["Retry.background", "var(--fill-primary, #0369a1)"],
+    ["Retry.color", "var(--on-fill, #fff)"],
+    ["Reset App.border", "1px solid var(--ring-danger, #ef4444)"]
+  ]);
+  const boundaryPaint = new Set();
+  const field = (obj, key) => {
+    const p = obj && obj.type === "ObjectExpression" && obj.properties.find(p => p.type === "ObjectProperty" && keyIs(p, [key]));
+    return p && p.value;
+  };
   jsFiles.filter(f => ["utils.js", "crypto.js", "cpt-data.js"].indexOf(f) === -1).forEach(f => {
     let ast;
     try { ast = parser.parse(fs.readFileSync(path.join(JS_DIR, f), "utf8"), AST_OPTS); } catch (e) { bad.push(f + ": parse"); return; }
+    const boundary = f === "app.js" && ast.program.body.find(n => n.type === "ClassDeclaration" && n.id.name === "ErrorBoundary");
+    const render = boundary && boundary.body.body.find(m => m.type === "ClassMethod" && keyIs(m, ["render"]));
+    if (render) walk(render, n => {
+      if (n.type !== "CallExpression" || bootAppSrc.slice(n.callee.start, n.callee.end) !== "React.createElement") return;
+      const [tag, props, label] = n.arguments;
+      if (!tag || tag.value !== "button" || !label || label.type !== "StringLiteral") return;
+      for (const key of ["background", "color", "border"]) {
+        const id = label.value + "." + key, value = field(field(props, "style"), key);
+        if (value && value.type === "StringLiteral" && value.value === needPaint.get(id)) {
+          boundaryPaint.add(value);
+          needPaint.delete(id);
+        }
+      }
+    });
     walk(ast.program, n => {
+      // Inspect values, including SVG attributes, template chunks and the
+      // encoded Older stroke. Ignore CSS declarations and JSX text entities.
+      const v = n.type === "StringLiteral" ? n.value : n.type === "TemplateElement" ? n.value.raw : "";
+      const inBoundary = render && n.start >= render.start && n.end <= render.end;
+      if (inBoundary && /var\(--(?!boot-)[a-z0-9-]+\)/.test(v)) rawPaint.push("missing fallback: " + v);
+      if (!inBoundary && v.includes("var(--boot-")) rawPaint.push("boot role outside ErrorBoundary: " + v);
+      if (v && !boundaryPaint.has(n) && !(f === "styles.js" && /^\s*--[a-z0-9-]+:/.test(v))) {
+        const paints = v.match(/(?:#|%23)[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(\s*[\d.]+|\b(?:white|black)$/gi) || [];
+        paints.forEach(c => rawPaint.push(f + " " + c));
+      }
       if (n.type === "ObjectProperty" && keyIs(n, ["background", "backgroundColor", "backgroundImage"])) {
         bgProps++;
         lits(n.value).forEach(v => {
-          if (!DARK_SURFACE.test(v)) return;
-          if (f === "log.js" && v === "rgba(30,41,59,0.5)") darkExempt++;
-          else bad.push(f + ":" + n.loc.start.line + ": dark surface background " + v);
+          if (f === "log.js" && v === "var(--wash-scan-disabled)") darkExempt++;
+          if (DARK_SURFACE.test(v)) bad.push(f + ":" + n.loc.start.line + ": dark surface background " + v);
         });
       }
       if (n.type === "ObjectProperty" && !n.computed && ((n.key.type === "Identifier" && n.key.name === "color") || (n.key.type === "StringLiteral" && n.key.value === "color"))) {
@@ -2203,7 +2249,13 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
     });
   });
   if (colorProps < 300 || bgProps < 200) bad.push("only " + colorProps + " style color / " + bgProps + " background properties seen - the walk is broken");
-  if (darkExempt !== 3) bad.push("log.js: " + darkExempt + " rgba(30,41,59,0.5) backgrounds, want exactly 3 (the hidden scan buttons' no-key state)");
+  if (darkExempt !== 3) bad.push("log.js: " + darkExempt + " --wash-scan-disabled backgrounds, want exactly 3 (the hidden scan buttons' no-key state)");
+  const outputPaint = ["#DBE5F1", "#FDE9D9", "#FFFF00", "#BFBFBF", "#FFFF99", "#fff", "#000", "#000"]
+    .map(h => "directorships.js " + h);
+  check("5f-29e: only three exact ErrorBoundary button fallbacks and eight PDF and signature canvas paints allow literals",
+    !needPaint.size && JSON.stringify(rawPaint) === JSON.stringify(outputPaint) &&
+    [dark, light].every(t => Object.keys(t).filter(k => k.endsWith("-rgb")).every(k =>
+      /^\d+,\d+,\d+$/.test(t[k]) && t[k].split(",").every(c => +c <= 255))), [...needPaint.keys(), ...rawPaint].join(", "));
   // 5f-13a. The dark page rule is opt-in. Check the actual two Trends
   // returns, the eight Case Mix text roles and their gradient endpoints.
   // The live scan covers the cascade, tints and any clipped or hidden text.
@@ -2276,8 +2328,13 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
     logText.includes('className="rvu-action" disabled={!cell}') &&
     logText.includes('onClick={saveTemplate} className="rvu-action" disabled={!tplName.trim()}') &&
     logText.includes('onClick={save} className={saved ? "" : "rvu-action"} disabled={!!saved || !saveReady}') &&
-    logText.includes('background: saved ? "linear-gradient(135deg, #047857, #065f46)"') &&
+    logText.includes('background: saved ? "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))"') &&
     (logText.match(/var\(--text-ghost\)/g) || []).length === 2);
+  check("5f-29d: Log keeps separate Private, Call and Logged actions. History uses Delete. Empty stars stay faint",
+    ["primary", "call", "success"].every(k => logText.includes("linear-gradient(135deg, var(--fill-" + k + "), var(--fill-" + k + "-end))")) &&
+    historySrc.includes('background: "var(--fill-delete)"') &&
+    [dark, light].every(t => t["wash-scan-disabled"] === "rgba(30,41,59,0.5)") &&
+    dark["text-ghost"] === "#334155" && light["text-ghost"] === "#cbd5e1");
   // 5f-13f. The site picker uses 12% blue, chips and weekdays 15%.
   // A selected site can also have a muted second line. See 5f-14 for
   // the single red / amber problem renderer and the two text prefixes.
@@ -2298,6 +2355,16 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   // 5f-13g. Both sets of SVG text use the inherited caption variable.
   // Read actual fill in the browser, not the surrounding element's color.
   const compareSrc = fs.readFileSync(path.join(JS_DIR, "compare.js"), "utf8");
+  const homePaint = fs.readFileSync(path.join(JS_DIR, "dashboard.js"), "utf8");
+  check("5f-29c: Home keeps both 0.8 narrow tracked bars. Older switches between two complete, single chevrons",
+    (homePaint.match(/background: "var\(--bar-tracked\)", borderRadius: 2, opacity: "var\(--bar-tracked-opacity\)"/g) || []).length === 2 &&
+    [dark, light].every(t => t["bar-tracked-opacity"] === "0.8" && t["bar-tracked"] === "#0ea5e9" &&
+      (t["older-chevron"] || "").startsWith('url("data:image/svg+xml;utf8,<svg ') &&
+      t["older-chevron"].includes("stroke='%2394a3b8'") &&
+      t["older-chevron-selected"] === t["older-chevron"].replace("%2394a3b8", "%23fff")) &&
+    [homePaint, compareSrc, trendSrc].every(src =>
+      src.includes('backgroundImage: olderSelected ? "var(--older-chevron-selected)" : "var(--older-chevron)"') &&
+      src.includes('backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center"')));
   check("5f-13g: Compare axis and month labels, disabled actions and Excel status colours",
     readablePages("compare.js", 1) &&
     (compareSrc.match(/<text [^\n]*?fill="var\(--text-faint\)"/g) || []).length === 2 &&
@@ -2331,8 +2398,8 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   check("5f-13i: Directorships active Save, disabled labels, selections, warnings and week labels",
     readablePages("directorships.js", 4) &&
     hoursSave && hoursSave[0].includes("...primary") && !/opacity|disabled/.test(hoursSave[0]) &&
-    dirViewSrc.includes('var primary = { border: "none", background: "#0369a1", color: "#fff" };') &&
-    ratio([255, 255, 255], rgb("#0369a1")) >= 4.5 &&
+    dirViewSrc.includes('var primary = { border: "none", background: "var(--fill-primary)", color: "var(--on-fill)" };') &&
+    [dark, light].every(t => t["on-fill"] === "#fff" && rgb(t["fill-primary"]) && ratio([255, 255, 255], rgb(t["fill-primary"])) >= 4.5) &&
     (dirViewSrc.match(/disabled=\{/g) || []).length === 5 &&
     (dirViewSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 5 &&
     (dirViewSrc.match(/color: on \? "var\(--accent-sky-soft\)"/g) || []).length === 2 &&
@@ -2460,7 +2527,7 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   const tok = { dark: {}, light: {} };
   { let mode = null; fs.readFileSync(path.join(JS_DIR, "styles.js"), "utf8").split("\n").forEach(l => {
     if (/":root \{"/.test(l)) mode = "dark"; else if (/"body\.light-mode \{"/.test(l)) mode = "light";
-    const m = l.match(/"\s*(--[\w-]+):\s*([^;"]+);/); if (m && mode) tok[mode][m[1]] = m[2].trim(); }); }
+    const m = paintDeclaration(l); if (m && mode) tok[mode][m[1]] = m[2].trim(); }); }
   const expand = s => s.replace(/var\((--[\w-]+)\)/g, (m, k) => [tok.dark[k], tok.light[k]].filter(Boolean).join(" ") || m);
   // A named ink can be white in just one of the two themes.
   const isWhite = ink => WHITE.test(ink) || [tok.dark, tok.light].some(t =>
@@ -3316,7 +3383,7 @@ check("5f-29a: loader, both PIN forms and standalone alert carry their colours b
   // condition on: a second condition there (say, only when no row was read)
   // would hide the wRVU note exactly when rows are about to be imported, and
   // the pin on the six messages inside it would not move.
-  const WARNINGS = '{parsed.errors.length > 0 && <div style={{ background: "rgba(251,191,36,0.1)", border: "1px solid rgba(251,191,36,0.25)", borderRadius: 10, padding: 12, marginBottom: 12 }}><div style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-amber-soft)", marginBottom: 4 }}> Warnings</div>{parsed.errors.slice(0, 6).map((e, i) => <div key={i} style={{ fontSize: 11, color: "var(--accent-amber-pale)", padding: "2px 0" }}>{e}</div>)}</div>}';
+  const WARNINGS = '{parsed.errors.length > 0 && <div style={{ background: "var(--wash-gold-strong)", border: "1px solid rgba(var(--edge-warning-soft-rgb),0.25)", borderRadius: 10, padding: 12, marginBottom: 12 }}><div style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-amber-soft)", marginBottom: 4 }}> Warnings</div>{parsed.errors.slice(0, 6).map((e, i) => <div key={i} style={{ fontSize: 11, color: "var(--accent-amber-pale)", padding: "2px 0" }}>{e}</div>)}</div>}';
   // Every pin is a text that must be there exactly ONCE, and all of them sit
   // in this one list: the condition and the failure line are both made from
   // it, so no pin can be tested without being named when it moves (a line of

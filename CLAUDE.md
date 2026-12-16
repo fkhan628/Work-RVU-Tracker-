@@ -65,6 +65,10 @@ the per-file gates below. Run it after EVERY file change.
 
 - **Every deploy that changes any js file must bump ASSET_V** in
   index.html. Build reports must state the new value.
+- Ship each new theme role in styles.js one deploy before a Babel file
+  uses it. Wait at least 15 minutes from live (roles at ASSET_V 104,
+  views at 105). Screens that must paint without styles.js need a local
+  fallback for every theme role they use (H6).
 - index.html + the two load arrays + the files they name are an ATOMIC
   deploy set: a file shipped without its array entry (or vice versa) is a
   white screen. check.js catches this — keep it green before pushing.
@@ -835,6 +839,9 @@ the per-file gates below. Run it after EVERY file change.
   save / replace; red #dc2626 for History's swipe Delete; check.js 5f-16.
   Border RGB roles keep each use's alpha. Keep paper previews white with
   black ink. Exported PDF, Excel, CSV and signature drawing stay separate.
+  H3 (ASSET_V 105, 5f-29c): keep chart marks separate from text. Both
+  narrow tracked bars on Home use --bar-tracked-opacity (0.8). Each Older
+  icon is a complete URL, selected or resting, with one no-repeat image.
   Trends has no hard-coded dark surface: Goal Pace and Case Mix
   use --card-main-from/to and --border-default, bar tracks --bg-track-deep,
   the monthly-goal marker --mark-goal; Home's goal tracks are --bg-track and
@@ -846,7 +853,16 @@ the per-file gates below. Run it after EVERY file change.
   defined in both blocks, no accent or caption-grey hex as a style color or
   SVG <text fill>, and no slate dark-surface literal as a style background
   (the hidden scan buttons aside) - syntactic: a hex held in a variable is
-  not seen. The phone status bar (meta theme-color) matches what is on
+  not seen. H4 (ASSET_V 105, 5f-29d) keeps Private, Call and Logged
+  distinct, History Delete red, the three hidden no-key backgrounds on
+  --wash-scan-disabled and both empty stars on the existing faint values.
+  H5 (ASSET_V 105, 5f-29e) checks the views for colour literals outside
+  style declarations. Keep the eight PDF and signature canvas paints.
+  H6 (ASSET_V 105) allows just three literal fallbacks in ErrorBoundary:
+  Retry fill and ink and Reset App border. Boot roles supply readable
+  text if styles.js fails before the theme loads.
+  Keep button fills, chart marks and captions separate in both themes.
+  The phone status bar (meta theme-color) matches what is on
   screen: crypto.js syncThemeColor, its one writer, sets #0f172a while the
   always-dark PIN screen shows, else the theme's page background (#f1f5f9
   in light); showPinScreen, unlock and app.js's theme effect call it. Its

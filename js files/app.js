@@ -16,13 +16,14 @@ class ErrorBoundary extends React.Component {
       var name = this.props.name || "this section";
       var onRetry = this.props.onRetry;
       var onReset = this.props.onReset;
-      return React.createElement("div", { style: { padding: 24, textAlign: "center", color: "var(--text-primary)", fontFamily: "'DM Sans', sans-serif" } },
+      // The root can fail on the dark boot page before styles.js runs.
+      return React.createElement("div", { style: { padding: 24, textAlign: "center", color: "var(--text-primary, var(--boot-title))", fontFamily: "'DM Sans', sans-serif" } },
         React.createElement("div", { style: { fontSize: 36, marginBottom: 12 } }, "\u26A0\uFE0F"),
         React.createElement("div", { style: { fontSize: 16, fontWeight: 600, marginBottom: 8 } }, "Something went wrong in " + name),
-        React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)", marginBottom: 16, maxWidth: 300, margin: "0 auto 16px" } },
+        React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted, var(--boot-message))", marginBottom: 16, maxWidth: 300, margin: "0 auto 16px" } },
           "The rest of the app is still working. You can retry or go to another tab."
         ),
-        this.state.error && React.createElement("details", { style: { fontSize: 11, color: "var(--text-dim)", marginBottom: 16, textAlign: "left", maxWidth: 320, margin: "0 auto 16px", background: "var(--bg-card)", padding: 12, borderRadius: 8, border: "1px solid var(--border-default)" } },
+        this.state.error && React.createElement("details", { style: { fontSize: 11, color: "var(--text-dim, var(--boot-message))", marginBottom: 16, textAlign: "left", maxWidth: 320, margin: "0 auto 16px", background: "var(--bg-card, transparent)", padding: 12, borderRadius: 8, border: "1px solid var(--border-default, transparent)" } },
           React.createElement("summary", { style: { cursor: "pointer", marginBottom: 6 } }, "Error details"),
           React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-all", fontFamily: "'JetBrains Mono', monospace", fontSize: 10 } },
             String(this.state.error) + "\n" + (this.state.errorInfo ? this.state.errorInfo.componentStack : "")
@@ -31,11 +32,11 @@ class ErrorBoundary extends React.Component {
         React.createElement("div", { style: { display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" } },
           React.createElement("button", {
             onClick: function() { self.setState({ hasError: false, error: null, errorInfo: null }); },
-            style: { padding: "10px 20px", borderRadius: 10, border: "none", background: "#0369a1", color: "#fff", fontSize: 14, fontWeight: 600, cursor: "pointer" }
+            style: { padding: "10px 20px", borderRadius: 10, border: "none", background: "var(--fill-primary, #0369a1)", color: "var(--on-fill, #fff)", fontSize: 14, fontWeight: 600, cursor: "pointer" }
           }, "Retry"),
           onRetry && React.createElement("button", {
             onClick: function() { self.setState({ hasError: false, error: null, errorInfo: null }); if (onRetry) onRetry(); },
-            style: { padding: "10px 20px", borderRadius: 10, border: "1px solid var(--border-default)", background: "none", color: "var(--text-muted)", fontSize: 14, cursor: "pointer" }
+            style: { padding: "10px 20px", borderRadius: 10, border: "1px solid var(--border-default, transparent)", background: "none", color: "var(--text-muted, var(--boot-message))", fontSize: 14, cursor: "pointer" }
           }, "Go Home"),
           onReset && React.createElement("button", {
             onClick: function() {
@@ -49,7 +50,7 @@ class ErrorBoundary extends React.Component {
                 try { dirFormFilesErase().then(function() { location.reload(); }); } catch(e) { location.reload(); }
               }
             },
-            style: { padding: "10px 20px", borderRadius: 10, border: "1px solid #ef4444", background: "none", color: "var(--accent-red)", fontSize: 13, cursor: "pointer" }
+            style: { padding: "10px 20px", borderRadius: 10, border: "1px solid var(--ring-danger, #ef4444)", background: "none", color: "var(--accent-red, var(--boot-title))", fontSize: 13, cursor: "pointer" }
           }, "Reset App")
         )
       );
@@ -276,11 +277,11 @@ function App() {
         position: "absolute", bottom: view === "log" && logBar ? 148 : 64, left: "50%", transform: "translateX(-50%)",
         zIndex: 9990, background: "var(--bg-card)", border: "1px solid var(--border-default)",
         borderRadius: 12, padding: "10px 16px", display: "flex", alignItems: "center",
-        gap: 12, boxShadow: "0 4px 24px rgba(0,0,0,0.5)", maxWidth: 360, width: "90%",
+        gap: 12, boxShadow: "0 4px 24px var(--toast-shadow)", maxWidth: 360, width: "90%",
         animation: "rvuSlideUp 0.25s ease-out"
       }}>
         <span style={{ fontSize: 13, color: "var(--text-primary)", flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{undoAction.message}</span>
-        <button onClick={doUndo} style={{ minHeight: 44, flexShrink: 0, padding: "0 16px", borderRadius: 8, border: "none", background: "#0369a1", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>Undo</button>
+        <button onClick={doUndo} style={{ minHeight: 44, flexShrink: 0, padding: "0 16px", borderRadius: 8, border: "none", background: "var(--fill-primary)", color: "var(--on-fill)", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>Undo</button>
         <button onClick={function() { if (undoTimer.current) clearTimeout(undoTimer.current); setUndoAction(null); }} aria-label="Dismiss" style={{ minWidth: 44, minHeight: 44, flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "var(--text-faint)", fontSize: 16, cursor: "pointer", lineHeight: 1 }}>{"\u2715"}</button>
       </div>}
 

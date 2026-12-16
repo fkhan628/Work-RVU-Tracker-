@@ -726,7 +726,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
   return (<div className="rvu-readable" style={S.page}>
     <div style={{ ...S.header, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
       <h1 style={S.title}>Log Encounter</h1>
-      {openCallPay && <button onClick={function() { openCallPay("log"); }} style={{ minHeight: 44, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(14,165,233,0.3)", background: "rgba(14,165,233,0.06)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer", flexShrink: 0 }}>Call pay</button>}
+      {openCallPay && <button onClick={function() { openCallPay("log"); }} style={{ minHeight: 44, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(var(--edge-primary-rgb),0.3)", background: "var(--wash-primary-soft)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer", flexShrink: 0 }}>Call pay</button>}
     </div>
 
     {/* Scan Buttons (feature-flagged: hidden entirely when SCAN_ENABLED is false) */}
@@ -735,15 +735,15 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         <input ref={imgRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={function(e) { if (e.target.files && e.target.files[0]) scanNote(e.target.files[0]); e.target.value = ""; }} />
         <input ref={clinicRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={function(e) { if (e.target.files && e.target.files[0]) scanClinicNote(e.target.files[0]); e.target.value = ""; }} />
         <input ref={inpatientRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={function(e) { if (e.target.files && e.target.files[0]) scanInpatient(e.target.files[0]); e.target.value = ""; }} />
-        <button onClick={function() { if (!hasKey) { setScanError("No API key. Go to Settings to add one."); return; } if (hipaaAck) { imgRef.current && imgRef.current.click(); } else { pendingScanType.current = "opnote"; setShowHipaaWarn(true); } }} disabled={scanning.current} style={{ flex: 1, padding: "10px 6px", borderRadius: 12, border: hasKey ? "1px dashed #0ea5e9" : "1px dashed var(--border-default)", background: hasKey ? "rgba(14,165,233,0.05)" : "rgba(30,41,59,0.5)", color: hasKey ? "var(--accent-sky)" : "var(--text-faint)", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
+        <button onClick={function() { if (!hasKey) { setScanError("No API key. Go to Settings to add one."); return; } if (hipaaAck) { imgRef.current && imgRef.current.click(); } else { pendingScanType.current = "opnote"; setShowHipaaWarn(true); } }} disabled={scanning.current} style={{ flex: 1, padding: "10px 6px", borderRadius: 12, border: hasKey ? "1px dashed var(--ring-primary)" : "1px dashed var(--border-default)", background: hasKey ? "var(--wash-primary-subtle)" : "var(--wash-scan-disabled)", color: hasKey ? "var(--accent-sky)" : "var(--text-faint)", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
           <span style={{ fontSize: 18 }}>&#128247;</span>
           <div>Op Note</div>
         </button>
-        <button onClick={function() { if (!hasKey) { setScanError("No API key. Go to Settings to add one."); return; } if (hipaaAck) { clinicRef.current && clinicRef.current.click(); } else { pendingScanType.current = "clinic"; setShowHipaaWarn(true); } }} disabled={scanning.current} style={{ flex: 1, padding: "10px 6px", borderRadius: 12, border: hasKey ? "1px dashed #10b981" : "1px dashed var(--border-default)", background: hasKey ? "rgba(16,185,129,0.05)" : "rgba(30,41,59,0.5)", color: hasKey ? "var(--accent-green)" : "var(--text-faint)", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
+        <button onClick={function() { if (!hasKey) { setScanError("No API key. Go to Settings to add one."); return; } if (hipaaAck) { clinicRef.current && clinicRef.current.click(); } else { pendingScanType.current = "clinic"; setShowHipaaWarn(true); } }} disabled={scanning.current} style={{ flex: 1, padding: "10px 6px", borderRadius: 12, border: hasKey ? "1px dashed var(--ring-success)" : "1px dashed var(--border-default)", background: hasKey ? "var(--wash-success-subtle)" : "var(--wash-scan-disabled)", color: hasKey ? "var(--accent-green)" : "var(--text-faint)", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
           <span style={{ fontSize: 18 }}>&#128203;</span>
           <div>Clinic Note</div>
         </button>
-        <button onClick={function() { if (!hasKey) { setScanError("No API key. Go to Settings to add one."); return; } if (hipaaAck) { inpatientRef.current && inpatientRef.current.click(); } else { pendingScanType.current = "inpatient"; setShowHipaaWarn(true); } }} disabled={scanning.current} style={{ flex: 1, padding: "10px 6px", borderRadius: 12, border: hasKey ? "1px dashed #a78bfa" : "1px dashed var(--border-default)", background: hasKey ? "rgba(139,92,246,0.05)" : "rgba(30,41,59,0.5)", color: hasKey ? "var(--accent-violet)" : "var(--text-faint)", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
+        <button onClick={function() { if (!hasKey) { setScanError("No API key. Go to Settings to add one."); return; } if (hipaaAck) { inpatientRef.current && inpatientRef.current.click(); } else { pendingScanType.current = "inpatient"; setShowHipaaWarn(true); } }} disabled={scanning.current} style={{ flex: 1, padding: "10px 6px", borderRadius: 12, border: hasKey ? "1px dashed var(--ring-call)" : "1px dashed var(--border-default)", background: hasKey ? "var(--wash-call-subtle)" : "var(--wash-scan-disabled)", color: hasKey ? "var(--accent-violet)" : "var(--text-faint)", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
           <span style={{ fontSize: 18 }}>&#127973;</span>
           <div>Inpatient Note</div>
         </button>
@@ -753,8 +753,8 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
 
     {/* HIPAA Warning Modal (scan-consent only; suppressed when scanning is off) */}
     {SCAN_ENABLED && showHipaaWarn && <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "var(--overlay-bg)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div style={{ maxWidth: 400, width: "100%", background: "var(--bg-card)", borderRadius: 16, border: "1px solid #f59e0b", overflow: "hidden" }}>
-        <div style={{ padding: "16px 20px", background: "rgba(245,158,11,0.1)", borderBottom: "1px solid rgba(245,158,11,0.2)", display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ maxWidth: 400, width: "100%", background: "var(--bg-card)", borderRadius: 16, border: "1px solid var(--ring-warning)", overflow: "hidden" }}>
+        <div style={{ padding: "16px 20px", background: "var(--wash-warning-strong)", borderBottom: "1px solid rgba(var(--edge-warning-rgb),0.2)", display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 24 }}>&#9888;&#65039;</span>
           <div style={{ fontSize: 16, fontWeight: 700, color: "var(--accent-amber)" }}>PHI / HIPAA Notice</div>
         </div>
@@ -775,18 +775,18 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={function() { setShowHipaaWarn(false); pendingScanType.current = null; }} style={{ flex: 1, padding: "12px 16px", borderRadius: 10, border: "1px solid var(--border-default)", background: "var(--bg-inset)", color: "var(--text-muted)", fontSize: 14, cursor: "pointer" }}>Cancel</button>
-            <button onClick={function() { setHipaaAck(true); setShowHipaaWarn(false); setTimeout(function() { if (pendingScanType.current === "opnote") { imgRef.current && imgRef.current.click(); } else if (pendingScanType.current === "clinic") { clinicRef.current && clinicRef.current.click(); } else if (pendingScanType.current === "inpatient") { inpatientRef.current && inpatientRef.current.click(); } pendingScanType.current = null; }, 100); }} style={{ flex: 1, padding: "12px 16px", borderRadius: 10, border: "none", background: "#f59e0b", color: "#0f172a", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>I Understand</button>
+            <button onClick={function() { setHipaaAck(true); setShowHipaaWarn(false); setTimeout(function() { if (pendingScanType.current === "opnote") { imgRef.current && imgRef.current.click(); } else if (pendingScanType.current === "clinic") { clinicRef.current && clinicRef.current.click(); } else if (pendingScanType.current === "inpatient") { inpatientRef.current && inpatientRef.current.click(); } pendingScanType.current = null; }, 100); }} style={{ flex: 1, padding: "12px 16px", borderRadius: 10, border: "none", background: "var(--fill-confirm)", color: "var(--on-confirm)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>I Understand</button>
           </div>
         </div>
       </div>
     </div>}
 
-    {scanStatus && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: "rgba(14,165,233,0.1)", color: "var(--accent-sky)", fontSize: 13, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+    {scanStatus && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: "var(--wash-primary-strong)", color: "var(--accent-sky)", fontSize: 13, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
       <span style={{ animation: "rvuPulse 1.5s ease-in-out infinite" }}>{scanStatus}</span>
-      <button onClick={cancelScan} style={{ padding: "3px 10px", borderRadius: 6, border: "1px solid rgba(239,68,68,0.4)", background: "rgba(239,68,68,0.1)", color: "var(--accent-red-soft)", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Cancel</button>
+      <button onClick={cancelScan} style={{ padding: "3px 10px", borderRadius: 6, border: "1px solid rgba(var(--edge-danger-rgb),0.4)", background: "var(--wash-danger-strong)", color: "var(--accent-red-soft)", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Cancel</button>
     </div>}
-    {scanError && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: "rgba(239,68,68,0.1)", color: "var(--accent-red)", fontSize: 13, textAlign: "center" }}>{scanError}</div>}
-    {scanDropText && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: "rgba(245,158,11,0.1)", color: "var(--accent-amber)", fontSize: 13, lineHeight: 1.5 }}>{scanDropText}</div>}
+    {scanError && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: "var(--wash-danger-strong)", color: "var(--accent-red)", fontSize: 13, textAlign: "center" }}>{scanError}</div>}
+    {scanDropText && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: "var(--wash-warning-strong)", color: "var(--accent-amber)", fontSize: 13, lineHeight: 1.5 }}>{scanDropText}</div>}
 
 
     <div style={S.caseFields}>
@@ -796,7 +796,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
             var on = date === c[1];
             // The date is computed when TAPPED (not at render) so the chip is
             // right after midnight even if the screen has not re-rendered.
-            return (<button key={c[0]} onClick={function() { setDate(c[0] === "Today" ? todayLocal() : addDaysYMD(todayLocal(), -1)); }} style={{ flex: 1, minHeight: 44, borderRadius: 8, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky)" : "var(--text-muted)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>{c[0]}</button>);
+            return (<button key={c[0]} onClick={function() { setDate(c[0] === "Today" ? todayLocal() : addDaysYMD(todayLocal(), -1)); }} style={{ flex: 1, minHeight: 44, borderRadius: 8, border: on ? "1px solid rgba(var(--edge-primary-rgb),0.6)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-selected)" : "transparent", color: on ? "var(--accent-sky)" : "var(--text-muted)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>{c[0]}</button>);
           })}
         </div>
       </div></div>
@@ -805,11 +805,11 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
 
     {/* Call/Private toggle */}
     <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
-      <button onClick={function() { setIsCall(false); setCallSite(""); }} style={{ flex: 1, minHeight: 44, padding: "10px 12px", borderRadius: 10, border: !isCall ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: !isCall ? "rgba(14,165,233,0.1)" : "var(--bg-card)", color: !isCall ? "var(--accent-sky)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+      <button onClick={function() { setIsCall(false); setCallSite(""); }} style={{ flex: 1, minHeight: 44, padding: "10px 12px", borderRadius: 10, border: !isCall ? "2px solid var(--ring-primary)" : "1px solid var(--border-default)", background: !isCall ? "var(--wash-primary-strong)" : "var(--bg-card)", color: !isCall ? "var(--accent-sky)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
         <span style={{ width: 16, height: 16, borderRadius: 8, border: !isCall ? "2px solid var(--accent-sky)" : "2px solid var(--text-faint)", display: "flex", alignItems: "center", justifyContent: "center" }}>{!isCall && <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--accent-sky)" }}></span>}</span>
         Private
       </button>
-      <button onClick={function() { setIsCall(true); }} style={{ flex: 1, minHeight: 44, padding: "10px 12px", borderRadius: 10, border: isCall ? "2px solid #a78bfa" : "1px solid var(--border-default)", background: isCall ? "rgba(139,92,246,0.1)" : "var(--bg-card)", color: isCall ? "var(--accent-violet)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+      <button onClick={function() { setIsCall(true); }} style={{ flex: 1, minHeight: 44, padding: "10px 12px", borderRadius: 10, border: isCall ? "2px solid var(--ring-call)" : "1px solid var(--border-default)", background: isCall ? "var(--wash-call-strong)" : "var(--bg-card)", color: isCall ? "var(--accent-violet)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
         <span style={{ width: 16, height: 16, borderRadius: 8, border: isCall ? "2px solid var(--accent-violet)" : "2px solid var(--text-faint)", display: "flex", alignItems: "center", justifyContent: "center" }}>{isCall && <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--accent-violet)" }}></span>}</span>
         Call
       </button>
@@ -820,14 +820,14 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         {callSites.map(function(s) { return { key: s.id, on: !!pickedSite && pickedSite.id === s.id, label: s.name, note: paySiteCreditNote(s, date), pick: s.id }; })
           .concat([{ key: "other", on: callSite === CALL_SITE_OTHER, label: "Other site", note: "", pick: CALL_SITE_OTHER }])
           .map(function(c) {
-            return (<button key={c.key} onClick={function() { setCallSite(c.pick); }} style={{ flex: "1 1 120px", minHeight: 44, padding: "6px 10px", borderRadius: 10, border: c.on ? "2px solid #a78bfa" : "1px solid var(--border-default)", background: c.on ? "rgba(139,92,246,0.1)" : "var(--bg-card)", color: c.on ? "var(--accent-violet)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer", textAlign: "left" }}>{c.label}{c.note ? <span style={{ fontWeight: 400, fontSize: 11 }}>{" - " + c.note}</span> : null}</button>);
+            return (<button key={c.key} onClick={function() { setCallSite(c.pick); }} style={{ flex: "1 1 120px", minHeight: 44, padding: "6px 10px", borderRadius: 10, border: c.on ? "2px solid var(--ring-call)" : "1px solid var(--border-default)", background: c.on ? "var(--wash-call-strong)" : "var(--bg-card)", color: c.on ? "var(--accent-violet)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer", textAlign: "left" }}>{c.label}{c.note ? <span style={{ fontWeight: 400, fontSize: 11 }}>{" - " + c.note}</span> : null}</button>);
           })}
       </div>
       {siteGone && <div style={{ fontSize: 11, color: "var(--accent-amber)", marginTop: 6 }}>That site was removed - pick again.</div>}
-      {creditOffer && !creditOfferHidden && <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.06)" }}>
+      {creditOffer && !creditOfferHidden && <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(var(--edge-warning-rgb),0.3)", background: "var(--wash-warning-soft)" }}>
         <div style={{ fontSize: 11, color: "var(--text-primary)", lineHeight: 1.5 }}>{"The built-in " + creditOffer.def.name + " rule gives call cases from " + fmt(CALL_NO_CREDIT_FROM) + " no wRVU credit; " + pickedSite.name + " still credits them."}</div>
         <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-          <button onClick={applySiteRule} style={{ flex: 1, minHeight: 44, borderRadius: 8, border: "none", background: "#f59e0b", color: "#0f172a", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{"No credit for " + pickedSite.name}</button>
+          <button onClick={applySiteRule} style={{ flex: 1, minHeight: 44, borderRadius: 8, border: "none", background: "var(--fill-confirm)", color: "var(--on-confirm)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{"No credit for " + pickedSite.name}</button>
           <button onClick={function() { setCreditOfferHidden(true); }} style={{ minHeight: 44, padding: "0 12px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}>Keep credit</button>
         </div>
       </div>}
@@ -839,7 +839,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
       {(data.templates || []).map(function(t) {
         return (<button key={t.id} onClick={function() { applyTemplate(t); }} style={{
           minHeight: 44, padding: "6px 12px", borderRadius: 10, cursor: "pointer",
-          border: "1px solid rgba(16,185,129,0.3)", background: "rgba(16,185,129,0.06)",
+          border: "1px solid rgba(var(--edge-success-rgb),0.3)", background: "var(--wash-success-soft)",
           display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 1
         }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-green-soft)" }}>{t.name}</span>
@@ -847,7 +847,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         </button>);
       })}
     </div>}
-    {tplNotice && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: tplNotice.warn ? "rgba(245,158,11,0.08)" : "rgba(16,185,129,0.08)", border: tplNotice.warn ? "1px solid rgba(245,158,11,0.25)" : "1px solid rgba(16,185,129,0.25)", color: tplNotice.warn ? "var(--accent-amber)" : "var(--accent-green-soft)", fontSize: 11, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+    {tplNotice && <div style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 8, background: tplNotice.warn ? "var(--wash-warning-base)" : "var(--wash-success-base)", border: tplNotice.warn ? "1px solid rgba(var(--edge-warning-rgb),0.25)" : "1px solid rgba(var(--edge-success-rgb),0.25)", color: tplNotice.warn ? "var(--accent-amber)" : "var(--accent-green-soft)", fontSize: 11, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
       <span>{tplNotice.text}</span>
       <button onClick={function() { setTplNotice(null); }} aria-label="Dismiss" style={{ ...S.hitBtn, margin: "-14px -12px", fontWeight: 700 }}>x</button>
     </div>}
@@ -862,8 +862,8 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         // it never covers the label that selects the tab.
         return (<div key={p.id} style={{ position: "relative", display: "inline-flex" }}><button onClick={function() { setActiveProc(i); }} style={{
           minWidth: 88, minHeight: 44,
-          padding: procs.length > 1 ? "6px 44px 6px 12px" : "6px 12px", borderRadius: 8, border: isActive ? "2px solid #0ea5e9" : "1px solid var(--border-default)",
-          background: isActive ? "rgba(14,165,233,0.1)" : "var(--bg-card)", color: isActive ? "var(--accent-sky)" : "var(--text-muted)",
+          padding: procs.length > 1 ? "6px 44px 6px 12px" : "6px 12px", borderRadius: 8, border: isActive ? "2px solid var(--ring-primary)" : "1px solid var(--border-default)",
+          background: isActive ? "var(--wash-primary-strong)" : "var(--bg-card)", color: isActive ? "var(--accent-sky)" : "var(--text-muted)",
           fontSize: 12, fontFamily: "JetBrains Mono", cursor: "pointer", fontWeight: isActive ? 700 : 400
         }}>
           {info ? info.code : "Proc " + (i + 1)}
@@ -880,17 +880,17 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         the twelve or a ventral hernia search (utils.js herniaPickerFor). Sky,
         like Private / Call - amber means a warning in this app. Every button
         is at least 44px, the two big ones 64px. */}
-    {herniaOk && !!hernia && !herniaCard && <button onClick={function() { setHerniaOpen({ id: cur.id, kind: hernia.at ? hernia.at[0] : null, size: hernia.at ? hernia.at[1] : null }); }} style={{ display: "block", width: "100%", minHeight: 44, marginBottom: 8, padding: "0 12px", borderRadius: 10, border: "1px solid rgba(14,165,233,0.3)", background: "rgba(14,165,233,0.06)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer" }}>{hernia.at ? "Ventral hernia: change type or size, mesh" : "Ventral hernia? Pick by type and size"}</button>}
-    {herniaCard && <div style={{ marginBottom: 12, padding: 12, borderRadius: 12, border: "1px solid rgba(14,165,233,0.3)", background: "rgba(14,165,233,0.06)" }}>
+    {herniaOk && !!hernia && !herniaCard && <button onClick={function() { setHerniaOpen({ id: cur.id, kind: hernia.at ? hernia.at[0] : null, size: hernia.at ? hernia.at[1] : null }); }} style={{ display: "block", width: "100%", minHeight: 44, marginBottom: 8, padding: "0 12px", borderRadius: 10, border: "1px solid rgba(var(--edge-primary-rgb),0.3)", background: "var(--wash-primary-soft)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer" }}>{hernia.at ? "Ventral hernia: change type or size, mesh" : "Ventral hernia? Pick by type and size"}</button>}
+    {herniaCard && <div style={{ marginBottom: 12, padding: 12, borderRadius: 12, border: "1px solid rgba(var(--edge-primary-rgb),0.3)", background: "var(--wash-primary-soft)" }}>
       <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5, marginBottom: 10 }}>{"Repaired through another abdominal operation's incision? CMS does not pay it separately."}</div>
       <div style={{ display: "flex", gap: 6 }}>{["Initial", "Recurrent"].map(function(label, k) {
         var on = herniaOpen.kind === k;
-        return (<button key={label} aria-pressed={on} onClick={function() { setHerniaOpen({ id: cur.id, kind: k, size: herniaOpen.size }); }} style={{ flex: 1, minHeight: 44, padding: "6px 8px", borderRadius: 10, border: on ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.1)" : "var(--bg-card)", color: on ? "var(--accent-sky)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{label}</button>);
+        return (<button key={label} aria-pressed={on} onClick={function() { setHerniaOpen({ id: cur.id, kind: k, size: herniaOpen.size }); }} style={{ flex: 1, minHeight: 44, padding: "6px 8px", borderRadius: 10, border: on ? "2px solid var(--ring-primary)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-strong)" : "var(--bg-card)", color: on ? "var(--accent-sky)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{label}</button>);
       })}</div>
       <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5, margin: "6px 0 10px" }}>{"Recurrent: repaired before at this site. If any defect was repaired before, the repair is recurrent. A first repair of an incisional hernia is initial."}</div>
       <div style={{ display: "flex", gap: 6 }}>{["Under 3 cm", "3 to 10 cm", "Over 10 cm"].map(function(label, sz) {
         var on = herniaOpen.size === sz;
-        return (<button key={label} aria-pressed={on} onClick={function() { setHerniaOpen({ id: cur.id, kind: herniaOpen.kind, size: sz }); }} style={{ flex: 1, minHeight: 44, padding: "6px 4px", borderRadius: 10, border: on ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.1)" : "var(--bg-card)", color: on ? "var(--accent-sky)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{label}</button>);
+        return (<button key={label} aria-pressed={on} onClick={function() { setHerniaOpen({ id: cur.id, kind: herniaOpen.kind, size: sz }); }} style={{ flex: 1, minHeight: 44, padding: "6px 4px", borderRadius: 10, border: on ? "2px solid var(--ring-primary)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-strong)" : "var(--bg-card)", color: on ? "var(--accent-sky)" : "var(--text-dim)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{label}</button>);
       })}</div>
       <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5, margin: "6px 0 10px" }}>{"Size: the longest distance across all defects, up-down or side to side (not diagonal), outer edge to outer edge, measured before opening. Defects 10 cm or more apart: add each one's size."}</div>
       <div style={{ display: "flex", gap: 6 }}>{["Reducible", "Incarcerated / strangulated"].map(function(label, st) {
@@ -898,16 +898,16 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         // row's own code is marked.
         var cell = herniaOpen.kind !== null && herniaOpen.size !== null ? hernia.grid[herniaOpen.kind][herniaOpen.size][st] : null;
         var on = !!cell && cell.code === cur.code;
-        return (<button key={label} className="rvu-action" disabled={!cell} aria-pressed={on} onClick={function() { selectCode(cptMap[cell.code]); setShowFavs(false); }} style={{ flex: 1, minHeight: 64, padding: "6px 8px", borderRadius: 10, border: on ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.1)" : cell ? "var(--bg-card)" : "transparent", color: on ? "var(--accent-sky)" : cell ? "var(--text-primary)" : "var(--text-faint)", fontSize: 13, fontWeight: 600, cursor: cell ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
+        return (<button key={label} className="rvu-action" disabled={!cell} aria-pressed={on} onClick={function() { selectCode(cptMap[cell.code]); setShowFavs(false); }} style={{ flex: 1, minHeight: 64, padding: "6px 8px", borderRadius: 10, border: on ? "2px solid var(--ring-primary)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-strong)" : cell ? "var(--bg-card)" : "transparent", color: on ? "var(--accent-sky)" : cell ? "var(--text-primary)" : "var(--text-faint)", fontSize: 13, fontWeight: 600, cursor: cell ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
           <span>{label}</span>
           {cell && <span style={{ fontSize: 12, fontFamily: "JetBrains Mono" }}><span style={{ color: "var(--accent-sky)" }}>{cell.code}</span>{" "}<span style={{ color: "var(--accent-green)" }}>{cell.wRVU}</span></span>}
         </button>);
       })}</div>
       <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 6 }}>{"If any defect was incarcerated, the repair is incarcerated."}</div>
-      {(herniaClean || herniaInfected) && <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid rgba(14,165,233,0.2)" }}>
+      {(herniaClean || herniaInfected) && <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid rgba(var(--edge-primary-rgb),0.2)" }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)", marginBottom: 6 }}>Old mesh removed?</div>
-        {herniaClean && <button onClick={function() { addSuggestion(cptMap[hernia.clean.code]); }} style={{ display: "block", width: "100%", minHeight: 44, marginBottom: 6, padding: "6px 12px", borderRadius: 10, border: "1px solid rgba(14,165,233,0.25)", background: "var(--bg-card)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer" }}>{"+ " + hernia.clean.code + ", not infected, all or nearly all (" + hernia.clean.wRVU + ")"}</button>}
-        {herniaInfected && <button onClick={function() { addSuggestion(cptMap[hernia.infected.code]); }} style={{ display: "block", width: "100%", minHeight: 44, marginBottom: 6, padding: "6px 12px", borderRadius: 10, border: "1px solid rgba(14,165,233,0.25)", background: "var(--bg-card)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer" }}>{"+ " + hernia.infected.code + ", infected (" + hernia.infected.wRVU + ")"}</button>}
+        {herniaClean && <button onClick={function() { addSuggestion(cptMap[hernia.clean.code]); }} style={{ display: "block", width: "100%", minHeight: 44, marginBottom: 6, padding: "6px 12px", borderRadius: 10, border: "1px solid rgba(var(--edge-primary-rgb),0.25)", background: "var(--bg-card)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer" }}>{"+ " + hernia.clean.code + ", not infected, all or nearly all (" + hernia.clean.wRVU + ")"}</button>}
+        {herniaInfected && <button onClick={function() { addSuggestion(cptMap[hernia.infected.code]); }} style={{ display: "block", width: "100%", minHeight: 44, marginBottom: 6, padding: "6px 12px", borderRadius: 10, border: "1px solid rgba(var(--edge-primary-rgb),0.25)", background: "var(--bg-card)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer" }}>{"+ " + hernia.infected.code + ", infected (" + hernia.infected.wRVU + ")"}</button>}
         {herniaInfected && <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5 }}>{hernia.infected.text}</div>}
       </div>}
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}><button onClick={function() { setHerniaOpen(null); }} style={{ minHeight: 44, padding: "0 12px", border: "none", background: "transparent", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Close</button></div>
@@ -920,7 +920,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         back (check.js 5f-12). */}
     {!curSel && <div style={S.catRow} ref={revealCategory}>
       <button aria-pressed={cat === "All" && !showFavs} onClick={function() { setCat("All"); setShowFavs(false); }} style={cat === "All" && !showFavs ? S.catBtnActive : S.catBtn}>All</button>
-      <button aria-pressed={showFavs} onClick={function() { setShowFavs(true); setCat("All"); updateProc(activeProc, { search: "", code: null }); }} style={showFavs ? { ...S.catBtnActive, color: "var(--accent-amber-soft)", borderColor: "rgba(251,191,36,0.4)", background: "rgba(251,191,36,0.1)" } : { ...S.catBtn, color: "var(--accent-amber-soft)" }}>{"\u2605"} Favorites{favorites.length > 0 ? " (" + favorites.length + ")" : ""}</button>
+      <button aria-pressed={showFavs} onClick={function() { setShowFavs(true); setCat("All"); updateProc(activeProc, { search: "", code: null }); }} style={showFavs ? { ...S.catBtnActive, color: "var(--accent-amber-soft)", borderColor: "rgba(var(--edge-warning-soft-rgb),0.4)", background: "var(--wash-gold-strong)" } : { ...S.catBtn, color: "var(--accent-amber-soft)" }}>{"\u2605"} Favorites{favorites.length > 0 ? " (" + favorites.length + ")" : ""}</button>
       {categories.map(function(c) { return <button key={c} aria-pressed={cat === c && !showFavs} onClick={function() { setCat(c); setShowFavs(false); }} style={cat === c && !showFavs ? S.catBtnActive : S.catBtn}>{c}</button>; })}
     </div>}
 
@@ -942,12 +942,12 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         var canMove = favCodes.length > 1;
         // The row's gap sits on the wrapper (a child's bottom margin would
         // collapse through it and lift the bottom-anchored arrows).
-        return (<div key={cpt.code} style={{ position: "relative", marginBottom: 6 }}><button onClick={function() { selectCode(cpt); setShowFavs(false); }} style={{ ...S.resultItem, marginBottom: 0, borderLeft: "3px solid rgba(251,191,36,0.4)", position: "relative", minHeight: canMove ? 88 : undefined }}>
+        return (<div key={cpt.code} style={{ position: "relative", marginBottom: 6 }}><button onClick={function() { selectCode(cpt); setShowFavs(false); }} style={{ ...S.resultItem, marginBottom: 0, borderLeft: "3px solid rgba(var(--edge-warning-soft-rgb),0.4)", position: "relative", minHeight: canMove ? 88 : undefined }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <span style={S.resultCode}>{cpt.code}</span>
-              {count > 0 && <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 10, background: "rgba(14,165,233,0.12)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{count}</span>}
+              {count > 0 && <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 10, background: "var(--tag-primary-active)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{count}</span>}
             </div>
             <div style={{ ...S.resultDesc, marginTop: 3 }}>{cpt.friendly || cpt.desc}</div>
             {cpt.friendly && <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 2 }}>{cpt.desc}</div>}
@@ -981,12 +981,12 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         {mostUsed.map(function(cpt) {
           var count = usageCounts[cpt.code] || 0;
           var comp = (cpt.wRVU * data.settings.ratePerRVU);
-          return (<div key={cpt.code} style={{ position: "relative" }}><button onClick={function() { selectCode(cpt); setShowFavs(false); }} style={{ ...S.resultItem, borderLeft: "3px solid rgba(14,165,233,0.3)" }}>
+          return (<div key={cpt.code} style={{ position: "relative" }}><button onClick={function() { selectCode(cpt); setShowFavs(false); }} style={{ ...S.resultItem, borderLeft: "3px solid rgba(var(--edge-primary-rgb),0.3)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <span style={S.resultCode}>{cpt.code}</span>
-                  <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 10, background: "rgba(14,165,233,0.12)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{count}</span>
+                  <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 10, background: "var(--tag-primary-active)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{count}</span>
                 </div>
                 <div style={{ ...S.resultDesc, marginTop: 3 }}>{cpt.friendly || cpt.desc}</div>
                 {cpt.friendly && <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 2 }}>{cpt.desc}</div>}
@@ -1019,13 +1019,13 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span style={S.resultCode}>{cpt.code}</span>
-            {count > 0 && <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 10, background: "rgba(14,165,233,0.12)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{count}</span>}
+            {count > 0 && <span style={{ fontSize: 9, padding: "1px 6px", borderRadius: 10, background: "var(--tag-primary-active)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{count}</span>}
           </div>
           <div style={{ ...S.resultDesc, marginTop: 3 }}>{cpt.friendly || cpt.desc}</div>
           {cpt.friendly && <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 2 }}>{cpt.desc}</div>}
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 3 }}>
             <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{cpt.category}</span>
-            {getGlobalDays(cpt.code) && <span style={{ fontSize: 9, padding: "1px 5px", borderRadius: 4, background: "rgba(100,116,139,0.1)", border: "1px solid rgba(100,116,139,0.15)", color: getGlobalColor(cpt.code), fontFamily: "JetBrains Mono", fontWeight: 600 }}>{getGlobalDays(cpt.code)}</span>}
+            {getGlobalDays(cpt.code) && <span style={{ fontSize: 9, padding: "1px 5px", borderRadius: 4, background: "var(--wash-neutral-strong)", border: "1px solid rgba(var(--edge-neutral-rgb),0.15)", color: getGlobalColor(cpt.code), fontFamily: "JetBrains Mono", fontWeight: 600 }}>{getGlobalDays(cpt.code)}</span>}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, flexShrink: 0, marginLeft: 8 }}>
@@ -1043,7 +1043,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
     <button onClick={function() { toggleFav(cpt.code); }} aria-label={"Favorite " + cpt.code} aria-pressed={isFav(cpt.code)} style={{ ...S.hitBtn, position: "absolute", top: 0, right: 0, fontSize: 18, color: isFav(cpt.code) ? "var(--accent-star)" : "var(--text-ghost)" }}>{isFav(cpt.code) ? "\u2605" : "\u2606"}</button>
     </div>); })}{filtered.length === 0 && curSearch && <div style={{ padding: 20, textAlign: "center", color: "var(--text-dim)" }}>No matching CPT codes found</div>}{filtered.length > 20 && <div style={{ padding: "8px 4px", textAlign: "center", fontSize: 11, color: "var(--text-dim)" }}>{"Showing 20 of " + filtered.length + " matches - type more to narrow"}</div>}</div>}
 
-    {curSel && <><div style={S.selectedCard}><div style={{ display: "flex", justifyContent: "space-between" }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={S.selectedCode}>{curSel.code}</span><button onClick={function() { toggleFav(curSel.code); }} aria-label={"Favorite " + curSel.code} aria-pressed={isFav(curSel.code)} style={{ ...S.hitBtn, margin: -11, fontSize: 22, color: isFav(curSel.code) ? "var(--accent-star)" : "var(--text-faint)" }}>{isFav(curSel.code) ? "\u2605" : "\u2606"}</button>{usageCounts[curSel.code] > 0 && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 10, background: "rgba(14,165,233,0.12)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{usageCounts[curSel.code]}</span>}</div><button onClick={clearCode} aria-label="Remove code" style={{ ...S.hitBtn, margin: "-9px -14px", color: "var(--text-dim)", fontSize: 18 }}>x</button></div><div style={S.selectedDesc}>{curSel.friendly || curSel.desc}</div>{curSel.friendly && <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 2 }}>{curSel.desc}</div>}<div style={{ display: "flex", gap: 16, marginTop: 8 }}><div><div style={{ fontSize: 11, color: "var(--text-dim)" }}>Base wRVU</div><div style={{ fontSize: 18, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{curSel.wRVU}</div></div>{curMods.length > 0 && <div><div style={{ fontSize: 11, color: "var(--text-dim)" }}>Adjusted</div><div style={{ fontSize: 18, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{calcProcRVU(cur).toFixed(2)}</div></div>}<div><div style={{ fontSize: 11, color: "var(--text-dim)" }}>Compensation</div><div style={{ fontSize: 18, fontFamily: "JetBrains Mono", color: "var(--accent-green)", fontWeight: 600 }}>${(creditedRVU(encPreview(calcProcRVU(cur))) * data.settings.ratePerRVU).toFixed(0)}{ncNow && <span style={{ ...S.ncTag, marginLeft: 6 }}>no credit</span>}</div></div></div></div>
+    {curSel && <><div style={S.selectedCard}><div style={{ display: "flex", justifyContent: "space-between" }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={S.selectedCode}>{curSel.code}</span><button onClick={function() { toggleFav(curSel.code); }} aria-label={"Favorite " + curSel.code} aria-pressed={isFav(curSel.code)} style={{ ...S.hitBtn, margin: -11, fontSize: 22, color: isFav(curSel.code) ? "var(--accent-star)" : "var(--text-faint)" }}>{isFav(curSel.code) ? "\u2605" : "\u2606"}</button>{usageCounts[curSel.code] > 0 && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 10, background: "var(--tag-primary-active)", color: "var(--accent-sky-soft)", fontFamily: "JetBrains Mono", fontWeight: 600 }}>{"x"}{usageCounts[curSel.code]}</span>}</div><button onClick={clearCode} aria-label="Remove code" style={{ ...S.hitBtn, margin: "-9px -14px", color: "var(--text-dim)", fontSize: 18 }}>x</button></div><div style={S.selectedDesc}>{curSel.friendly || curSel.desc}</div>{curSel.friendly && <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 2 }}>{curSel.desc}</div>}<div style={{ display: "flex", gap: 16, marginTop: 8 }}><div><div style={{ fontSize: 11, color: "var(--text-dim)" }}>Base wRVU</div><div style={{ fontSize: 18, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{curSel.wRVU}</div></div>{curMods.length > 0 && <div><div style={{ fontSize: 11, color: "var(--text-dim)" }}>Adjusted</div><div style={{ fontSize: 18, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{calcProcRVU(cur).toFixed(2)}</div></div>}<div><div style={{ fontSize: 11, color: "var(--text-dim)" }}>Compensation</div><div style={{ fontSize: 18, fontFamily: "JetBrains Mono", color: "var(--accent-green)", fontWeight: 600 }}>${(creditedRVU(encPreview(calcProcRVU(cur))) * data.settings.ratePerRVU).toFixed(0)}{ncNow && <span style={{ ...S.ncTag, marginLeft: 6 }}>no credit</span>}</div></div></div></div>
     {(function() {
       var alreadyCodes = procs.map(function(p) { return p.code; }).filter(Boolean);
       // The card's saved cases count as in the case for an add-on's primary.
@@ -1056,8 +1056,8 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
             return (<button key={s.code} onClick={function() { addSuggestion(s); }} style={{
               minWidth: 44, minHeight: 44, maxWidth: "100%", overflowWrap: "anywhere",
               padding: "6px 10px", borderRadius: 8, cursor: "pointer",
-              border: s.source === "history" ? "1px solid rgba(139,92,246,0.3)" : "1px solid rgba(14,165,233,0.25)",
-              background: s.source === "history" ? "rgba(139,92,246,0.06)" : "rgba(14,165,233,0.06)",
+              border: s.source === "history" ? "1px solid rgba(var(--edge-call-rgb),0.3)" : "1px solid rgba(var(--edge-primary-rgb),0.25)",
+              background: s.source === "history" ? "var(--wash-call-soft)" : "var(--wash-primary-soft)",
               display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start", justifyContent: "center",
               transition: "all 0.15s ease"
             }}>
@@ -1086,16 +1086,16 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
     <div style={S.modGrid}>{MODIFIERS.map(function(m) { return <button key={m.code} onClick={function() { toggleMod(m.code); }} style={curMods.includes(m.code) ? S.modBtnActive : S.modBtn}><span style={S.modCode}>{m.code}</span><span style={S.modLabel}>{m.label}</span><span style={S.modFactor}>{m.desc}</span></button>; })}</div></div></>}
 
     {/* Encounter summary */}
-    {canSave && <div style={{ ...S.card, background: "linear-gradient(135deg, var(--card-main-from), var(--card-main-to))", border: isCall ? "1px solid rgba(139,92,246,0.3)" : "1px solid var(--border-default)", marginTop: 8 }}>
+    {canSave && <div style={{ ...S.card, background: "linear-gradient(135deg, var(--card-main-from), var(--card-main-to))", border: isCall ? "1px solid rgba(var(--edge-call-rgb),0.3)" : "1px solid var(--border-default)", marginTop: 8 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "space-between", alignItems: "center" }}>
         <div style={S.cardLabel}>Encounter Summary</div>
         <div style={{ display: "flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", gap: 6 }}>
-          {!tplSaving && <button onClick={openTplForm} style={{ minWidth: 44, minHeight: 44, padding: "6px 10px", borderRadius: 6, border: "1px solid rgba(16,185,129,0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Save as template</button>}
-          <span style={{ fontSize: 10, overflowWrap: "anywhere", padding: "2px 8px", borderRadius: 4, background: isCall ? "rgba(139,92,246,0.15)" : "rgba(14,165,233,0.15)", color: isCall ? "var(--accent-violet)" : "var(--accent-sky-soft)", fontWeight: 600 }}>{isCall ? "Call" + (pickedSite ? " - " + pickedSite.name : "") : "Private"}</span>
+          {!tplSaving && <button onClick={openTplForm} style={{ minWidth: 44, minHeight: 44, padding: "6px 10px", borderRadius: 6, border: "1px solid rgba(var(--edge-success-rgb),0.3)", background: "transparent", color: "var(--accent-green-soft)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Save as template</button>}
+          <span style={{ fontSize: 10, overflowWrap: "anywhere", padding: "2px 8px", borderRadius: 4, background: isCall ? "var(--tag-call-selected)" : "var(--tag-primary-selected)", color: isCall ? "var(--accent-violet)" : "var(--accent-sky-soft)", fontWeight: 600 }}>{isCall ? "Call" + (pickedSite ? " - " + pickedSite.name : "") : "Private"}</span>
           {ncNow && <span style={S.ncTag}>no credit</span>}
         </div>
       </div>
-      {tplSaving && <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "var(--bg-inset)", border: "1px solid rgba(16,185,129,0.25)" }}>
+      {tplSaving && <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "var(--bg-inset)", border: "1px solid rgba(var(--edge-success-rgb),0.25)" }}>
         <div style={{ fontSize: 11, fontWeight: 600, color: "var(--accent-green-soft)", marginBottom: 6 }}>New template from this selection ({procs.filter(function(p) { return p.code; }).length} code{procs.filter(function(p) { return p.code; }).length === 1 ? "" : "s"})</div>
         <label htmlFor="log-template-name" style={S.fieldLabel}>Template name</label>
         <input type="text" id="log-template-name" value={tplName} onChange={function(e) { setTplName(e.target.value); }} placeholder="e.g. Lap chole + IOC" autoFocus style={{ ...S.searchInput, marginBottom: 6 }} />
@@ -1110,7 +1110,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
       <div style={{ marginTop: 8 }}>{procs.filter(function(p){return p.code;}).map(function(p, i) {
         var info = cptMap[p.code];
         var adj = calcProcRVU(p);
-        return (<div key={p.id} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: i < procs.filter(function(x){return x.code;}).length - 1 ? "1px solid rgba(51,65,85,0.5)" : "none" }}>
+        return (<div key={p.id} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: i < procs.filter(function(x){return x.code;}).length - 1 ? "1px solid rgba(var(--edge-divider-rgb),0.5)" : "none" }}>
           <div><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 600 }}>{p.code}</span>{p.mods.map(function(m) { return <span key={m} style={{ fontSize: 10, color: "var(--accent-amber-soft)", marginLeft: 4 }}>{m}</span>; })}<div style={{ fontSize: 11, color: "var(--text-muted)" }}>{info ? (info.friendly || info.desc) : ""}</div></div>
           <div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: ncNow ? "var(--text-dim)" : "var(--text-primary)", fontWeight: 600 }}>{adj.toFixed(2)}</div>
         </div>);
@@ -1146,7 +1146,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
       var cRow = { display: "flex", justifyContent: "space-between", gap: 8 };
       var cNum = { fontFamily: "JetBrains Mono", whiteSpace: "nowrap" };
       var cCol = { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 };
-      var cApply = { flex: 1, minHeight: 44, borderRadius: 8, border: "none", background: "#f59e0b", color: "#0f172a", fontSize: 12, fontWeight: 700, cursor: "pointer" };
+      var cApply = { flex: 1, minHeight: 44, borderRadius: 8, border: "none", background: "var(--fill-confirm)", color: "var(--on-confirm)", fontSize: 12, fontWeight: 700, cursor: "pointer" };
       // The card's three buttons, each built once (the two orders' only
       // writes of the rows are these taps).
       var apply = <button onClick={function() { var next = caseApplyOrder(procs, seqR, "main"); if (next) setProcs(next); }} style={show === "both" ? { ...cApply, flex: "none", marginTop: "auto" } : cApply}>Apply</button>;
@@ -1160,7 +1160,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
       // what the two columns show, so it is not repeated.
       var extra = seqPlan.flags.map(function(f, k) { return <div key={"f" + k} style={{ ...cText, color: "var(--accent-amber)", marginTop: 4 }}>{"! " + flagText(f)}</div>; })
         .concat(seqPlan.notes.filter(function(n) { return !(show === "both" && n.kind === "measures-disagree"); }).map(function(n, k) { return <div key={"n" + k} style={{ ...cQuiet, marginTop: 4 }}>{n.text}</div>; }));
-      return (<div style={{ marginBottom: 12, padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.06)" }}>
+      return (<div style={{ marginBottom: 12, padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(var(--edge-warning-rgb),0.3)", background: "var(--wash-warning-soft)" }}>
         {show === "proposal" && <>
           <div style={cHead}>{"Suggested sequencing" + (leads.length ? ": " + leadText(leads) : "")}</div>
           {seqR.lines.map(function(l, i) {
@@ -1217,7 +1217,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         {saved ? <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: "var(--accent-green)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{saved}</div>
         : fix ? <button onClick={toTop} style={{ flex: 1, minWidth: 0, minHeight: 44, textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer" }}>{line1}<div style={{ fontSize: 13, fontWeight: 600, color: "var(--accent-amber)" }}>{fix + " \u2191"}</div></button>
         : <div style={{ flex: 1, minWidth: 0 }}>{line1}<div style={{ fontSize: 16, fontFamily: "JetBrains Mono", fontWeight: 700, color: "var(--text-bright)", whiteSpace: "nowrap" }}>{ncNow ? <span style={{ color: "var(--text-dim)" }}>{ncRVUNow.toFixed(2) + " wRVU "}<span style={S.ncTag}>no credit</span></span> : credRVU.toFixed(2) + " wRVU"}</div></div>}
-        <button onClick={save} className={saved ? "" : "rvu-action"} disabled={!!saved || !saveReady} style={{ flexShrink: 0, height: 48, padding: "0 18px", borderRadius: 12, border: "none", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer", opacity: saved || saveReady ? 1 : 0.45, background: saved ? "linear-gradient(135deg, #047857, #065f46)" : isCall ? "linear-gradient(135deg, #7c3aed, #6d28d9)" : "linear-gradient(135deg, #0369a1, #075985)" }}>{saved ? "\u2713 Logged" : "Log " + (isCall ? "Call" : "Private")}</button>
+        <button onClick={save} className={saved ? "" : "rvu-action"} disabled={!!saved || !saveReady} style={{ flexShrink: 0, height: 48, padding: "0 18px", borderRadius: 12, border: "none", color: "var(--on-fill)", fontSize: 15, fontWeight: 700, cursor: "pointer", opacity: saved || saveReady ? 1 : 0.45, background: saved ? "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))" : isCall ? "linear-gradient(135deg, var(--fill-call), var(--fill-call-end))" : "linear-gradient(135deg, var(--fill-primary), var(--fill-primary-end))" }}>{saved ? "\u2713 Logged" : "Log " + (isCall ? "Call" : "Private")}</button>
       </div>);
     })()}
   </div>);

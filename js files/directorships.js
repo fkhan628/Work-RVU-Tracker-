@@ -30,10 +30,10 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
   const listScroll = useRef(0);
 
   var btn = function(extra) { return { minHeight: 44, padding: "0 14px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 13, fontWeight: 600, cursor: "pointer", ...extra }; };
-  var primary = { border: "none", background: "#0369a1", color: "#fff" };
+  var primary = { border: "none", background: "var(--fill-primary)", color: "var(--on-fill)" };
   var amber = "var(--global-90)";
   var chip = function(on, label, onClick, key, extra) {
-    return (<button key={key} onClick={onClick} style={btn({ padding: "6px 10px", fontSize: 12, textAlign: "left", lineHeight: 1.3, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-muted)", ...(extra || {}) })}>{label}</button>);
+    return (<button key={key} onClick={onClick} style={btn({ padding: "6px 10px", fontSize: 12, textAlign: "left", lineHeight: 1.3, border: on ? "1px solid rgba(var(--edge-primary-rgb),0.6)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-selected)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-muted)", ...(extra || {}) })}>{label}</button>);
   };
   var eyeBtn = <CompEye showComp={showComp} toggleComp={toggleComp} />;
   var scrollBox = function() { return document.querySelector(".rvu-content"); };
@@ -236,7 +236,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
         {eSt.state === "handed" && <div style={{ fontSize: 11, color: amber, marginTop: 10, lineHeight: 1.5 }}>{dirMonthLabel(screen.entry.date.slice(0, 7)).split(" ")[0] + " is handed off - saving marks the form CHANGED SINCE HANDOFF."}</div>}
         {probBox}
         <button onClick={saveEdit} style={btn({ ...primary, width: "100%", minHeight: 50, fontSize: 15, marginTop: 14 })}>Save changes</button>
-        <button onClick={deleteEntry} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)" })}>Delete entry</button>
+        <button onClick={deleteEntry} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-red-soft)", border: "1px solid rgba(var(--edge-danger-rgb),0.3)" })}>Delete entry</button>
       </div>
     </div>);
   }
@@ -258,7 +258,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
           var open = screen.open === i;
           var setRow = function(patch) { setRepeat(function(s) { return { ...s, rows: s.rows.map(function(x, j) { return j === i ? { ...x, ...patch } : x; }) }; }); };
           var rRow = rDir ? dirRowByKey(rDir.form, r.category) : null;
-          return (<div key={i} style={{ borderTop: "1px solid rgba(51,65,85,0.4)", marginTop: i ? 0 : 10 }}>
+          return (<div key={i} style={{ borderTop: "1px solid rgba(var(--edge-divider-rgb),0.4)", marginTop: i ? 0 : 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 48 }}>
               <label style={{ width: 44, minHeight: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
                 <input type="checkbox" checked={r.on} onChange={function(e) { setRow({ on: e.target.checked }); }} aria-label="Include" style={{ width: 22, height: 22 }} />
@@ -339,14 +339,14 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
             <span style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: model.overCap ? amber : "var(--text-primary)" }}>{dirFmtHM(total) + " (" + dirFmtHours(total) + " h)" + (cap !== null ? " of " + dirFmtHours(cap) + " h max" : "") + (model.overCap ? " - over cap, paid for " + dirFmtHours(cap) + " h" : "")}</span>
             <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "JetBrains Mono", color: "var(--accent-green)" }}>{dirMoneyShown(model.amount, showComp)}</span>
           </div>
-          {cap !== null && <div style={{ height: 6, borderRadius: 3, background: "var(--border-default)", marginTop: 6, overflow: "hidden" }}><div style={{ height: "100%", width: Math.min(100, total / cap * 100) + "%", background: model.overCap ? amber : "#0ea5e9" }} /></div>}
+          {cap !== null && <div style={{ height: 6, borderRadius: 3, background: "var(--border-default)", marginTop: 6, overflow: "hidden" }}><div style={{ height: "100%", width: Math.min(100, total / cap * 100) + "%", background: model.overCap ? amber : "var(--plot-tracked)" }} /></div>}
           {weeks.map(function(w) {
             var we = list.filter(function(e) { return dirWeekOf(e.date) === w.week && dirRowByKey(dir.form, e.category); });
             if (!we.length) return null;
             return (<div key={w.week} style={{ marginTop: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--text-muted)" }}><span>{"W" + w.week + "  " + w.label}</span><span style={{ fontFamily: "JetBrains Mono" }}>{dirFmtHM(model.weekMinutes[w.week - 1])}</span></div>
               {we.map(function(e) {
-                return (<button key={e.id} onClick={function() { openEdit(e); }} style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, minHeight: 44, background: "none", border: "none", borderTop: "1px solid rgba(51,65,85,0.3)", padding: "2px 0 2px 10px", cursor: "pointer", textAlign: "left" }}>
+                return (<button key={e.id} onClick={function() { openEdit(e); }} style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, minHeight: 44, background: "none", border: "none", borderTop: "1px solid rgba(var(--edge-divider-rgb),0.3)", padding: "2px 0 2px 10px", cursor: "pointer", textAlign: "left" }}>
                   <span style={{ fontSize: 12, color: "var(--text-muted)", width: 64, flexShrink: 0 }}>{dayName(e.date)}</span>
                   <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{catLabel(dir, e)}</span>
                   <span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: dirMinutesOk(e.minutes) ? "var(--text-primary)" : amber }}>{dirFmtHM(e.minutes)}</span>
@@ -357,7 +357,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
           })}
           {unplaced.length > 0 && <div style={{ marginTop: 8 }}>
             <div style={{ fontSize: 11, color: amber }}>Needs a category (not on this form - edit to re-pick)</div>
-            {unplaced.map(function(e) { return (<button key={e.id} onClick={function() { openEdit(e); }} style={{ display: "flex", width: "100%", gap: 8, minHeight: 44, alignItems: "center", background: "none", border: "none", borderTop: "1px solid rgba(51,65,85,0.3)", padding: "2px 0 2px 10px", cursor: "pointer", textAlign: "left" }}><span style={{ fontSize: 12, color: "var(--text-muted)", width: 64 }}>{dayName(e.date)}</span><span style={{ flex: 1, fontSize: 12, color: amber }}>Needs a category</span><span style={{ fontSize: 12, fontFamily: "JetBrains Mono" }}>{dirFmtHM(e.minutes)}</span></button>); })}
+            {unplaced.map(function(e) { return (<button key={e.id} onClick={function() { openEdit(e); }} style={{ display: "flex", width: "100%", gap: 8, minHeight: 44, alignItems: "center", background: "none", border: "none", borderTop: "1px solid rgba(var(--edge-divider-rgb),0.3)", padding: "2px 0 2px 10px", cursor: "pointer", textAlign: "left" }}><span style={{ fontSize: 12, color: "var(--text-muted)", width: 64 }}>{dayName(e.date)}</span><span style={{ flex: 1, fontSize: 12, color: amber }}>Needs a category</span><span style={{ fontSize: 12, fontFamily: "JetBrains Mono" }}>{dirFmtHM(e.minutes)}</span></button>); })}
           </div>}
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button onClick={function() { setMsg(""); openScreen({ kind: "review", dirId: dir.id }); }} style={btn({ ...primary, flex: 1 })}>{"Review & Send"}</button>
@@ -853,7 +853,7 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
 
   // ---- Render ----
   var btn = function(extra) { return { minHeight: 44, padding: "0 14px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 13, fontWeight: 600, cursor: "pointer", ...extra }; };
-  var primary = { border: "none", background: "#0369a1", color: "#fff" };
+  var primary = { border: "none", background: "var(--fill-primary)", color: "var(--on-fill)" };
   var amber = "var(--global-90)";
   var line = function(label, value, key) { return <div key={key} style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 3, lineHeight: 1.45 }}><span style={{ fontWeight: 700 }}>{label}</span>{" " + (value === "" ? "(blank)" : value)}</div>; };
   var allFlags = model.flags.concat(layoutFlags);
@@ -861,7 +861,7 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
     return (<div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 2, marginTop: 4 }}>
       {r.cells.map(function(c, w) {
         var none = !model.weeks[w].label;
-        return (<div key={w} style={{ minHeight: 30, padding: "2px 3px", borderRadius: 4, background: none ? "repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(148,163,184,0.15) 3px, rgba(148,163,184,0.15) 6px)" : "rgba(148,163,184,0.08)" }}>
+        return (<div key={w} style={{ minHeight: 30, padding: "2px 3px", borderRadius: 4, background: none ? "repeating-linear-gradient(45deg, transparent, transparent 3px, var(--review-stripe) 3px, var(--review-stripe) 6px)" : "var(--review-pad)" }}>
           <div style={{ fontSize: 9, color: none ? "var(--text-secondary)" : "var(--text-faint)" }}>{"W" + (w + 1)}</div>
           <div style={{ fontSize: 11, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{c.dur}</div>
           {model.form === "genesis" && <div style={{ fontSize: 9, fontFamily: "JetBrains Mono", color: "var(--text-muted)", wordBreak: "break-word" }}>{c.datesText}</div>}
@@ -880,9 +880,9 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
       <div style={{ fontSize: 12, color: amber, lineHeight: 1.5 }}>Your saved signature can't be opened with this PIN (it was saved under a different PIN - after a PIN reset or on another phone). Draw it again.</div>
       <button onClick={function() { setPadOpen(true); }} style={btn({ marginTop: 6 })}>Re-sign</button>
     </div>);
-    return (<div style={{ background: "#fff", borderRadius: 8, padding: 8, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
+    return (<div style={{ background: "var(--paper-surface)", borderRadius: 8, padding: 8, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
       <img src={sig.url} alt="Your signature" style={{ maxHeight: 60, maxWidth: "70%", pointerEvents: "none", WebkitTouchCallout: "none", userSelect: "none" }} />
-      <span style={{ fontSize: 12, color: "#000", fontFamily: "JetBrains Mono" }}>{model.generatedText}</span>
+      <span style={{ fontSize: 12, color: "var(--paper-ink)", fontFamily: "JetBrains Mono" }}>{model.generatedText}</span>
     </div>);
   })();
 
@@ -899,7 +899,7 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
       <div style={{ ...S.cardLabel, marginTop: 12 }}>Time entries</div>
       {model.entryCount === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)", marginTop: 6 }}>No time logged.</div>}
       {model.lines.map(function(l, i) {
-        return (<div key={i} style={{ display: "flex", gap: 8, borderTop: "1px solid rgba(51,65,85,0.4)", padding: "6px 0", marginTop: i ? 0 : 6 }}>
+        return (<div key={i} style={{ display: "flex", gap: 8, borderTop: "1px solid rgba(var(--edge-divider-rgb),0.4)", padding: "6px 0", marginTop: i ? 0 : 6 }}>
           <span style={{ fontSize: 12, color: "var(--text-muted)", width: 44, flexShrink: 0 }}>{l.dateText}</span>
           <span style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.4, color: "var(--text-primary)", wordBreak: "break-word" }}>{l.text}</span>
           <span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{l.dur}</span>
@@ -926,7 +926,7 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
       <div style={S.cardLabel}>{model.form === "genesis" ? "Description of Medical Director Services" : "Responsibilities / Duties"}</div>
       {model.rows.map(function(r, i) {
         var has = r.minutes > 0;
-        return (<div key={i} style={{ borderTop: "1px solid rgba(51,65,85,0.4)", padding: "6px 0", marginTop: i ? 0 : 6 }}>
+        return (<div key={i} style={{ borderTop: "1px solid rgba(var(--edge-divider-rgb),0.4)", padding: "6px 0", marginTop: i ? 0 : 6 }}>
           <div style={{ display: "flex", gap: 6 }}>
             <span style={{ fontSize: 10, color: "var(--text-faint)", width: 16, flexShrink: 0 }}>{i + 1}</span>
             <span style={{ flex: 1, fontSize: 12, lineHeight: 1.4, color: has ? "var(--text-primary)" : "var(--text-faint)" }}>{r.text}</span>
@@ -937,7 +937,7 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
         </div>);
       })}
       {model.form === "select" && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>{DIR_SELECT_MORE}</div>}
-      <div style={{ borderTop: "1px solid rgba(51,65,85,0.6)", marginTop: 6, paddingTop: 6 }}>
+      <div style={{ borderTop: "1px solid rgba(var(--edge-divider-rgb),0.6)", marginTop: 6, paddingTop: 6 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>{model.form === "genesis" ? "MONTHLY TOTAL (combined weekly totals)" : "TOTAL TIME SPENT ON DUTIES PER WEEK"}</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 2, marginTop: 4 }}>
           {model.weekText.map(function(t, w) { return <div key={w} style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)" }}>{t || "-"}</div>; })}
@@ -1058,7 +1058,7 @@ function DirectorshipsCard({ data, upd, openDirectorships, showUndo }) {
     var err = edit.errors.filter(function(e) { return e.field === k; })[0];
     return (<div key={k} style={{ marginTop: 8, ...(extra || {}) }}>
       <div style={{ ...S.fieldLabel, marginBottom: 3 }}>{label}</div>
-      <input value={edit.d[k]} inputMode={k === "rate" || k === "maxHours" ? "decimal" : undefined} onChange={function(e) { setD(k, e.target.value); }} style={{ ...S.dateInput, width: "100%", boxSizing: "border-box", borderColor: err ? "#ef4444" : undefined }} />
+      <input value={edit.d[k]} inputMode={k === "rate" || k === "maxHours" ? "decimal" : undefined} onChange={function(e) { setD(k, e.target.value); }} style={{ ...S.dateInput, width: "100%", boxSizing: "border-box", borderColor: err ? "var(--ring-danger)" : undefined }} />
       {err && <div style={{ fontSize: 11, color: "var(--accent-red-soft)", marginTop: 2 }}>{err.text}</div>}
     </div>);
   };
@@ -1066,11 +1066,11 @@ function DirectorshipsCard({ data, upd, openDirectorships, showUndo }) {
     var orig = edit.origId ? dirById(data, edit.origId) : null, d = edit.d;
     var note = orig ? dirFileNameNote(orig, d, ym, data) : "", fname = dirFileName({ name: dirAsciiPunct(d.name).trim(), printName: dirAsciiPunct(d.printName).trim() }, ym);
     var n = orig ? dirFormInUse(entries, orig.id) : 0, formErr = edit.errors.filter(function(e) { return e.field === "form"; })[0];
-    return (<div style={{ border: "1px solid rgba(14,165,233,0.4)", borderRadius: 10, padding: 12, marginTop: 10 }}>
+    return (<div style={{ border: "1px solid rgba(var(--edge-primary-rgb),0.4)", borderRadius: 10, padding: 12, marginTop: 10 }}>
       {field("Name", "name")}{field("Short name", "shortName")}{field("Organization", "org")}{field("Print name", "printName")}
       <div style={{ ...S.fieldLabel, marginTop: 10, marginBottom: 3 }}>Form</div>
       <div style={{ display: "flex", gap: 6 }}>
-        {[["genesis", "Genesis"], ["select", "Select"], ["plain", "Plain"]].map(function(o) { var on = d.form === o[0]; return <button key={o[0]} onClick={function() { setD("form", o[0]); }} style={btn({ flex: 1, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-muted)" })}>{o[1]}</button>; })}
+        {[["genesis", "Genesis"], ["select", "Select"], ["plain", "Plain"]].map(function(o) { var on = d.form === o[0]; return <button key={o[0]} onClick={function() { setD("form", o[0]); }} style={btn({ flex: 1, border: on ? "1px solid rgba(var(--edge-primary-rgb),0.6)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-selected)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-muted)" })}>{o[1]}</button>; })}
       </div>
       {formErr && <div style={{ fontSize: 11, color: "var(--accent-red-soft)", marginTop: 2 }}>{formErr.text}</div>}
       {d.form === "plain" && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>Prints a plain time sheet with no hospital's wording. After you save, you can upload your own form here.</div>}
@@ -1086,9 +1086,9 @@ function DirectorshipsCard({ data, upd, openDirectorships, showUndo }) {
       <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8, wordBreak: "break-word" }}>{"File: " + (fname || "(needs a name and a Print Name with a surname)")}</div>
       {note && <div style={{ fontSize: 11, color: amber, marginTop: 4, lineHeight: 1.5, wordBreak: "break-word" }}>{"! " + note + (d.form === "plain" ? " Forms already made don't change - regenerate a month if needed." : " Forms already saved to Drive don't change - regenerate a month if needed.")}</div>}
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <button onClick={save} style={btn({ flex: 1, border: "none", background: "#0369a1", color: "#fff" })}>Save</button>
+        <button onClick={save} style={btn({ flex: 1, border: "none", background: "var(--fill-primary)", color: "var(--on-fill)" })}>Save</button>
         <button onClick={function() { setEdit(null); }} style={btn({ flex: 1 })}>Cancel</button>
-        {orig && <button onClick={remove} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)" })}>Remove</button>}
+        {orig && <button onClick={remove} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(var(--edge-danger-rgb),0.3)" })}>Remove</button>}
       </div>
     </div>);
   };
@@ -1098,14 +1098,14 @@ function DirectorshipsCard({ data, upd, openDirectorships, showUndo }) {
     <div style={S.cardLabel}>Directorships</div>
     <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>{dirs.length === 0 ? "Optional: signed monthly time sheets for medical director roles." : dirs.every(function(x) { return x.form === "plain"; }) ? "Monthly signed time sheets. Separate from wRVUs and Comp." : "Monthly signed time sheets, saved to Google Drive. Separate from wRVUs and Comp."}</div>
     {dirs.length > 0 && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{dirs.length + " " + (dirs.length === 1 ? "directorship" : "directorships") + " - " + thisMonth + " " + (thisMonth === 1 ? "entry" : "entries") + " in " + dirMonthLabel(ym).split(" ")[0]}</div>}
-    {dirs.length > 0 && <button onClick={function() { if (openDirectorships) openDirectorships("settings"); }} style={{ marginTop: 8, minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid rgba(14,165,233,0.3)", background: "rgba(14,165,233,0.06)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Open Directorships</button>}
+    {dirs.length > 0 && <button onClick={function() { if (openDirectorships) openDirectorships("settings"); }} style={{ marginTop: 8, minHeight: 44, width: "100%", borderRadius: 8, border: "1px solid rgba(var(--edge-primary-rgb),0.3)", background: "var(--wash-primary-soft)", color: "var(--accent-sky)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Open Directorships</button>}
     {dirs.length === 0 && <div style={{ marginTop: 10 }}>
       <div style={{ fontSize: 12, color: "var(--text-muted)" }}>No directorships.</div>
-      <button onClick={function() { upd(function(prev) { return dirRestoreBuiltIns(prev); }); }} style={btn({ width: "100%", marginTop: 6, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>Load built-in directorships (Faraz Khan)</button>
+      <button onClick={function() { upd(function(prev) { return dirRestoreBuiltIns(prev); }); }} style={btn({ width: "100%", marginTop: 6, color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>Load built-in directorships (Faraz Khan)</button>
     </div>}
     {dirs.map(function(x) {
       if (edit && edit.origId === x.id) return <div key={x.id}>{renderEditor()}</div>;
-      return (<div key={x.id} style={{ borderTop: "1px solid rgba(51,65,85,0.4)", marginTop: 8, paddingTop: 8 }}>
+      return (<div key={x.id} style={{ borderTop: "1px solid rgba(var(--edge-divider-rgb),0.4)", marginTop: 8, paddingTop: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{x.name}</div>
@@ -1122,7 +1122,7 @@ function DirectorshipsCard({ data, upd, openDirectorships, showUndo }) {
     })}
     {orphans > 0 && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8, lineHeight: 1.5 }}>
       {orphans + " time " + (orphans === 1 ? "entry belongs" : "entries belong") + " to a removed directorship. "}
-      <button onClick={function() { if (confirm("Delete " + orphans + " time " + (orphans === 1 ? "entry" : "entries") + " of removed directorships? This can't be undone.")) upd(function(prev) { return dirDropOrphans(prev); }); }} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)", minHeight: 44, marginLeft: 4 })}>Delete them</button>
+      <button onClick={function() { if (confirm("Delete " + orphans + " time " + (orphans === 1 ? "entry" : "entries") + " of removed directorships? This can't be undone.")) upd(function(prev) { return dirDropOrphans(prev); }); }} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(var(--edge-danger-rgb),0.3)", minHeight: 44, marginLeft: 4 })}>Delete them</button>
     </div>}
     {edit && edit.origId === null && renderEditor()}
     {!edit && <button onClick={function() { openEdit(null); }} style={btn({ width: "100%", marginTop: 10 })}>+ Add directorship</button>}
@@ -1134,10 +1134,10 @@ function DirectorshipsCard({ data, upd, openDirectorships, showUndo }) {
       {sig.state === "opening" && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>Opening signature...</div>}
       {sig.state === "locked" && <div style={{ fontSize: 12, color: amber, marginTop: 6 }}>Lock and unlock to use your signature.</div>}
       {sig.state === "unreadable" && <div style={{ fontSize: 12, color: amber, marginTop: 6, lineHeight: 1.5 }}>Your saved signature can't be opened with this PIN (it was saved under a different PIN - after a PIN reset or on another phone). Draw it again.</div>}
-      {sig.state === "ok" && <div style={{ background: "#fff", borderRadius: 8, padding: 8, marginTop: 6 }}><img src={sig.url} alt="Your signature" style={{ maxHeight: 60, maxWidth: "100%", pointerEvents: "none", WebkitTouchCallout: "none", userSelect: "none" }} /></div>}
+      {sig.state === "ok" && <div style={{ background: "var(--paper-surface)", borderRadius: 8, padding: 8, marginTop: 6 }}><img src={sig.url} alt="Your signature" style={{ maxHeight: 60, maxWidth: "100%", pointerEvents: "none", WebkitTouchCallout: "none", userSelect: "none" }} /></div>}
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <button onClick={function() { setPadOpen(true); }} style={btn({ flex: 1 })}>Re-sign</button>
-        <button onClick={function() { if (confirm("Remove your saved signature? Forms can't be created until you draw it again.")) dirSignatureRemove(upd); }} style={btn({ flex: 1, color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)" })}>Remove</button>
+        <button onClick={function() { if (confirm("Remove your saved signature? Forms can't be created until you draw it again.")) dirSignatureRemove(upd); }} style={btn({ flex: 1, color: "var(--accent-red-soft)", border: "1px solid rgba(var(--edge-danger-rgb),0.3)" })}>Remove</button>
       </div>
     </div>}
     </>}
@@ -1218,7 +1218,7 @@ function DirFormFile({ dirId }) {
         {canShare && !shareFailed && <button onClick={shareForm} style={btn()}>Save or send</button>}
         {(!canShare || finePointer() || shareFailed) && <button onClick={downloadForm} style={btn()}>Download</button>}
         <button onClick={pick} style={btn()}>Replace</button>
-        <button onClick={remove} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)" })}>Remove</button>
+        <button onClick={remove} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(var(--edge-danger-rgb),0.3)" })}>Remove</button>
       </div>
       {photo && <img src={photo} alt="Your form" onError={function() { setPhoto(""); setMsg("This phone can't show this photo here, but it is still saved."); }} style={{ display: "block", maxWidth: "100%", marginTop: 8, borderRadius: 6 }} />}
     </div>}
@@ -1322,11 +1322,11 @@ function DirSignaturePad({ upd, onSaved, onCancel }) {
   var b = { minHeight: 44, padding: "0 14px", borderRadius: 8, border: "1px solid var(--border-default)", background: "transparent", color: "var(--text-muted)", fontSize: 13, fontWeight: 600, cursor: "pointer" };
   return (<div>
     <canvas ref={canvasRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}
-      style={{ display: "block", width: "100%", height: 140, background: "#fff", borderRadius: 8, border: "1px solid var(--border-default)", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", overscrollBehavior: "contain" }} />
+      style={{ display: "block", width: "100%", height: 140, background: "var(--paper-surface)", borderRadius: 8, border: "1px solid var(--border-default)", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", overscrollBehavior: "contain" }} />
     <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 4 }}>Sign with your finger. It is stored encrypted with your PIN.</div>
     <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
       <button onClick={clear} style={{ ...b, flex: 1 }}>Clear</button>
-      <button onClick={save} className="rvu-action" disabled={points < 2} style={{ ...b, flex: 1, border: "none", background: "#0369a1", color: "#fff", opacity: points < 2 ? 0.4 : 1 }}>Save signature</button>
+      <button onClick={save} className="rvu-action" disabled={points < 2} style={{ ...b, flex: 1, border: "none", background: "var(--fill-primary)", color: "var(--on-fill)", opacity: points < 2 ? 0.4 : 1 }}>Save signature</button>
       {onCancel && <button onClick={onCancel} style={b}>Cancel</button>}
     </div>
     {msg && <div style={{ fontSize: 12, color: "var(--global-90)", marginTop: 6 }}>{msg}</div>}

@@ -229,13 +229,13 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
           onChange={function(e) { if (e.target.value) setSelectedYear(e.target.value); }}
           style={{
             flexShrink: 0, padding: "6px 22px 6px 12px", borderRadius: 20,
-            backgroundColor: olderSelected ? "#0369a1" : "var(--bg-card)",
-            border: olderSelected ? "1px solid #0369a1" : "1px solid var(--border-default)",
-            color: olderSelected ? "#fff" : "var(--text-muted)",
+            backgroundColor: olderSelected ? "var(--fill-primary)" : "var(--bg-card)",
+            border: olderSelected ? "1px solid var(--fill-primary)" : "1px solid var(--border-default)",
+            color: olderSelected ? "var(--on-fill)" : "var(--text-muted)",
             fontSize: 16, minHeight: 44, minWidth: 0, boxSizing: "border-box",
             fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
             appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
-            backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='" + (olderSelected ? "%23fff" : "%2394a3b8") + "' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>\")",
+            backgroundImage: olderSelected ? "var(--older-chevron-selected)" : "var(--older-chevron)",
             backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center",
             fontFamily: "'DM Sans', sans-serif"
           }}
@@ -252,7 +252,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
         <div style={{ fontSize: 10, color: "var(--accent-sky-soft)", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 700 }}>Tracked OR wRVUs</div>
         <div style={{ fontSize: 26, fontFamily: "JetBrains Mono", fontWeight: 700, color: "var(--text-bright)", marginTop: 6 }}>{trackedRVU.toFixed(1)}</div>
         <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{settings.annualGoal > 0 ? "of " + settings.annualGoal.toLocaleString() + " goal" : "no goal set"}</div>
-        <div style={{ height: 6, borderRadius: 3, background: "var(--bg-track)", marginTop: 8, overflow: "hidden" }}><div style={{ width: orPct + "%", height: "100%", borderRadius: 3, background: "linear-gradient(90deg, #0ea5e9, #38bdf8)", transition: "width 0.5s" }} /></div>
+        <div style={{ height: 6, borderRadius: 3, background: "var(--bg-track)", marginTop: 8, overflow: "hidden" }}><div style={{ width: orPct + "%", height: "100%", borderRadius: 3, background: "linear-gradient(90deg, var(--bar-primary), var(--bar-primary-end))", transition: "width 0.5s" }} /></div>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, minHeight: 13 }}>
           <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>{settings.annualGoal > 0 ? orPct.toFixed(0) + "%" : ""}</span>
           {isCurrent && <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: settings.annualGoal > 0 ? (orPace >= settings.annualGoal ? "var(--accent-green-soft)" : "var(--accent-amber-soft)") : "var(--text-dim)" }}>pace {orPace.toFixed(0)}/yr</span>}
@@ -262,7 +262,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
         <div style={{ fontSize: 10, color: "var(--accent-green-soft)", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 700 }}>Reconciliation</div>
         <div style={{ fontSize: 26, fontFamily: "JetBrains Mono", fontWeight: 700, color: "var(--text-bright)", marginTop: 6 }}>{reconYTD.toFixed(1)}</div>
         <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{reconGoal > 0 ? "of " + reconGoal.toLocaleString() + " goal" : "no goal set"}</div>
-        <div style={{ height: 6, borderRadius: 3, background: "var(--bg-track)", marginTop: 8, overflow: "hidden" }}><div style={{ width: reconPct + "%", height: "100%", borderRadius: 3, background: "linear-gradient(90deg, #059669, #34d399)", transition: "width 0.5s" }} /></div>
+        <div style={{ height: 6, borderRadius: 3, background: "var(--bg-track)", marginTop: 8, overflow: "hidden" }}><div style={{ width: reconPct + "%", height: "100%", borderRadius: 3, background: "linear-gradient(90deg, var(--bar-recon), var(--bar-recon-end))", transition: "width 0.5s" }} /></div>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, minHeight: 13 }}>
           <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>{reconGoal > 0 && reconCount > 0 ? reconPct.toFixed(0) + "%" : ""}</span>
           {reconCount > 0 ? (isCurrent && <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: reconGoal > 0 ? (reconPace >= reconGoal ? "var(--accent-green-soft)" : "var(--accent-amber-soft)") : "var(--text-dim)" }}>pace {reconPace.toFixed(0)}/yr</span>) : <span onClick={function() { setView("compare"); }} style={{ fontSize: 10, color: "var(--text-faint)", cursor: "pointer" }}>{"add months in Compare \u203A"}</span>}
@@ -341,7 +341,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
     </div>
 
     {/* Year-over-year comparison - the same span on both sides (yoy) */}
-    {Math.round(yoy.prev) > 0 && <div style={{ ...S.card, border: "1px solid rgba(139,92,246,0.2)", background: "rgba(139,92,246,0.02)" }}>
+    {Math.round(yoy.prev) > 0 && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.2)", background: "var(--wash-call-trace)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
           <div style={{ fontSize: 10, color: "var(--accent-violet)", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 600 }}>vs. Prior Year</div>
@@ -361,7 +361,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
     </div>}
 
     {/* Prior Year Institution RVU */}
-    {hasInst && prevYearRVU.instTotal > 0 && <div style={{ ...S.card, border: "1px solid rgba(100,116,139,0.25)" }}>
+    {hasInst && prevYearRVU.instTotal > 0 && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-neutral-rgb),0.25)" }}>
       <div style={S.cardLabel}>Prior Year (Institution)</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
         <div>
@@ -381,7 +381,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
         compProjection (utils.js): the goal is the source's own track's,
         except a Compare projection with no Reconciliation goal, which is
         compared with the OR goal and says so. This only formats and masks. */}
-    {proj.show && <div style={{ ...S.card, border: "1px solid rgba(16,185,129,0.2)", background: "rgba(16,185,129,0.02)" }}>
+    {proj.show && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-success-rgb),0.2)", background: "var(--wash-success-trace)" }}>
       <div style={S.cardLabel}>Compensation</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 10 }}>
         <div>
@@ -396,15 +396,15 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
           <div style={{ fontSize: 9, color: "var(--text-dim)" }}>{proj.sourceLabel}</div>
         </div>
       </div>
-      <div style={{ marginTop: 10, padding: "6px 10px", borderRadius: 8, background: proj.onPace ? "rgba(16,185,129,0.08)" : "rgba(245,158,11,0.08)", display: "flex", flexWrap: "wrap", gap: 4, justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ marginTop: 10, padding: "6px 10px", borderRadius: 8, background: proj.onPace ? "var(--wash-success-base)" : "var(--wash-warning-base)", display: "flex", flexWrap: "wrap", gap: 4, justifyContent: "space-between", alignItems: "center" }}>
         <span style={{ fontSize: 11, color: proj.onPace ? "var(--accent-green)" : "var(--accent-amber)", fontWeight: 600 }}>{(showComp ? (proj.onPace ? "+" : "") + proj.diff.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }) : "$\u2022\u2022\u2022\u2022\u2022") + " vs " + proj.goalName}</span>
         <span style={{ marginLeft: "auto", fontSize: 10, color: "var(--text-dim)" }}>{showComp ? "$" + settings.ratePerRVU + "/wRVU" : ""}</span>
       </div>
     </div>}
 
     <div style={S.card}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={S.cardLabel}>{isCurrent ? "Monthly wRVUs" : yearBounds.label + " Monthly wRVUs"}</div>{chartInst && <div style={{ display: "flex", gap: 8 }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 9, color: "var(--accent-violet)" }}><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: "#a78bfa" }}></span>Inst (Compare)</span>
-      <span style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 9, color: "var(--accent-sky)" }}><span style={{ display: "inline-block", width: 8, height: 3, borderRadius: 1, background: "#0ea5e9" }}></span>Tracked</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 9, color: "var(--accent-violet)" }}><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: "var(--plot-institution)" }}></span>Inst (Compare)</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 9, color: "var(--accent-sky)" }}><span style={{ display: "inline-block", width: 8, height: 3, borderRadius: 1, background: "var(--bar-tracked)" }}></span>Tracked</span>
     </div>}</div>
     <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 110, marginTop: 12 }}>{months.map(function(m, i) {
       var instH = maxM > 0 ? (m.inst / maxM) * 80 : 0;
@@ -413,12 +413,12 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
       return (<div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
         <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: chartInst && !m.hasRow ? "var(--global-10)" : "var(--text-secondary)", fontWeight: 500 }}>{(chartInst && m.hasRow) || m.primary > 0 ? m.primary.toFixed(0) : ""}</span>
         <div style={{ width: "100%", position: "relative" }}>
-          {chartInst && m.hasRow && <div style={{ width: "100%", height: Math.max(instH > 0 ? instH : 0, instH > 0 ? 4 : 0), background: isLast ? "linear-gradient(to top, #8b5cf6, #a78bfa)" : "linear-gradient(to top, var(--bar-rest-from), var(--bar-rest-to))", borderRadius: 4, transition: "height 0.3s" }} />}
-          {chartInst && m.hasRow && m.inst > 0 && m.tracked > 0 && <div style={{ position: "absolute", bottom: 0, left: "25%", width: "50%", height: Math.max(4, trackH), background: "#0ea5e9", borderRadius: 2, opacity: 0.8 }} />}
+          {chartInst && m.hasRow && <div style={{ width: "100%", height: Math.max(instH > 0 ? instH : 0, instH > 0 ? 4 : 0), background: isLast ? "linear-gradient(to top, var(--bar-institution), var(--bar-institution-end))" : "linear-gradient(to top, var(--bar-rest-from), var(--bar-rest-to))", borderRadius: 4, transition: "height 0.3s" }} />}
+          {chartInst && m.hasRow && m.inst > 0 && m.tracked > 0 && <div style={{ position: "absolute", bottom: 0, left: "25%", width: "50%", height: Math.max(4, trackH), background: "var(--bar-tracked)", borderRadius: 2, opacity: "var(--bar-tracked-opacity)" }} />}
           {/* No Compare bar to sit on (no row, or a row of 0): the narrow
               Tracked bar sits in the flow, so the number stays above it. */}
-          {chartInst && !(m.hasRow && m.inst > 0) && m.tracked > 0 && <div style={{ width: "50%", margin: "0 auto", height: Math.max(4, trackH), background: "#0ea5e9", borderRadius: 2, opacity: 0.8 }} />}
-          {!chartInst && <div style={{ width: "100%", height: Math.max(4, trackH > 0 ? trackH : 0), background: isLast ? "linear-gradient(to top, #0ea5e9, #38bdf8)" : "linear-gradient(to top, var(--bar-rest-from), var(--bar-rest-to))", borderRadius: 4 }} />}
+          {chartInst && !(m.hasRow && m.inst > 0) && m.tracked > 0 && <div style={{ width: "50%", margin: "0 auto", height: Math.max(4, trackH), background: "var(--bar-tracked)", borderRadius: 2, opacity: "var(--bar-tracked-opacity)" }} />}
+          {!chartInst && <div style={{ width: "100%", height: Math.max(4, trackH > 0 ? trackH : 0), background: isLast ? "linear-gradient(to top, var(--bar-primary), var(--bar-primary-end))" : "linear-gradient(to top, var(--bar-rest-from), var(--bar-rest-to))", borderRadius: 4 }} />}
         </div>
         <span style={{ fontSize: 10, color: "var(--text-muted)" }}>{m.label}</span>
       </div>);
@@ -427,7 +427,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
     {entries.length > 0 && <div style={S.card}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={S.cardLabel}>Recent Procedures</div><button onClick={() => setView("history")} style={S.linkBtn}>View All </button></div><div style={{ marginTop: 8 }}>{entries.slice(-3).reverse().map((e, i) => (<div key={i} style={S.recentItem}><div><div style={S.recentCode}>{e.cptCode}{isNoCredit(e) && <span style={{ ...S.ncTag, marginLeft: 6 }}>no credit</span>}</div><div style={S.recentDesc}>{e.description}</div></div><div style={{ textAlign: "right" }}><div style={isNoCredit(e) ? { ...S.recentRVU, color: "var(--text-dim)" } : S.recentRVU}>{e.adjustedRVU.toFixed(2)}</div><div style={S.recentDate}>{fmtShort(e.date)}</div></div></div>))}</div></div>}
 
     {/* Onboarding card (no Compare data at all): tapping it opens Compare. */}
-    {!hasInst && <div onClick={function() { setView("compare"); }} style={{ ...S.card, border: "1px solid rgba(139,92,246,0.2)", background: "rgba(139,92,246,0.03)", cursor: "pointer", minHeight: 44 }}>
+    {!hasInst && <div onClick={function() { setView("compare"); }} style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.2)", background: "var(--wash-call-faint)", cursor: "pointer", minHeight: 44 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 18, color: "var(--accent-violet)" }}>{"\u2194"}</span>
         <div style={{ flex: 1 }}>

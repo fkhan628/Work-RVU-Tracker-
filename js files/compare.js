@@ -378,18 +378,18 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     {/* Summary cards */}
     {instData.length > 0 && <>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
-        <div style={{ ...S.card, border: "1px solid rgba(139,92,246,0.3)" }}>
+        <div style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.3)" }}>
           <div style={{ fontSize: 10, color: "var(--accent-violet)", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 600 }}>Institution Total</div>
           <div style={{ fontSize: 24, fontFamily: "JetBrains Mono", color: "var(--accent-violet)", fontWeight: 700, marginTop: 4 }}>{totals.instTotal.toFixed(1)}</div>
           <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>Work: {totals.instWork.toFixed(1)} | Call: {totals.instSplit.toFixed(1)}</div>
         </div>
-        <div style={{ ...S.card, border: "1px solid rgba(14,165,233,0.3)" }}>
+        <div style={{ ...S.card, border: "1px solid rgba(var(--edge-primary-rgb),0.3)" }}>
           <div style={{ fontSize: 10, color: "var(--accent-sky)", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 600 }}>Your Tracked</div>
           <div style={{ fontSize: 24, fontFamily: "JetBrains Mono", color: "var(--accent-sky)", fontWeight: 700, marginTop: 4 }}>{totals.measRVU.toFixed(1)}</div>
           <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>{totals.measNC > 0 ? totals.measCases + " credited cases, " + totals.measNC + " no credit" : totals.measCases + " cases logged"}</div>
         </div>
       </div>
-      <div style={{ ...S.card, border: diff >= 0 ? "1px solid rgba(16,185,129,0.3)" : "1px solid rgba(245,158,11,0.3)", marginBottom: 12 }}>
+      <div style={{ ...S.card, border: diff >= 0 ? "1px solid rgba(var(--edge-success-rgb),0.3)" : "1px solid rgba(var(--edge-warning-rgb),0.3)", marginBottom: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <div style={{ fontSize: 10, color: diff >= 0 ? "var(--accent-green)" : "var(--accent-amber)", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 600 }}>Difference</div>
@@ -418,13 +418,13 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
           onChange={function(e) { if (e.target.value) setViewYear(e.target.value); }}
           style={{
             flexShrink: 0, padding: "6px 22px 6px 12px", borderRadius: 20,
-            backgroundColor: olderSelected ? "#0369a1" : "var(--bg-card)",
-            border: olderSelected ? "1px solid #0369a1" : "1px solid var(--border-default)",
-            color: olderSelected ? "#fff" : "var(--text-muted)",
+            backgroundColor: olderSelected ? "var(--fill-primary)" : "var(--bg-card)",
+            border: olderSelected ? "1px solid var(--fill-primary)" : "1px solid var(--border-default)",
+            color: olderSelected ? "var(--on-fill)" : "var(--text-muted)",
             fontSize: 16, minHeight: 44, minWidth: 0, boxSizing: "border-box",
             fontWeight: olderSelected ? 600 : 400, cursor: "pointer",
             appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
-            backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='" + (olderSelected ? "%23fff" : "%2394a3b8") + "' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>\")",
+            backgroundImage: olderSelected ? "var(--older-chevron-selected)" : "var(--older-chevron)",
             backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center",
             fontFamily: "'DM Sans', sans-serif"
           }}
@@ -478,23 +478,23 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
             })}
 
             {/* Area fill */}
-            <path d={instArea} fill="rgba(139,92,246,0.08)" />
+            <path d={instArea} fill="var(--plot-institution-area)" />
 
             {/* Institution line */}
-            <path d={instPath} fill="none" stroke="#a78bfa" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+            <path d={instPath} fill="none" stroke="var(--plot-institution)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
 
             {/* Tracked line */}
-            <path d={measPath} fill="none" stroke="#0ea5e9" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={pts.some(function(p) { return p.meas > 0; }) ? "none" : "4,4"} />
+            <path d={measPath} fill="none" stroke="var(--plot-tracked)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={pts.some(function(p) { return p.meas > 0; }) ? "none" : "4,4"} />
 
             {/* Data points - Institution */}
             {pts.map(function(p, i) {
-              return <circle key={"i" + i} cx={xOf(i)} cy={yOf(p.inst)} r={hoverIdx === i ? 5 : 3} fill="#a78bfa" stroke="var(--bg-base)" strokeWidth="1.5" />;
+              return <circle key={"i" + i} cx={xOf(i)} cy={yOf(p.inst)} r={hoverIdx === i ? 5 : 3} fill="var(--plot-institution)" stroke="var(--bg-base)" strokeWidth="1.5" />;
             })}
 
             {/* Data points - Tracked */}
             {pts.map(function(p, i) {
               if (p.meas === 0) return null;
-              return <circle key={"m" + i} cx={xOf(i)} cy={yOf(p.meas)} r={hoverIdx === i ? 5 : 3} fill="#0ea5e9" stroke="var(--bg-base)" strokeWidth="1.5" />;
+              return <circle key={"m" + i} cx={xOf(i)} cy={yOf(p.meas)} r={hoverIdx === i ? 5 : 3} fill="var(--plot-tracked)" stroke="var(--bg-base)" strokeWidth="1.5" />;
             })}
 
             {/* Hover targets (invisible wider hit areas) */}
@@ -529,8 +529,8 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
           </svg>
         </div>
         <div style={{ display: "flex", gap: 16, justifyContent: "center", marginTop: 6 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 16, height: 3, borderRadius: 2, background: "#a78bfa" }}></div><span style={{ fontSize: 10, color: "var(--text-muted)" }}>Institution</span></div>
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 16, height: 3, borderRadius: 2, background: "#0ea5e9" }}></div><span style={{ fontSize: 10, color: "var(--text-muted)" }}>Tracked</span></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 16, height: 3, borderRadius: 2, background: "var(--plot-institution)" }}></div><span style={{ fontSize: 10, color: "var(--text-muted)" }}>Institution</span></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 16, height: 3, borderRadius: 2, background: "var(--plot-tracked)" }}></div><span style={{ fontSize: 10, color: "var(--text-muted)" }}>Tracked</span></div>
         </div>
       </div>);
     })()}
@@ -539,14 +539,14 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     {/* Action buttons */}
     <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
       <input ref={xlRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: "none" }} onChange={function(e) { if (e.target.files && e.target.files[0]) handleExcelUpload(e.target.files[0]); e.target.value = ""; }} />
-      <button onClick={function() { if (showAdd) { resetForm(); } else { setShowAdd(true); setEditMonth(todayLocal().slice(0, 7)); } }} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(139,92,246,0.3)" }}>{showAdd ? "Cancel" : "+ Add Month"}</button>
-      <button onClick={function() { if (!xlLoading && xlRef.current) xlRef.current.click(); }} className="rvu-action" disabled={xlLoading} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-green)", borderColor: "rgba(16,185,129,0.3)", opacity: xlLoading ? 0.6 : 1 }}>{xlLoading ? "Loading Excel engine..." : "\u2191 Upload Excel"}</button>
+      <button onClick={function() { if (showAdd) { resetForm(); } else { setShowAdd(true); setEditMonth(todayLocal().slice(0, 7)); } }} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-violet)", borderColor: "rgba(var(--edge-call-rgb),0.3)" }}>{showAdd ? "Cancel" : "+ Add Month"}</button>
+      <button onClick={function() { if (!xlLoading && xlRef.current) xlRef.current.click(); }} className="rvu-action" disabled={xlLoading} style={{ ...S.secondaryBtn, minWidth: 44, minHeight: 44, flex: 1, color: "var(--accent-green)", borderColor: "rgba(var(--edge-success-rgb),0.3)", opacity: xlLoading ? 0.6 : 1 }}>{xlLoading ? "Loading Excel engine..." : "\u2191 Upload Excel"}</button>
     </div>
 
-    {xlError && <div style={{ marginBottom: 10, padding: "8px 12px", borderRadius: 8, background: xlError.startsWith("Imported") ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)", color: xlError.startsWith("Imported") ? "var(--accent-green)" : "var(--accent-red-soft)", fontSize: 13, textAlign: "center" }}>{xlError}</div>}
+    {xlError && <div style={{ marginBottom: 10, padding: "8px 12px", borderRadius: 8, background: xlError.startsWith("Imported") ? "var(--wash-success-strong)" : "var(--wash-danger-strong)", color: xlError.startsWith("Imported") ? "var(--accent-green)" : "var(--accent-red-soft)", fontSize: 13, textAlign: "center" }}>{xlError}</div>}
 
     {/* Excel preview panel (xlPanel: also open on a sheet with no rows) */}
-    {xlPanel && <div style={{ ...S.card, border: "1px solid rgba(16,185,129,0.3)", marginBottom: 12 }}>
+    {xlPanel && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-success-rgb),0.3)", marginBottom: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 700, color: "var(--accent-green)" }}>Excel Import Preview</div>
@@ -560,7 +560,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         <div style={{ fontSize: 10, color: "var(--text-dim)", marginBottom: 4 }}>Sheet:</div>
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
           {xlSheets.map(function(name, idx) {
-            return <button key={idx} onClick={function() { switchXlSheet(idx); }} aria-pressed={idx === xlSheet} style={{ minWidth: 44, minHeight: 44, maxWidth: "100%", overflowWrap: "anywhere", padding: "4px 10px", borderRadius: 6, border: idx === xlSheet ? "1px solid #10b981" : "1px solid var(--border-default)", background: idx === xlSheet ? "rgba(16,185,129,0.1)" : "transparent", color: idx === xlSheet ? "var(--accent-green)" : "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>{name}</button>;
+            return <button key={idx} onClick={function() { switchXlSheet(idx); }} aria-pressed={idx === xlSheet} style={{ minWidth: 44, minHeight: 44, maxWidth: "100%", overflowWrap: "anywhere", padding: "4px 10px", borderRadius: 6, border: idx === xlSheet ? "1px solid var(--ring-success)" : "1px solid var(--border-default)", background: idx === xlSheet ? "var(--wash-success-strong)" : "transparent", color: idx === xlSheet ? "var(--accent-green)" : "var(--text-muted)", fontSize: 11, cursor: "pointer" }}>{name}</button>;
           })}
         </div>
       </div>}
@@ -576,7 +576,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         {xlPreview.map(function(d) {
           var total = d.workRVU + d.splitRVU;
           var existing = instData.find(function(x) { return x.month === d.month; });
-          return (<div key={d.month} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 0, fontSize: 12, padding: "6px 0", borderBottom: "1px solid rgba(51,65,85,0.3)", alignItems: "center" }}>
+          return (<div key={d.month} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 0, fontSize: 12, padding: "6px 0", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.3)", alignItems: "center" }}>
             <span style={{ color: "var(--text-bright)", fontFamily: "JetBrains Mono", fontSize: 11 }}>{d.month}{existing && <span style={{ fontSize: 8, color: "var(--accent-amber)", marginLeft: 3 }} title="Will update existing">{"\u25CF"}</span>}</span>
             <span style={{ textAlign: "right", color: "var(--accent-violet)", fontFamily: "JetBrains Mono" }}>{d.workRVU.toFixed(1)}</span>
             <span style={{ textAlign: "right", color: "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{d.splitRVU.toFixed(1)}</span>
@@ -598,13 +598,13 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
       {instData.length > 0 && <div style={{ fontSize: 10, color: "var(--accent-amber)", marginTop: 6 }}>{"\u25CF"} Orange dot = month already exists and will be updated</div>}
 
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        {instData.length > 0 && <button onClick={function() { importXlData("merge"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: "linear-gradient(135deg, #047857, #065f46)" }}>Merge ({xlPreview.length} months)</button>}
-        <button onClick={function() { importXlData("replace"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: instData.length > 0 ? "linear-gradient(135deg, #7c3aed, #6d28d9)" : "linear-gradient(135deg, #047857, #065f46)" }}>{instData.length > 0 ? "Replace All" : "Import " + xlPreview.length + " months"}</button>
+        {instData.length > 0 && <button onClick={function() { importXlData("merge"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))" }}>Merge ({xlPreview.length} months)</button>}
+        <button onClick={function() { importXlData("replace"); }} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, flex: 1, fontSize: 13, background: instData.length > 0 ? "linear-gradient(135deg, var(--fill-call), var(--fill-call-end))" : "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))" }}>{instData.length > 0 ? "Replace All" : "Import " + xlPreview.length + " months"}</button>
       </div>
       </>}
     </div>}
 
-    {showAdd && <div style={{ ...S.card, border: "1px solid rgba(139,92,246,0.3)", marginBottom: 12 }}>
+    {showAdd && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.3)", marginBottom: 12 }}>
       <div style={S.cardLabel}>{editRow ? "Edit Month" : "Add Month"}</div>
       <div style={S.fieldGroup}>
         <label style={S.fieldLabel}>Month</label>
@@ -625,7 +625,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         <input type="text" inputMode="numeric" value={editCases} onChange={function(e) { setEditCases(e.target.value.replace(/[^0-9]/g, "")); }} placeholder="0" style={{ ...S.numberInput, width: "100%" }} />
       </div>
       <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 8 }}>Total: <span style={{ fontFamily: "JetBrains Mono", color: "var(--accent-violet)", fontWeight: 600 }}>{((parseFloat(editWork) || 0) + (parseFloat(editSplit) || 0)).toFixed(1)} wRVUs</span></div>
-      <button onClick={saveMonth} className="rvu-action" disabled={!editMonth} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, opacity: editMonth ? 1 : 0.4, background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}>{editRow ? "Update Month" : "Save Month"}</button>
+      <button onClick={saveMonth} className="rvu-action" disabled={!editMonth} style={{ ...S.saveBtn, minWidth: 44, minHeight: 44, opacity: editMonth ? 1 : 0.4, background: "linear-gradient(135deg, var(--fill-call), var(--fill-call-end))" }}>{editRow ? "Update Month" : "Save Month"}</button>
     </div>}
 
     {/* Monthly detail list (collapsible) */}
@@ -650,7 +650,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
           var m = measuredByMonth[mKey];
           var measT = m ? m.rvu : 0;
           var mDiff = measT - instT;
-          return (<div key={d.month + "-" + realIdx} style={{ padding: "10px 0", borderBottom: dispIdx < displayData.length - 1 ? "1px solid rgba(51,65,85,0.5)" : "none" }}>
+          return (<div key={d.month + "-" + realIdx} style={{ padding: "10px 0", borderBottom: dispIdx < displayData.length - 1 ? "1px solid rgba(var(--edge-divider-rgb),0.5)" : "none" }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "flex-start" }}>
               <div style={{ flex: "1 1 14rem", minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-bright)" }}>{monthLabel(d.month)}</div>
@@ -682,7 +682,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     </div>}
 
     {/* Compensation estimate */}
-    {instData.length > 0 && settings.ratePerRVU > 0 && <div style={{ ...S.card, border: "1px solid rgba(16,185,129,0.3)" }}>
+    {instData.length > 0 && settings.ratePerRVU > 0 && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-success-rgb),0.3)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={S.cardLabel}>Compensation Estimate</div><CompEye showComp={showComp} toggleComp={toggleComp} /></div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>
         <div>

@@ -532,7 +532,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
     return s.callHours + "h" + DOT + payShiftCallInWords(s) + DOT + (p ? paid(p.total) : "?");
   };
   var typeTag = function(s) { return payShiftIsTyped(s) ? DOT + s.rates.shiftType.label : ""; };
-  var FLAG_TAG = <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 8, background: "rgba(245,158,11,0.15)", color: "var(--accent-amber)", fontFamily: "inherit", whiteSpace: "nowrap" }}>Set Day or Night</span>;
+  var FLAG_TAG = <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 8, background: "var(--wash-warning-selected)", color: "var(--accent-amber)", fontFamily: "inherit", whiteSpace: "nowrap" }}>Set Day or Night</span>;
   // Shift list: newest shift date first, then most recently added. Shows the
   // newest 5 unless "Show all" is on - every shift must stay reachable. The
   // Day-or-Night card's Review shows only the shifts that need a type.
@@ -610,21 +610,21 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
     });
   };
   var staleTag = function(s) {
-    return payShiftStale(s, siteById(s.siteId)) ? <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 8, background: "rgba(245,158,11,0.15)", color: "var(--accent-amber)", fontFamily: "inherit", whiteSpace: "nowrap" }}>Rates changed</span> : null;
+    return payShiftStale(s, siteById(s.siteId)) ? <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 8, background: "var(--wash-warning-selected)", color: "var(--accent-amber)", fontFamily: "inherit", whiteSpace: "nowrap" }}>Rates changed</span> : null;
   };
 
-  var danger = { color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)" };
-  var primary = { border: "none", background: "#0369a1", color: "#fff" };
+  var danger = { color: "var(--accent-red-soft)", border: "1px solid rgba(var(--edge-danger-rgb),0.3)" };
+  var primary = { border: "none", background: "var(--fill-primary)", color: "var(--on-fill)" };
   var amber = "var(--accent-amber)";
 
   var eyeBtn = <CompEye showComp={showComp} toggleComp={toggleComp} />;
   var chip = function(on, label, onClick, key, extra) {
-    return (<button key={key} onClick={onClick} aria-pressed={on} style={btn({ flex: 1, padding: "0 6px", fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-muted)", ...(extra || {}) })}>{label}</button>);
+    return (<button key={key} onClick={onClick} aria-pressed={on} style={btn({ flex: 1, padding: "0 6px", fontSize: 12, border: on ? "1px solid rgba(var(--edge-primary-rgb),0.6)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-selected)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-muted)", ...(extra || {}) })}>{label}</button>);
   };
   var probLine = function(p, k) {
     return (<div key={k} style={{ fontSize: 11, lineHeight: 1.5, marginTop: 4, color: p.block ? "var(--accent-red-soft)" : amber }}>{(p.block ? "x " : "! ") + probText(p)}</div>);
   };
-  var pick = function(on) { return { border: on ? "2px solid #0ea5e9" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.12)" : "transparent" }; };
+  var pick = function(on) { return { border: on ? "2px solid var(--ring-primary)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-active)" : "transparent" }; };
   var payCard = function(shift, p, title) {
     return (<div key={shift.id} style={{ marginTop: title ? 8 : 0 }}>
       {title && <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-bright)" }}>{title}</div>}
@@ -696,9 +696,9 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
         {dayLabel(d.date) + (dayKind(d.date) ? DOT + dayKind(d.date) : "") + DOT + ratesWord + (built.ratesFrom === "kept" ? ", saved with this shift" : "")}
         {editOrig && built.ratesFrom === "inForce" && !editFlagged ? (d.reprice ? " - updated to the current rates." : moved ? " - updated for the new site/day." : "") : ""}
       </div>}
-      {editOrig && built.ratesFrom === "kept" && site && !site.deleted && payShiftStale(editOrig, site) && <div style={{ marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)", fontSize: 11, color: "var(--text-primary)", lineHeight: 1.5 }}>
+      {editOrig && built.ratesFrom === "kept" && site && !site.deleted && payShiftStale(editOrig, site) && <div style={{ marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid rgba(var(--edge-warning-rgb),0.4)", background: "var(--wash-warning-soft)", fontSize: 11, color: "var(--text-primary)", lineHeight: 1.5 }}>
         {"This shift was saved with the version from " + payVersionDateLabel(editOrig.rates) + "; the version from " + payVersionDateLabel(rateInForce(site, d.date)) + " is now in force for its date."}
-        <button onClick={useCurrentRates} style={btn({ display: "block", marginTop: 6, color: amber, border: "1px solid rgba(245,158,11,0.4)" })}>Use current rates</button>
+        <button onClick={useCurrentRates} style={btn({ display: "block", marginTop: 6, color: amber, border: "1px solid rgba(var(--edge-warning-rgb),0.4)" })}>Use current rates</button>
       </div>}
     </div>);
     var noteCard = (<div style={S.card}>
@@ -776,7 +776,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       var dayOnly = picked.length > 0 && !ciType;
       return (<div className="rvu-readable" style={S.page}>
         {header}
-        {editFlagged && <div style={{ ...S.card, border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)" }}>
+        {editFlagged && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-warning-rgb),0.4)", background: "var(--wash-warning-soft)" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: amber }}>Logged before Day/Night shifts</div>
           <div style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 4, lineHeight: 1.5 }}>{dayLabel(editOrig.date) + DOT + editOrig.callHours + "h" + DOT + payShiftCallInWords(editOrig) + (savedMin ? " (" + payFmtHM(savedMin) + ")" : "")}</div>
           <div style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 4, lineHeight: 1.5 }}>{"Pick Day, Night or both. It is re-priced with the " + ratesWord + "."}</div>
@@ -796,7 +796,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>{maskText(money(ciType.callIn.hourly)) + "/hr for time in" + (ciType.callIn.thresholdMinutes > 0 ? ", once the night's total reaches " + payFmtHM(ciType.callIn.thresholdMinutes) + ". Under " + payFmtHM(ciType.callIn.thresholdMinutes) + " pays $0." : ".")}</div>
           {editFlagged && (d.savedTrips || []).length > 0 && <div style={{ marginTop: 8 }}>
             <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5 }}>{"Saved with this shift: " + savedText}</div>
-            <button onClick={function() { setD(function(x) { return payDraftUseSaved(x); }); }} style={btn({ width: "100%", marginTop: 6, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>{"Use saved call-ins (" + payFmtHM(savedMin) + ")"}</button>
+            <button onClick={function() { setD(function(x) { return payDraftUseSaved(x); }); }} style={btn({ width: "100%", marginTop: 6, color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>{"Use saved call-ins (" + payFmtHM(savedMin) + ")"}</button>
           </div>}
           {rows.map(function(row, i) {
             var probs = probsOf(i);
@@ -816,7 +816,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           })}
           {running && <div style={{ fontSize: 12, fontWeight: 600, color: running.color, marginTop: 10 }}>{running.text}</div>}
           {ciLongProbs.map(probLine)}
-          <button onClick={function() { setD(function(x) { return { ...x, ciRows: (x.ciRows || []).concat([{ h: "", m: "" }]) }; }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>+ Add call-in</button>
+          <button onClick={function() { setD(function(x) { return { ...x, ciRows: (x.ciRows || []).concat([{ h: "", m: "" }]) }; }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>+ Add call-in</button>
         </div>}
         {dayOnly && editFlagged && savedMin > 0 && <div style={{ ...S.card, fontSize: 12, color: amber, lineHeight: 1.5 }}>{"The saved call-in (" + payFmtHM(savedMin) + ") is not paid on a " + picked.map(function(k) { return payTypeByKey(r, k).label; }).join(" + ") + " shift and is not kept."}</div>}
         {noteCard}
@@ -949,7 +949,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
             {evProbs.map(probLine)}
           </div>);
         })}
-        {went && <button onClick={function() { setD(function(x) { return { ...x, events: x.events.concat([trip(x)]) }; }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>+ Went in again</button>}
+        {went && <button onClick={function() { setD(function(x) { return { ...x, events: x.events.concat([trip(x)]) }; }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>+ Went in again</button>}
       </div>}
       {noteCard}
       {footer}
@@ -958,7 +958,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
 
   // ---- The rates editor forms (inside the site's block of the rates card) ----
   var renderLegacyRateForm = function(s) {
-    return (<div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: "1px solid rgba(14,165,233,0.3)", background: "var(--bg-inset)" }}>
+    return (<div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: "1px solid rgba(var(--edge-primary-rgb),0.3)", background: "var(--bg-inset)" }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-sky)", marginBottom: 10 }}>{rateForm.editing ? (rateForm.f.original ? "Edit the Original rates" : "Edit rate version") : "New rates - " + s.name}</div>
       {!rateForm.editing && styleToggle(s)}
       {rateForm.f.original
@@ -967,7 +967,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       {RATE_FIELDS.map(function(rf) {
         var bad = rateForm.f[rf[0]] !== "" && fieldBad(rf[0]);
         return (<div key={rf[0]} style={S.fieldGroup}><label style={S.fieldLabel}>{rf[1]}</label>
-          <input type="text" inputMode="decimal" value={rateForm.f[rf[0]]} onChange={function(e) { setField(rf[0], e.target.value); }} placeholder="0" style={{ ...S.numberInput, width: 160, border: bad ? "1px solid #ef4444" : "1px solid var(--border-default)" }} />
+          <input type="text" inputMode="decimal" value={rateForm.f[rf[0]]} onChange={function(e) { setField(rf[0], e.target.value); }} placeholder="0" style={{ ...S.numberInput, width: 160, border: bad ? "1px solid var(--ring-danger)" : "1px solid var(--border-default)" }} />
         </div>);
       })}
       <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, fontSize: 13, color: "var(--text-primary)", cursor: "pointer", marginBottom: 8 }}>
@@ -997,7 +997,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
     var f = rateForm.f, err = typedRes && typedRes.errors.length ? typedRes.errors[0] : "";
     var setT = function(i, k, v) { setForm(function(ff) { return { ...ff, types: ff.types.map(function(t, j) { return j === i ? { ...t, [k]: v } : t; }) }; }); };
     var numIn = function(i, k, width, ph) { return <input type="text" inputMode="decimal" value={f.types[i][k]} onChange={function(e) { setT(i, k, e.target.value); }} placeholder={ph || "0"} style={{ ...S.numberInput, width: width || 110 }} />; };
-    return (<div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: "1px solid rgba(14,165,233,0.3)", background: "var(--bg-inset)" }}>
+    return (<div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: "1px solid rgba(var(--edge-primary-rgb),0.3)", background: "var(--bg-inset)" }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-sky)", marginBottom: 10 }}>{rateForm.editing ? (f.original ? "Edit the Original rates" : "Edit rates") : "New rates - " + s.name}</div>
       {!rateForm.editing && styleToggle(s)}
       {f.original
@@ -1040,7 +1040,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           <div style={{ fontSize: 12, color: "var(--text-primary)", fontFamily: "JetBrains Mono", marginTop: 8, lineHeight: 1.5 }}>{payTypePreview(parsed)}</div>
         </div>);
       })}
-      <button onClick={function() { setForm(function(ff) { return { ...ff, types: ff.types.concat([{ key: payNewTypeKey(), label: "", hours: "", flat: "", stipend: "", stipendLabel: "", ci: false, hourly: "", thrH: "", thrM: "" }]) }; }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>+ Add shift type</button>
+      <button onClick={function() { setForm(function(ff) { return { ...ff, types: ff.types.concat([{ key: payNewTypeKey(), label: "", hours: "", flat: "", stipend: "", stipendLabel: "", ci: false, hourly: "", thrH: "", thrM: "" }]) }; }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>+ Add shift type</button>
       {err && <div style={{ fontSize: 11, color: amber, marginTop: 8, lineHeight: 1.5 }}>{err}</div>}
       {rateForm.editing && <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 8, lineHeight: 1.5 }}>Renaming a type keeps its place; recorded shifts change only through the re-price you'll be offered after saving.</div>}
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -1083,7 +1083,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       {eyeBtn}
     </div>
 
-    {typedOffers.length > 0 && !typedOfferHidden && <div style={{ ...S.card, border: "1px solid rgba(14,165,233,0.4)", background: "rgba(14,165,233,0.06)" }}>
+    {typedOffers.length > 0 && !typedOfferHidden && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-primary-rgb),0.4)", background: "var(--wash-primary-soft)" }}>
       <div style={S.cardLabel}>New Day/Night rates</div>
       {typedOffers.map(function(o) {
         var from = fromLabel(payBuiltInFrom(o.def)), v = payBuiltInVersion(o.def), p = o.plan;
@@ -1100,7 +1100,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       </div>
     </div>}
 
-    {needsType > 0 && !typeCardHidden && <div style={{ ...S.card, border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)" }}>
+    {needsType > 0 && !typeCardHidden && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-warning-rgb),0.4)", background: "var(--wash-warning-soft)" }}>
       <div style={S.cardLabel}>Day or Night</div>
       <div style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 6, lineHeight: 1.5 }}>{plural(needsType, "shift") + " " + (needsType === 1 ? "was" : "were") + " logged before Day/Night shifts. " + (needsType === 1 ? "It is" : "They are") + " left out of your totals until you set Day or Night."}</div>
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -1109,7 +1109,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       </div>
     </div>}
 
-    {offers.length > 0 && !offerHidden && <div style={{ ...S.card, border: "1px solid rgba(14,165,233,0.4)", background: "rgba(14,165,233,0.06)" }}>
+    {offers.length > 0 && !offerHidden && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-primary-rgb),0.4)", background: "var(--wash-primary-soft)" }}>
       <div style={S.cardLabel}>Built-in rates</div>
       {offers.map(function(o) {
         return (<div key={o.site.id} style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 6, lineHeight: 1.5 }}>{o.site.name + ": no paying rates from " + fromLabel(payBuiltInFrom(o.def)) + (o.plan.later ? " until " + o.plan.later : "") + "."}</div>);
@@ -1120,7 +1120,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       </div>
     </div>}
 
-    {creditOffers.length > 0 && !creditHidden && <div style={{ ...S.card, border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)" }}>
+    {creditOffers.length > 0 && !creditHidden && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-warning-rgb),0.4)", background: "var(--wash-warning-soft)" }}>
       <div style={S.cardLabel}>Built-in credit rule</div>
       {creditOffers.map(function(o) {
         return (<div key={o.site.id} style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 6, lineHeight: 1.5 }}>{o.site.name + ": the built-in " + o.def.name + " rule gives call cases from " + fromLabel(CALL_NO_CREDIT_FROM) + " no wRVU credit. This site still credits them."}</div>);
@@ -1136,7 +1136,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       {sites.length === 0
         ? <div>
             <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>Add a site and its rates below to get started.</div>
-            <button onClick={function() { upd(function(prev) { return payLoadBuiltIns(prev); }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>Load Davenport / Silvis general surgery rates</button>
+            <button onClick={function() { upd(function(prev) { return payLoadBuiltIns(prev); }); }} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>Load Davenport / Silvis general surgery rates</button>
           </div>
         : <div>
             <button onClick={openNew} style={btn({ ...primary, width: "100%", marginTop: 10, minHeight: 50, fontSize: 15 })}>+ New shift</button>
@@ -1146,12 +1146,12 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
                   <div style={{ fontSize: 11, color: flagOnly && flaggedList.length ? amber : "var(--text-muted)", marginBottom: 2 }}>{flagOnly && flaggedList.length ? "Need a type (" + flaggedList.length + ")" : allShifts ? "All shifts (" + shifts.length + ")" : "Recent"}</div>
                   {recent.map(function(s) {
                     var p = computeShiftPay(s), flagged = payShiftNeedsType(s, sites), typedS = payShiftIsTyped(s);
-                    return (<div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, borderTop: "1px solid rgba(51,65,85,0.4)" }}>
+                    return (<div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, borderTop: "1px solid rgba(var(--edge-divider-rgb),0.4)" }}>
                       <button onClick={function() { openEdit(s, false); }} style={{ flex: 1, minWidth: 0, minHeight: 48, textAlign: "left", background: "none", border: "none", padding: "4px 0", cursor: "pointer" }}>
                         <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{shortDay(s.date) + DOT + shiftSiteName(s) + typeTag(s)}{flagged ? FLAG_TAG : null}</div>
                         <div style={{ fontSize: 11, color: flagged ? amber : "var(--text-muted)", fontFamily: "JetBrains Mono" }}>{flagged ? s.callHours + "h" + DOT + "(Set Day or Night)" : rowDetail(s, p)}{staleTag(s)}</div>
                       </button>
-                      {flagged ? <button onClick={function() { openEdit(s, false); }} style={btn({ color: amber, border: "1px solid rgba(245,158,11,0.4)" })}>Set type</button>
+                      {flagged ? <button onClick={function() { openEdit(s, false); }} style={btn({ color: amber, border: "1px solid rgba(var(--edge-warning-rgb),0.4)" })}>Set type</button>
                         : (!typedS || s.rates.shiftType.callIn) ? <button onClick={function() { openEdit(s, true); }} style={btn()}>+ Call-in</button> : null}
                     </div>);
                   })}
@@ -1185,7 +1185,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
       </button>}
       {totals.months.map(function(m) {
         var open = openMonth === m.key;
-        return (<div key={m.key} style={{ borderTop: "1px solid rgba(51,65,85,0.4)", marginTop: 6 }}>
+        return (<div key={m.key} style={{ borderTop: "1px solid rgba(var(--edge-divider-rgb),0.4)", marginTop: 6 }}>
           <button onClick={function() { setOpenMonth(open ? "" : m.key); }} style={{ width: "100%", minHeight: 48, display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: "4px 0", cursor: "pointer", textAlign: "left" }}>
             <span style={{ width: 12, fontSize: 12, color: "var(--text-faint)" }}>{open ? "\u25BE" : "\u25B8"}</span>
             <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>{monthLabel(m.key)}</span>
@@ -1206,7 +1206,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
             {m.unpriced > 0 && <div style={{ fontSize: 11, color: amber, marginBottom: 4 }}>{plural(m.unpriced, "shift") + " could not be priced - open " + (m.unpriced === 1 ? "it" : "them") + " to check."}</div>}
             {m.list.map(function(s) {
               var p = computeShiftPay(s), flagged = payShiftNeedsType(s, sites), tail = flagged ? "Set Day or Night" : payShiftCallInWords(s);
-              return (<button key={s.id} onClick={function() { openEdit(s, false); }} style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", borderTop: "1px solid rgba(51,65,85,0.25)", padding: "2px 0", cursor: "pointer", textAlign: "left" }}>
+              return (<button key={s.id} onClick={function() { openEdit(s, false); }} style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", borderTop: "1px solid rgba(var(--edge-divider-rgb),0.25)", padding: "2px 0", cursor: "pointer", textAlign: "left" }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: flagged ? amber : "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{shortDay(s.date) + DOT + shiftSiteName(s) + typeTag(s) + (tail ? DOT + tail : "")}</span>
                 {staleTag(s)}
                 <span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-muted)", flexShrink: 0 }}>{flagged ? "-" : p ? paid(p.total) : "?"}</span>
@@ -1245,7 +1245,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
             <div className="rvu-weekdays">
               {DAYS.map(function(dn, d) {
                 var on = wd.indexOf(d) !== -1;
-                return (<button key={dn} onClick={function() { toggleWeekend(s.id, d); }} aria-label={DAY_FULL[d]} aria-pressed={on} style={btn({ minWidth: 44, minHeight: 44, padding: 0, fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{dn}</button>);
+                return (<button key={dn} onClick={function() { toggleWeekend(s.id, d); }} aria-label={DAY_FULL[d]} aria-pressed={on} style={btn({ minWidth: 44, minHeight: 44, padding: 0, fontSize: 12, border: on ? "1px solid rgba(var(--edge-primary-rgb),0.6)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-selected)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{dn}</button>);
               })}
             </div>
           </div>
@@ -1255,7 +1255,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           <div style={{ display: "flex", gap: 6 }}>
             {[[true, "Earn wRVU credit"], [false, "No wRVU credit"]].map(function(c) {
               var on = (s.casesEarnRVU !== false) === c[0];
-              return (<button key={c[1]} onClick={function() { setSiteCredit(s, c[0]); }} style={btn({ flex: 1, padding: "0 8px", fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{c[1]}</button>);
+              return (<button key={c[1]} onClick={function() { setSiteCredit(s, c[0]); }} style={btn({ flex: 1, padding: "0 8px", fontSize: 12, border: on ? "1px solid rgba(var(--edge-primary-rgb),0.6)" : "1px solid var(--border-default)", background: on ? "var(--wash-primary-selected)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{c[1]}</button>);
             })}
           </div>
           {s.casesEarnRVU === false && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>{"Call cases dated " + fromLabel(CALL_NO_CREDIT_FROM) + " or later are logged with no wRVU credit; earlier ones earn credit."}</div>}
@@ -1265,7 +1265,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
             {sorted.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)", padding: "6px 0" }}>No rates yet - add the first version.</div>}
             {sorted.map(function(r, i) {
               var newer = sorted[i - 1], typedV = payRateIsTyped(r);
-              return (<div key={r.id} style={{ padding: "8px 0", borderTop: "1px solid rgba(51,65,85,0.4)" }}>
+              return (<div key={r.id} style={{ padding: "8px 0", borderTop: "1px solid rgba(var(--edge-divider-rgb),0.4)" }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: r === cur ? "var(--accent-green-soft)" : "var(--text-muted)" }}>{versionStatus(r, cur, newer) + (r.label ? " (" + r.label + ")" : "")}</div>
                 {typedV
                   ? payRateTypes(r).map(function(t) { return <div key={t.key} style={{ fontSize: 12, color: "var(--text-primary)", fontFamily: "JetBrains Mono", marginTop: 3, lineHeight: 1.5 }}>{maskText(payTypePreview(t))}</div>; })
@@ -1278,7 +1278,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
             })}
           </div>
 
-          {repriceOffer && repriceOffer.siteIds.indexOf(s.id) !== -1 && staleFor(s).length > 0 && <div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)" }}>
+          {repriceOffer && repriceOffer.siteIds.indexOf(s.id) !== -1 && staleFor(s).length > 0 && <div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: "1px solid rgba(var(--edge-warning-rgb),0.4)", background: "var(--wash-warning-soft)" }}>
             <div style={{ fontSize: 12, color: "var(--text-primary)", lineHeight: 1.5 }}>{plural(staleFor(s).length, "recorded shift") + " (" + dateRange(staleFor(s)) + ") use rates that differ from the version now in force for their dates."}</div>
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
               <button onClick={function() { repriceSite(s); }} style={btn({ ...primary, flex: 1 })}>{"Re-price " + plural(staleFor(s).length, "shift")}</button>
@@ -1288,7 +1288,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
 
           {rateForm && rateForm.siteId === s.id
             ? (rateForm.kind === "typed" ? renderTypedRateForm(s) : renderLegacyRateForm(s))
-            : <button onClick={function() { openRateForm(s, null); }} style={btn({ marginTop: 8, width: "100%", color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>+ Add new rates</button>}
+            : <button onClick={function() { openRateForm(s, null); }} style={btn({ marginTop: 8, width: "100%", color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>+ Add new rates</button>}
         </div>);
       })}
 
@@ -1297,7 +1297,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
         <button onClick={addSite} className="rvu-action" disabled={!newSite.trim() || nameTaken(newSite, null)} style={btn({ ...primary, opacity: newSite.trim() && !nameTaken(newSite, null) ? 1 : 0.4 })}>Add site</button>
       </div>
       {newSite.trim() && nameTaken(newSite, null) && <div style={{ fontSize: 11, color: amber, marginTop: 6 }}>A site with that name already exists.</div>}
-      {missingDefaults.length > 0 && Object.keys(builtInDefOf).length > 0 && <button onClick={addDefaults} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(14,165,233,0.3)" })}>{"Add built-in site" + (missingDefaults.length === 1 ? "" : "s") + ": " + missingDefaults.map(function(ds) { return ds.name; }).join(", ")}</button>}
+      {missingDefaults.length > 0 && Object.keys(builtInDefOf).length > 0 && <button onClick={addDefaults} style={btn({ width: "100%", marginTop: 10, color: "var(--accent-sky)", border: "1px solid rgba(var(--edge-primary-rgb),0.3)" })}>{"Add built-in site" + (missingDefaults.length === 1 ? "" : "s") + ": " + missingDefaults.map(function(ds) { return ds.name; }).join(", ")}</button>}
     </div>
   </div>);
 }
