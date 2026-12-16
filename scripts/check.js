@@ -6434,6 +6434,31 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src = settingsSrc, ast = parser.parse(src,AST_OPTS), noop = () => {}, jobs = [];
+    const c = vm.createContext({ data:{entries:[]}, recoveryFile:null, fileBusy:false, backupFile:null, fileGeneration:{current:0},
+      setFileBusy:b => {c.fileBusy = b;}, setBackupFile:f => {c.backupFile = f;}, setBackupStatus:s => {c.status=s;},
+      setBackupManual:noop, setBackupWarn:noop, todayLocal:()=> "2026-12-15", backupFileName:()=> "sample.txt",
+      window:{RVU_CRYPTO:{getPin:()=> "0000"}}, buildBackupCode:noop, Promise:{resolve:()=>({
+        then:fn=>{ fn(); return {then:ok=>({catch:fail=>jobs.push({ok,fail})})}; }
+      })} });
+    const save = findDeclared(ast,"saveBackupFile"), reset = findDeclared(ast,"resetBackupFile");
+    const exec = n => vm.runInContext("(" + src.slice(n.start,n.end) + ")()",c);
+    exec(save);
+    if (reset) exec(reset);
+    c.data = {entries:[{}]};
+    jobs[0].ok("old");
+    const stale = c.backupFile;
+    exec(save);
+    jobs[0].fail(new Error("late"));
+    const busy = c.fileBusy;
+    jobs[1].ok("new");
+    const latest = c.backupFile;
+    if (reset) exec(reset);
+    check("A21: changing data retires pending and completed backup files without releasing a newer job",
+      !stale && busy && latest && latest.text === "new" && latest.count === 1 && !c.backupFile && !c.fileBusy &&
+      src.includes("React.useLayoutEffect(resetBackupFile, [data])"), JSON.stringify({ stale:!!stale, busy }));
+  }
+  {
     const src = fs.readFileSync(path.join(JS_DIR, "log.js"), "utf8"), ast = parser.parse(src, AST_OPTS);
     const ready = (callSite, sites, isCall) => {
       const c = vm.createContext({ data:{paySites:sites}, isCall, callSite, date:"2026-12-12", isYMD:sb.isYMD,

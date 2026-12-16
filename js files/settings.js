@@ -41,8 +41,17 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       }
     } catch(e) {}
   }, []);
-  // A ready file is a snapshot: drop it whenever the data changes.
-  useEffect(function() { setBackupFile(null); }, [data]);
+  // Retire pending jobs and ready files before a changed store paints.
+  const fileGeneration = useRef(0);
+  var resetBackupFile = function() {
+    fileGeneration.current++;
+    if (fileBusy || backupFile) {
+      setBackupFile(null); setFileBusy(false);
+      setBackupStatus("Data changed. Make a new backup file."); setBackupWarn(true);
+    }
+    return function() { fileGeneration.current++; };
+  };
+  React.useLayoutEffect(resetBackupFile, [data]);
   // Home's nudge opens More here, scrolled to Backup & Restore (one-shot ref;
   // the timeout lands after App's scroll-to-top on a view change).
   useEffect(function() {
@@ -126,13 +135,18 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     setBackupManual(""); setBackupFile(null); setBackupStatus(""); setBackupWarn(false);
     if (!pin) { setBackupStatus("PIN session expired. Lock and unlock first."); setBackupWarn(true); return; }
     var count = data.entries.length, shifts = (data.payShifts || []).length;
+    var job = ++fileGeneration.current;
     setFileBusy(true);
     Promise.resolve().then(function() { return buildBackupCode(pin); }).then(function(encoded) {
+      if (job !== fileGeneration.current) return;
       var name = recoveryFile ? (recoveryFile.original ? "rvu-damaged-" : "rvu-snapshot-") + todayLocal() + ".txt" : backupFileName(todayLocal()), file = null;
       try { file = new File([encoded], name, { type: "text/plain" }); } catch(e) { file = null; }
       setFileBusy(false);
       setBackupFile({ text: encoded, name: name, file: file, kb: Math.max(1, Math.round(encoded.length / 1024)), count: count, shifts: shifts, shareFailed: false });
-    }).catch(function(e) { setFileBusy(false); setBackupStatus("Encryption error: " + (e && e.message ? e.message : "unknown")); setBackupWarn(true); });
+    }).catch(function(e) {
+      if (job !== fileGeneration.current) return;
+      setFileBusy(false); setBackupStatus("Encryption error: " + (e && e.message ? e.message : "unknown")); setBackupWarn(true);
+    });
   };
   // TWO taps on purpose: iOS opens the share sheet only inside a user gesture,
   // and the async encrypt can use that gesture up. So navigator.share runs

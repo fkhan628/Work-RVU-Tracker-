@@ -1045,7 +1045,9 @@ the per-file gates below. Run it after EVERY file change.
   PIN; a payload that cannot be decoded - crypto.js "Invalid encrypted
   data", bad base64 - never does. A corrupted ciphertext looks exactly
   like a wrong PIN, so it prompts and the retry's alert says the backup
-  may be damaged). The "Last backup" date and Home's
+  may be damaged). A21 (ASSET_V 117) retires pending file builds
+  and clears ready files on a data change. An old completion cannot
+  publish a file or release a newer build. The "Last backup" date and Home's
   14-day nudge (7-day snooze) live in ONE localStorage key,
   BACKUP_STAMP_KEY ("rvu-last-backup"): per device, OUTSIDE the data store
   (never a defState/loadData/finishRestore field, never in a backup), and
