@@ -1101,6 +1101,56 @@ const COMP_MONEY_PIN = 8;
   if (bare.length) xb.push("xlPreview read in the open panel outside an xlPreview guard: " + bare.join(" "));
   check("5f-3b: Compare's Excel import - reader.onerror sets the banner and clears busy, onload clears busy, and the preview panel opens on xlPanel (= !!xlPreview || (!!xlRawWb && xlSheets.length > 1)) so the sheet chooser survives a sheet with no rows, and the open panel reads xlPreview only under an xlPreview guard",
     xb.length === 0, xb.join(", "));
+  {
+    const vm = require("vm"), XLSX = require("xlsx"), ctx = vm.createContext({ XLSX });
+    for (const k of ["excelDateToYM", "parseExcelSheet", "importXlData"]) {
+      const fn = declFn(k);
+      ctx[k] = vm.runInContext("(" + csrc.slice(fn.start, fn.end) + ")", ctx);
+    }
+    const read = rows => {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Work RVU");
+      return ctx.parseExcelSheet(XLSX.read(XLSX.write(wb, { type: "buffer", bookType: "xlsx" })), 0);
+    };
+    const h = ["Month", "Work RVU", "Cases"], m = "2026-01";
+    const first = read([h, [m,100,12]]), noop = () => {};
+    Object.assign(ctx, { xlPreview: first, data: {}, editRow: null, upd: f => { ctx.data = f(ctx.data); },
+      setXlPreview: noop, setXlRawWb: noop, setXlSheets: noop, setXlError: noop, setTimeout: noop });
+    ctx.importXlData("merge");
+    const saved = JSON.parse(JSON.stringify(ctx.data.institutionData || []))[0];
+    const g = read([["Cases","Month","Split","Work RVU"],[7,m,10,"1,200.25"]])[0];
+    const own = read([["Month","Work RVU (Private)","Split RVU (Call)","Institution Total","Tracked RVUs","Difference","Diff %","Inst Cases","Tracked Cases"],[m,100,10,110,11,99,1,9,8]])[0];
+    check("A10: Compare maps each named column once and stores complete amounts or rejects the sheet",
+      saved && saved.cases === 12 && saved.workRVU === 100 && saved.splitRVU === 0 &&
+      g && g.workRVU === 1200.25 && g.splitRVU === 10 && g.cases === 7 && own && own.cases === 9 &&
+      read([h, [m,"1,20",12]]).issue && read([h, [m,100,"2x"]]).issue &&
+      read([h.concat("Work RVU"), [m,10,2,20]]).issue, JSON.stringify(saved));
+    const statement = ["Month", "Work RVUs", "Split Work RVUs", "Total Work RVUs", "Case Totals"];
+    const merge = title => {
+      const parsed = read([[title].concat(statement.slice(1)), [m,400,50,450,30]]);
+      ctx.xlPreview = parsed;
+      ctx.data = { institutionData: [{ month: m, workRVU: 390, splitRVU: 48, cases: 29 }] };
+      ctx.importXlData("merge");
+      const rows = JSON.parse(JSON.stringify(ctx.data.institutionData));
+      return { saved: rows[0], count: rows.length, mapping: parsed.mapping || "" };
+    };
+    const samples = ["Month", "", "Month Ending"].map(merge);
+    const close = read([["Month","Recorded Work RVUs","Predicted Work RVUs","Work RVU","Call 1","Split RVU","Total Work RVUs"],[m,12,88,100,90,50,150]]);
+    const partial = read([["Month","Recorded Work RVUs","Predicted Work RVUs","Call Work RVUs","Total Work RVUs"],[m,100,88,50,150]]);
+    const conflict = read([["Month","Work RVU","Split Work RVUs","Other Call"],[m,100,10,20]]);
+    const nested = panel.length === 1 && deep(panel[0].right, n => n.type === "JSXExpressionContainer" &&
+      n.expression.type === "MemberExpression" && n.expression.property.name === "mapping" &&
+      ["xlPreview","xlRows"].includes(n.expression.object.name)).length === 1;
+    check("A10: statement headings, column A dates, explicit preview mapping and safe Merge",
+      nested && samples.every(x => x.count === 1 && x.saved.month === m && x.saved.workRVU === 400 && x.saved.splitRVU === 50 &&
+        x.saved.cases === 30 && !("mapping" in x.saved) && x.mapping.includes("Work: Work RVUs") &&
+        x.mapping.includes("Call: Split Work RVUs") && x.mapping.includes("Cases: Case Totals")) &&
+      samples[1].mapping.includes("Month: column A") && samples[2].mapping.includes("Month Ending") &&
+      first.mapping.includes("Call: none (0)") && close.mapping.includes("Cases: none (0)") &&
+      close[0].workRVU === 100 && close[0].splitRVU === 50 && partial[0].workRVU === 100 && partial[0].splitRVU === 50 &&
+      conflict.issue && conflict.issue.includes("Split Work RVUs") && conflict.issue.includes("Other Call") &&
+      !read([["","Work RVUs"],["junk",100]]).length, JSON.stringify(samples));
+  }
 }
 
 // 5f-4. Call Pay's parked shift form (CLAUDE.md, beside Log's save bar). App

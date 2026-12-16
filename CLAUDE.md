@@ -1461,6 +1461,14 @@ the per-file gates below. Run it after EVERY file change.
   uses the generic importer, even beside Adjusted RVUs. Keep Wallet
   multi-code rows and inline modifiers on their existing path.
 
+- A10 (ASSET_V 112). Compare looks for one header row in the first
+  five. Use a named month or readable months in column A. Exact aliases
+  outrank substring matches. Split or Call takes precedence over Work RVU.
+  Ignore Total and Predicted for Work. Name tied headings and stop. Show
+  all four mappings before import, including zero for absent fields. Never
+  infer Call or Cases by position. Reject invalid numbers and fractional
+  cases. Accept properly grouped thousands in text.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

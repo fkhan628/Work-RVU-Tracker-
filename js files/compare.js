@@ -72,50 +72,73 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     if (!ws) return [];
 
     var raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
-
-    // Strategy: find columns by scanning headers, then extract data rows
-    var dateCol = -1, workCol = -1, splitCol = -1, casesCol = -1;
-
-    // Scan first 5 rows for header patterns
+    // Use one header row. A missing Call or Cases column contributes zero.
+    var problem = function(message) { var none = []; none.issue = message; return none; };
+    var header = -1, col, fromA = false;
+    var fields = { month: "Month", work: "Work", split: "Call", cases: "Cases" };
     for (var r = 0; r < Math.min(raw.length, 5); r++) {
-      var row = raw[r] || [];
-      for (var c = 0; c < row.length; c++) {
-        var val = String(row[c] || "").toLowerCase().trim();
-        if (val.includes("work rvu") && !val.includes("split") && !val.includes("total") && !val.includes("predicted") && workCol === -1) workCol = c;
-        if ((val.includes("split") || val.includes("call")) && splitCol === -1) splitCol = c;
-        if ((val === "case totals" || val === "cases" || val === "case count") && casesCol === -1) casesCol = c;
+      var titles = raw[r] || [];
+      var matches = { month: [], work: [], split: [], cases: [] };
+      titles.forEach(function(value, i) {
+        var text = String(value || "").toLowerCase().trim().replace(/\s+/g, " ");
+        var h = text.replace(/[^a-z0-9]/g, "");
+        var key = /^(month|date|period|statementmonth|monthyear|servicemonth)$/.test(h) ? "month"
+          : /^(workrvus?|wrvus?|workrvus?private|privatervus?)$/.test(h) ? "work"
+          : /^(split|call|callsplit|splitcall|splitrvus?call|splitrvus?|callrvus?|callsplitrvus?)$/.test(h) ? "split"
+          : /^(casetotals?|cases|casecount|instcases|institutioncases)$/.test(h) ? "cases" : "";
+        var exact = !!key;
+        // A Call heading can also contain "work rvu". Never count it twice.
+        if (!key && (text.includes("split") || text.includes("call"))) key = "split";
+        if (!key && text.includes("work rvu") && !text.includes("total") && !text.includes("predicted")) key = "work";
+        if (key) matches[key].push({ index: i, exact: exact });
+      });
+      if (!matches.work.length && !matches.split.length) continue;
+      fromA = !matches.month.length;
+      if (fromA) {
+        if (["work", "split", "cases"].some(function(k) { return matches[k].some(function(m) { return m.index === 0; }); })) continue;
+        if (!raw.slice(r + 1).some(function(row) { return row && excelDateToYM(row[0]); })) continue;
       }
-    }
-
-    // Fallback: if we found Work RVU, assume Split is next col, cases is +2 or +3
-    if (workCol >= 0 && splitCol === -1) splitCol = workCol + 1;
-
-    // Extract data rows
-    var results = [];
-    raw.forEach(function(row) {
-      if (!row || !row[0]) return;
-      var ym = excelDateToYM(row[0]);
-      if (!ym) return;
-
-      var work = parseFloat(row[workCol >= 0 ? workCol : 1]) || 0;
-      var split = parseFloat(row[splitCol >= 0 ? splitCol : 2]) || 0;
-      var cases = 0;
-      // Try to find cases column - scan for an integer in reasonable range
-      if (casesCol >= 0) {
-        cases = parseInt(row[casesCol]) || 0;
-      } else {
-        // Look for a small integer (1-100) in columns after split
-        for (var ci = (splitCol >= 0 ? splitCol : 2) + 1; ci < Math.min((row.length || 0), 10); ci++) {
-          var v = parseFloat(row[ci]);
-          if (Number.isInteger(v) && v > 0 && v <= 200) { cases = v; break; }
+      col = {};
+      var issue = "";
+      Object.keys(fields).forEach(function(k) {
+        var exact = matches[k].filter(function(m) { return m.exact; });
+        var best = exact.length ? exact : matches[k];
+        if (best.length > 1 && !issue) {
+          issue = "Repeated column headings for " + fields[k] + ": " + best.map(function(m) {
+            return XLSX.utils.encode_col(m.index) + ' "' + titles[m.index] + '"';
+          }).join(", ") + ". Keep one column per field and upload again.";
         }
-      }
+        if (best.length) col[k] = best[0].index;
+      });
+      if (issue) return problem(issue);
+      if (fromA) col.month = 0;
+      header = r; break;
+    }
+    if (header < 0) return problem("Use a Month heading or months in column A, and Work RVU or Split RVU headings. Cases is optional.");
 
-      if (work > 0 || split > 0) {
-        results.push({ month: ym, workRVU: work, splitRVU: split, cases: cases });
+    var number = function(v) {
+      if (v == null || String(v).trim() === "") return 0;
+      if (typeof v === "number") return v;
+      var s = String(v).trim();
+      return /^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(s) ? Number(s.replace(/,/g, "")) : NaN;
+    };
+    var results = [];
+    // Preview metadata stays on the array. Only its individual rows are saved.
+    results.mapping = Object.keys(fields).map(function(k) {
+      var title = String(titles[col[k]] || "").trim();
+      if (k === "month" && fromA) title = "column A" + (title ? " (" + title + ")" : "");
+      return fields[k] + ": " + (title || "none (0)");
+    }).join(" \u00B7 ");
+    for (var i = header + 1; i < raw.length; i++) {
+      var row = raw[i] || [];
+      var ym = excelDateToYM(row[col.month]);
+      if (!ym) continue;
+      var work = number(row[col.work]), split = number(row[col.split]), cases = number(row[col.cases]);
+      if (!Number.isFinite(work + split) || !Number.isSafeInteger(cases) || cases < 0) {
+        return problem("Check Work, Call and Cases on row " + (i + 1) + ". Use complete numbers and whole case counts.");
       }
-    });
-
+      if (work > 0 || split > 0) results.push({ month: ym, workRVU: work, splitRVU: split, cases: cases });
+    }
     return results;
   };
 
@@ -184,6 +207,8 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         var parsed = parseExcelSheet(wb, bestSheet);
         if (parsed.length > 0) {
           setXlPreview(parsed);
+        } else if (parsed.issue) {
+          setXlError(parsed.issue);
         } else if (wb.SheetNames.length < 2) {
           // One sheet: nothing to switch to, so no chooser - just say so.
           setXlError("No monthly RVU data found in '" + (wb.SheetNames[bestSheet] || "this file") + "'. Try a different file.");
@@ -204,7 +229,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
       // A sheet with no rows keeps the panel and its chooser open (the panel
       // opens on a workbook of two or more sheets, not only on a preview)
       // and says so there, so another sheet stays one tap away.
-      setXlError("");
+      setXlError(parsed.issue || "");
       setXlPreview(parsed.length > 0 ? parsed : null);
     }
   };
@@ -565,6 +590,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         </div>
       </div>}
 
+      {xlPreview && <div style={{ marginTop: 10, color: "var(--text-muted)", fontSize: 13, lineHeight: 1.5, overflowWrap: "anywhere" }}>{xlPreview.mapping}</div>}
       {!xlPreview && <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 8, background: "var(--bg-inset)", color: "var(--text-muted)", fontSize: 13, textAlign: "center" }}>This sheet has no rows to import. Pick another sheet above.</div>}
 
       {xlPreview && <>
