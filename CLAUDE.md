@@ -416,6 +416,8 @@ the per-file gates below. Run it after EVERY file change.
   catalogue text changed. Extra copies default to Add. Require a choice
   only if all matches differ in modifiers. Recheck if History changes.
   Preview, committed rows and Undo use one reviewed list with unique IDs.
+  ASSET_V 111 (A13b) displays base and adjusted wRVU to two decimals in
+  review details. Matching and saved figures keep their original precision.
   No repricing or change to the Credit column warning. Settings' separate
   Remove Duplicates still uses entryDuplicateScan as described above.
 - Call cases and credit (7b): a case is no-credit only when it is Call,

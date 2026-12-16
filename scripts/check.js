@@ -6446,6 +6446,11 @@ if (sb) {
     const missing = submit([plain], [a]), another = submit(prior, [a], { 0: "add" });
     const race = submit([], [a], {}, true), same = submit(batch.saved, [b, a]);
     const paid = rows => rows.reduce((sum, e) => sum + sb.creditedRVU(e), 0);
+    const precise = { baseRVU: 10.21, adjustedRVU: 6.3812500000000005, modifiers: ["-51", "-22"] };
+    const beforeLabel = J(precise), label = describe && describe(precise);
+    check("A13b: import review formats both figures to two decimals without changing the row",
+      label && label.includes("base 10.21 / adjusted 6.38") && J(precise) === beforeLabel &&
+      describe({ baseRVU: 10, adjustedRVU: 0 }).includes("base 10.00 / adjusted 0.00"), label);
     check("A13: CSV matches use date, code, notes and sorted modifiers. Review differences, skip changed figures and credit, preserve repeats and Undo",
       added.plan && added.plan.add.length === 1 && paid(added.saved) === 15 && paid(batch.saved) === 15 &&
       [first, batch, added, repeats, another, extra, distinct].every(r => r.undone && r.writes === 1 && r.status === "ok" &&

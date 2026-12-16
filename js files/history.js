@@ -85,11 +85,14 @@ function Import({ data, cptMap, upd, setView, showUndo }) {
     const matched = parsed.entries.filter(e => cptMap[e.cptCode]); const tRVU = parsed.entries.reduce((s, e) => s + creditedRVU(e), 0);
     const changed = !status && plan.source !== data.entries;
     const total = plan.add.reduce((sum, e) => sum + creditedRVU(e), 0);
-    const details = e => [
-      (e.modifiers || []).join(", ") || "No modifiers", "base " + e.baseRVU, "adjusted " + String(e.adjustedRVU),
-      isNoCredit(e) ? "no credit" : "credited", e.isCall ? ["Call", entrySiteLabel(e, data.paySites || [])].filter(Boolean).join(" ") : "Private",
-      e.encounterId ? "linked encounter" : "", e.description, e.category
-    ].filter(Boolean).join(" / ");
+    const details = e => {
+      const reviewFigure = value => Number.isFinite(value) ? value.toFixed(2) : String(value);
+      return [
+        (e.modifiers || []).join(", ") || "No modifiers", "base " + reviewFigure(e.baseRVU), "adjusted " + reviewFigure(e.adjustedRVU),
+        isNoCredit(e) ? "no credit" : "credited", e.isCall ? ["Call", entrySiteLabel(e, data.paySites || [])].filter(Boolean).join(" ") : "Private",
+        e.encounterId ? "linked encounter" : "", e.description, e.category
+      ].filter(Boolean).join(" / ");
+    };
     const changePick = (index, pick) => setChoices(prev => ({ ...prev, [index]: pick }));
     const tPages = Math.ceil(plan.rows.length / PS);
     return (<div className="rvu-readable" style={S.page}><div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}><button onClick={() => { setMode(raw ? "paste" : "choose"); setParsed(null); }} style={{ ...S.backBtn, minHeight: 44 }}>Back</button><h1 style={{ ...S.title, marginBottom: 0 }}>Import Preview</h1></div>
