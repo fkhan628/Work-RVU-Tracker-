@@ -6434,6 +6434,16 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const seen=["dashboard","analytics"].map(name=>{
+      const src=fs.readFileSync(path.join(JS_DIR,name+".js"),"utf8");
+      const expr=src.split("\n").find(l=>l.includes("{availableYears.")&&l.includes(" && (function()"));
+      return [["2025"],["2019"],[],["2026"],["2026","2024"]].map(availableYears=>
+        expr && vm.runInNewContext(expr.trim().slice(1).split(" && (function()")[0], {availableYears,now:new Date(2026,11,15)}));
+    });
+    check("A23: both year selectors reach one prior data year including Older, stay hidden for empty and current alone",
+      seen.every(a=>a.join(",")==="true,true,false,false,true"),JSON.stringify(seen));
+  }
+  {
     const entries = ["2026-01-01","2026-12-15","2026-12-16","2026-12-16","2027-01-01"].map((date,i)=>({date,adjustedRVU:i+1,noCredit:i===1||i===3}));
     const run = (name,current) => {
       const src = fs.readFileSync(path.join(JS_DIR,name+".js"),"utf8"), ast=parser.parse(src,AST_OPTS);

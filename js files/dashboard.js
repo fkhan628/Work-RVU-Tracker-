@@ -212,7 +212,7 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
 
     {/* Year selector - Compare's pattern: Current + 2 prior years pinned,
         older data-years in a dropdown */}
-    {availableYears.length > 1 && (function() {
+    {availableYears.some(function(y) { return y !== String(now.getFullYear()); }) && (function() {
       var nowY = now.getFullYear();
       var pinned = [String(nowY - 1), String(nowY - 2)].filter(function(y) { return availableYears.indexOf(y) !== -1; });
       var older = availableYears.filter(function(y) { return y !== String(nowY) && pinned.indexOf(y) === -1; });

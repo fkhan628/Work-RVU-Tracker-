@@ -376,7 +376,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     <div style={{ ...S.header, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><h1 style={S.title}>Trends</h1><CompEye showComp={showComp} toggleComp={toggleComp} /></div>
 
     {/* Year selector - same pattern and same year set as the Dashboard */}
-    {availableYears.length > 1 && (function() {
+    {availableYears.some(function(y) { return y !== String(now.getFullYear()); }) && (function() {
       var nowY = now.getFullYear();
       var pinned = [String(nowY - 1), String(nowY - 2)].filter(function(y) { return availableYears.indexOf(y) !== -1; });
       var older = availableYears.filter(function(y) { return y !== String(nowY) && pinned.indexOf(y) === -1; });

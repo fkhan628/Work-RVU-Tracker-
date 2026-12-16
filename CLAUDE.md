@@ -1515,6 +1515,9 @@ the per-file gates below. Run it after EVERY file change.
   future-case count only on Current. Calendar chips, selected-year totals, monthly charts,
   reports, Compare and Acute statements keep their full windows.
 
+- ASSET_V 124 (A23). Home and Trends offer the calendar chips or Older even
+  for a single data year outside this calendar year. Empty and this-year-only stay compact.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
