@@ -205,6 +205,13 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
   var prevYearComp = prevYearRVU.instTotal * settings.ratePerRVU;
   var backupDue = backupNudgeDue(backupStamp, todayLocal(), entries.length + (data.payShifts || []).length + dirEntriesOf(data).length);
 
+  var homeLink = { background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 12, textAlign: "left", color: "var(--text-muted)", minHeight: 44, minWidth: 44 };
+  var yearRow = { display: "grid", width: "100%", gridTemplateColumns: "minmax(0, 1fr) 41% 12px", columnGap: 4, alignItems: "center", fontSize: 12, color: "var(--text-muted)", padding: "5px 0", boxSizing: "border-box", overflowWrap: "anywhere" };
+  var yearLink = { ...homeLink, ...yearRow };
+  var yearValue = { fontFamily: "JetBrains Mono", fontWeight: 600, textAlign: "right" };
+  var yearDetail = { gridColumn: "1 / -1", lineHeight: 1.6 };
+  var disclosure = <span aria-hidden="true" style={{ textAlign: "right", color: "var(--text-muted)", fontSize: 16 }}>{"\u203A"}</span>;
+
   return (<div className="rvu-readable" style={S.page}>
     <div style={S.header}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}><div><h1 style={S.title}>RVU Tracker</h1><p style={S.subtitle}>{now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p></div>
       <CompEye showComp={showComp} toggleComp={toggleComp} style={{ marginTop: 4 }} />
@@ -264,66 +271,72 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
         <div style={{ height: 6, borderRadius: 3, background: "var(--bg-track)", marginTop: 8, overflow: "hidden" }}><div style={{ width: reconPct + "%", height: "100%", borderRadius: 3, background: "linear-gradient(90deg, var(--bar-recon), var(--bar-recon-end))", transition: "width 0.5s" }} /></div>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, minHeight: 13 }}>
           <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: "var(--text-dim)" }}>{reconGoal > 0 && reconCount > 0 ? reconPct.toFixed(0) + "%" : ""}</span>
-          {reconCount > 0 ? (isCurrent && <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: reconGoal > 0 ? (reconPace >= reconGoal ? "var(--accent-green-soft)" : "var(--accent-amber-soft)") : "var(--text-dim)" }}>pace {reconPace.toFixed(0)}/yr</span>) : <span onClick={function() { setView("compare"); }} style={{ fontSize: 10, color: "var(--text-faint)", cursor: "pointer" }}>{"add months in Compare \u203A"}</span>}
+          {reconCount > 0 ? (isCurrent && <span style={{ fontSize: 10, fontFamily: "JetBrains Mono", color: reconGoal > 0 ? (reconPace >= reconGoal ? "var(--accent-green-soft)" : "var(--accent-amber-soft)") : "var(--text-dim)" }}>pace {reconPace.toFixed(0)}/yr</span>) : <button onClick={function() { setView("compare"); }} style={{ ...homeLink, color: "var(--text-faint)" }}>{"add months in Compare \u203A"}</button>}
         </div>
       </div>}
     </div>
     {/* Quiet derived lines - no goals, no cards */}
     {(yeNC.length > 0 || reconCount > 0 || myAcuteCount > 0 || callPay.shifts > 0 || callPay.needsType > 0 || (dirList(data).length > 0 && dirPay.entries > 0)) && <div style={{ padding: "0 4px", marginTop: -6, marginBottom: 12 }}>
-      {yeNC.length > 0 && <div onClick={function() { if (openHistory) openHistory(ncThrough); }} style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3, cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 }}>
-        <span>{"Logged, no credit (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600 }}>{ncRVU.toFixed(1)}</span>{" wRVU across " + ncEnc + " encounter" + (ncEnc === 1 ? "" : "s")}</span>
-        <span style={{ marginLeft: 6, color: "var(--text-dim)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>
-      </div>}
+      {yeNC.length > 0 && <button onClick={function() { if (openHistory) openHistory(ncThrough); }} style={yearLink}>
+        <span>{"Logged, no credit (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}</span>
+        <span style={{ ...yearValue, color: "var(--text-primary)" }}>{ncRVU.toFixed(1)} wRVU</span>{disclosure}
+        <span style={yearDetail}>{"across " + ncEnc + " encounter" + (ncEnc === 1 ? "" : "s")}</span>
+      </button>}
       {/* Call pay: the total, then (only where the window has Day/Night or
           flagged shifts - utils.js payTotalInRange.split) the per-type split,
           one line per type that pays time in, and the amber needs-type count.
           A flagged shift is never in the total, so the line also shows when
           it is the only thing in the window. */}
-      {(callPay.shifts > 0 || callPay.needsType > 0) && <div onClick={function() { if (openCallPay) openCallPay("dashboard"); }} style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3, cursor: "pointer" }}>
-        <div style={{ display: "flex", alignItems: "center", minHeight: 24 }}>
-          <span>{"Call pay (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}{callPay.shifts > 0
-            ? <span><span style={{ fontFamily: "JetBrains Mono", color: "var(--accent-green)", fontWeight: 600 }}>{fmtDollar(callPay.total, showComp)}</span>{" across " + callPay.shifts + " shift" + (callPay.shifts === 1 ? "" : "s")}</span>
-            : <span style={{ color: "var(--accent-amber)" }}>nothing counted yet</span>}</span>
-          <span style={{ marginLeft: 6, color: "var(--accent-green)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>
-        </div>
-        {callPay.split.length > 0 && <div style={{ paddingLeft: 10, color: "var(--text-faint)", lineHeight: 1.6 }}>
-          {callPay.split.map(function(b, i) { return (<span key={b.key || "other"} style={{ whiteSpace: "nowrap" }}>{(i ? " \u00B7 " : "") + b.label + " " + b.shifts + " "}<span style={{ fontFamily: "JetBrains Mono" }}>{fmtDollar(b.total, showComp)}</span></span>); })}
-        </div>}
-        {callPay.split.filter(function(b) { return b.ciShifts > 0; }).map(function(b) { return (<div key={"in-" + (b.key || "other")} style={{ paddingLeft: 10, color: "var(--text-faint)", lineHeight: 1.6 }}>{b.label + "s: " + payBucketInLine(b)}</div>); })}
-        {callPay.needsType > 0 && <div style={{ paddingLeft: 10, color: "var(--accent-amber)", lineHeight: 1.6 }}>{callPay.needsType + " shift" + (callPay.needsType === 1 ? " needs" : "s need") + " a type - not in the total"}</div>}
+      {(callPay.shifts > 0 || callPay.needsType > 0) && <button onClick={function() { if (openCallPay) openCallPay("dashboard"); }} style={yearLink}>
+        <span>{"Call pay (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}</span>
+        {callPay.shifts > 0
+          ? <span style={{ ...yearValue, color: "var(--accent-green)" }}>{fmtDollar(callPay.total, showComp)}</span>
+          : <span style={{ color: "var(--accent-amber)", textAlign: "right" }}>nothing counted yet</span>}
+        {disclosure}
+        {callPay.shifts > 0 && <span style={yearDetail}>{"across " + callPay.shifts + " shift" + (callPay.shifts === 1 ? "" : "s")}</span>}
+        {callPay.split.length > 0 && <span style={{ ...yearDetail, paddingLeft: 10, color: "var(--text-faint)", lineHeight: 1.6 }}>
+          {callPay.split.map(function(b, i) { return (<span key={b.key || "other"} style={{ display: "inline-block", maxWidth: "100%" }}>{(i ? " \u00B7 " : "") + b.label + " " + b.shifts + " "}<span style={{ fontFamily: "JetBrains Mono" }}>{fmtDollar(b.total, showComp)}</span></span>); })}
+        </span>}
+        {callPay.split.filter(function(b) { return b.ciShifts > 0; }).map(function(b) { return (<span key={"in-" + (b.key || "other")} style={{ ...yearDetail, paddingLeft: 10, color: "var(--text-faint)", lineHeight: 1.6 }}>{b.label + "s: " + payBucketInLine(b)}</span>); })}
+        {callPay.needsType > 0 && <span style={{ ...yearDetail, paddingLeft: 10, color: "var(--accent-amber)", lineHeight: 1.6 }}>{callPay.needsType + " shift" + (callPay.needsType === 1 ? " needs" : "s need") + " a type - not in the total"}</span>}
+      </button>}
+      {dirList(data).length > 0 && dirPay.entries > 0 && <button onClick={function() { if (openDirectorships) openDirectorships("dashboard"); }} style={yearLink}>
+        <span>{"Directorships (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}</span>
+        <span style={{ ...yearValue, color: "var(--accent-green)" }}>{dirMoneyShown(dirPay.total, showComp)}</span>{disclosure}
+      </button>}
+      {reconCount > 0 && <div style={yearRow}>
+        <span>Call + clinic (derived): </span>
+        <span style={{ ...yearValue, color: derivedCallClinic >= 0 ? "var(--text-primary)" : "var(--accent-amber)" }}>{(derivedCallClinic >= 0 ? "+" : "") + derivedCallClinic.toFixed(1)}</span>
+        <span style={yearDetail}>across {reconCount} entered month{reconCount === 1 ? "" : "s"}</span>
       </div>}
-      {dirList(data).length > 0 && dirPay.entries > 0 && <div onClick={function() { if (openDirectorships) openDirectorships("dashboard"); }} style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3, cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 }}>
-        <span>{"Directorships (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--accent-green)", fontWeight: 600 }}>{dirMoneyShown(dirPay.total, showComp)}</span></span>
-        <span style={{ marginLeft: 6, color: "var(--accent-green)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>
-      </div>}
-      {reconCount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-        Call + clinic (derived): <span style={{ fontFamily: "JetBrains Mono", color: derivedCallClinic >= 0 ? "var(--text-primary)" : "var(--accent-amber)", fontWeight: 600 }}>{(derivedCallClinic >= 0 ? "+" : "") + derivedCallClinic.toFixed(1)}</span> across {reconCount} entered month{reconCount === 1 ? "" : "s"}
-      </div>}
-      {myAcuteCount > 0 && <div onClick={function() { if (openAcute) openAcute("dashboard"); }} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3, cursor: "pointer", display: "flex", alignItems: "center" }}>
-        <span>{"My acute share (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}<span style={{ fontFamily: "JetBrains Mono", color: "var(--accent-green-soft)", fontWeight: 600 }}>{myAcuteYTD.toFixed(2)}</span> across {myAcuteCount} entered month{myAcuteCount === 1 ? "" : "s"}</span>
-        <span style={{ marginLeft: 6, color: "var(--accent-green-soft)", fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>
-      </div>}
-      {myAcuteCount > 0 && reconCount > 0 && overlapKeys.length > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
-        Clinic + other (derived): <span style={{ fontFamily: "JetBrains Mono", color: clinicOther >= 0 ? "var(--text-primary)" : "var(--accent-amber)", fontWeight: 600 }}>{(clinicOther >= 0 ? "+" : "") + clinicOther.toFixed(1)}</span> across {overlapKeys.length} overlapping month{overlapKeys.length === 1 ? "" : "s"}
+      {myAcuteCount > 0 && <button onClick={function() { if (openAcute) openAcute("dashboard"); }} style={yearLink}>
+        <span>{"My acute share (" + (isCurrent ? "YTD" : yearBounds.label) + "): "}</span>
+        <span style={{ ...yearValue, color: "var(--accent-green-soft)" }}>{myAcuteYTD.toFixed(2)}</span>{disclosure}
+        <span style={yearDetail}>across {myAcuteCount} entered month{myAcuteCount === 1 ? "" : "s"}</span>
+      </button>}
+      {myAcuteCount > 0 && reconCount > 0 && overlapKeys.length > 0 && <div style={yearRow}>
+        <span>Clinic + other (derived): </span>
+        <span style={{ ...yearValue, color: clinicOther >= 0 ? "var(--text-primary)" : "var(--accent-amber)" }}>{(clinicOther >= 0 ? "+" : "") + clinicOther.toFixed(1)}</span>
+        <span style={yearDetail}>across {overlapKeys.length} overlapping month{overlapKeys.length === 1 ? "" : "s"}</span>
       </div>}
     </div>}
     {/* Backup nudge: 14+ days since this phone saved a backup (or never),
-        only with data to lose; the x snoozes it for 7 days. */}
+        only with data to lose; the reminder button snoozes it for 7 days. */}
     {backupDue && <div style={{ padding: "0 4px", marginTop: -6, marginBottom: 12, display: "flex", alignItems: "center", gap: 4 }}>
-      <div onClick={function() { if (openBackup) openBackup(); }} style={{ flex: 1, fontSize: 11, color: "var(--global-90)", cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 }}>
+      <button onClick={function() { if (openBackup) openBackup(); }} style={{ ...homeLink, flex: 1, color: "var(--global-90)", cursor: "pointer", display: "flex", alignItems: "center" }}>
         <span>{backupStamp.date ? "Last backup " + fmt(backupStamp.date) + " - save a new backup file" : "No backup recorded on this phone yet - save a backup file"}</span>
         <span style={{ marginLeft: 6, fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>
-      </div>
-      <button onClick={function() { setBackupStamp(snoozeBackupNudge(todayLocal())); }} aria-label="Remind me in a week" style={{ background: "none", border: "none", color: "var(--text-faint)", fontSize: 13, cursor: "pointer", minWidth: 32, minHeight: 32, padding: 0 }}>{"\u2715"}</button>
+      </button>
+      <button onClick={function() { setBackupStamp(snoozeBackupNudge(todayLocal())); }} aria-label="Remind me in a week" style={{ background: "none", border: "none", color: "var(--text-faint)", fontSize: 13, cursor: "pointer", minWidth: 44, minHeight: 44, maxWidth: 98, padding: 0 }}>Remind me in a week</button>
     </div>}
     {/* Directorships: from the 25th of a month through the 5th of the next,
         until every form for that month is handed off; x hides that month. */}
     {dirLine && <div style={{ padding: "0 4px", marginTop: -6, marginBottom: 12, display: "flex", alignItems: "center", gap: 4 }}>
-      <div onClick={function() { if (openDirectorships) openDirectorships("dashboard", dirLine.ym); }} style={{ flex: 1, fontSize: 11, color: dirLine.late ? "var(--global-90)" : "var(--text-muted)", cursor: "pointer", display: "flex", alignItems: "center", minHeight: 24 }}>
+      <button onClick={function() { if (openDirectorships) openDirectorships("dashboard", dirLine.ym); }} style={{ ...homeLink, flex: 1, color: dirLine.late ? "var(--global-90)" : "var(--text-muted)", cursor: "pointer", display: "flex", alignItems: "center" }}>
         <span>{dirLine.text}</span>
         <span style={{ marginLeft: 6, fontSize: 13, lineHeight: 1 }}>{"\u203a"}</span>
-      </div>
-      <button onClick={function() { setDirHide(dismissDirReminder(dirLine.ym)); }} aria-label={"Hide for " + dirMonthLabel(dirLine.ym).split(" ")[0]} style={{ background: "none", border: "none", color: "var(--text-faint)", fontSize: 13, cursor: "pointer", minWidth: 32, minHeight: 32, padding: 0 }}>{"\u2715"}</button>
+      </button>
+      <button onClick={function() { setDirHide(dismissDirReminder(dirLine.ym)); }} aria-label={"Hide for " + dirMonthLabel(dirLine.ym).split(" ")[0]} style={{ background: "none", border: "none", color: "var(--text-faint)", fontSize: 13, cursor: "pointer", minWidth: 44, minHeight: 44, padding: 0 }}>{"\u2715"}</button>
     </div>}
 
     <div style={S.statsRow}>
@@ -423,19 +436,19 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
       </div>);
     })}</div></div>
 
-    {entries.length > 0 && <div style={S.card}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={S.cardLabel}>Recent Procedures</div><button onClick={() => setView("history")} style={S.linkBtn}>View All </button></div><div style={{ marginTop: 8 }}>{entries.slice(-3).reverse().map((e, i) => (<div key={i} style={S.recentItem}><div><div style={S.recentCode}>{e.cptCode}{isNoCredit(e) && <span style={{ ...S.ncTag, marginLeft: 6 }}>no credit</span>}</div><div style={S.recentDesc}>{e.description}</div></div><div style={{ textAlign: "right" }}><div style={isNoCredit(e) ? { ...S.recentRVU, color: "var(--text-dim)" } : S.recentRVU}>{e.adjustedRVU.toFixed(2)}</div><div style={S.recentDate}>{fmtShort(e.date)}</div></div></div>))}</div></div>}
+    {entries.length > 0 && <div style={S.card}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={S.cardLabel}>Recent Procedures</div><button onClick={() => setView("history")} style={{ ...S.linkBtn, minWidth: 44, minHeight: 44 }}>View All {disclosure}</button></div><div style={{ marginTop: 8 }}>{entries.slice(-3).reverse().map((e, i) => (<div key={i} style={S.recentItem}><div><div style={S.recentCode}>{e.cptCode}{isNoCredit(e) && <span style={{ ...S.ncTag, marginLeft: 6 }}>no credit</span>}</div><div style={S.recentDesc}>{e.description}</div></div><div style={{ textAlign: "right" }}><div style={isNoCredit(e) ? { ...S.recentRVU, color: "var(--text-dim)" } : S.recentRVU}>{e.adjustedRVU.toFixed(2)}</div><div style={S.recentDate}>{fmtShort(e.date)}</div></div></div>))}</div></div>}
 
     {/* Onboarding card (no Compare data at all): tapping it opens Compare. */}
-    {!hasInst && <div onClick={function() { setView("compare"); }} style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.2)", background: "var(--wash-call-faint)", cursor: "pointer", minHeight: 44 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    {!hasInst && <button onClick={function() { setView("compare"); }} style={{ ...S.card, width: "100%", textAlign: "left", fontFamily: "inherit", border: "1px solid rgba(var(--edge-call-rgb),0.2)", background: "var(--wash-call-faint)", cursor: "pointer", minHeight: 44 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 18, color: "var(--accent-violet)" }}>{"\u2194"}</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-violet)" }}>Add Institution Data</div>
-          <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Open Compare to add your institution's monthly RVU figures for a month-by-month comparison</div>
-        </div>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--accent-violet)" }}>Add Institution Data</span>
+          <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Open Compare to add your institution's monthly RVU figures for a month-by-month comparison</span>
+        </span>
         <span style={{ color: "var(--accent-violet)", fontSize: 16, lineHeight: 1 }}>{"\u203a"}</span>
-      </div>
-    </div>}
+      </span>
+    </button>}
 
     <div style={{ ...S.card, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "10px 16px" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ fontSize: 11, color: "var(--text-faint)" }}>Data: Tracked{reconCount > 0 || chartInst ? " | Compare" : ""} | CMS {DATA_YEAR}</span><span style={{ fontSize: 10, color: "var(--text-faint)", fontFamily: "JetBrains Mono" }}>{DATA_VERSION}</span></div></div>
     <button onClick={() => setView("log")} style={S.fabBtn}>+ Log Procedure</button>

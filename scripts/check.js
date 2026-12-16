@@ -6434,6 +6434,20 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src=fs.readFileSync(path.join(JS_DIR,"dashboard.js"),"utf8"), ast=parser.parse(src,AST_OPTS);
+    const nodes=[];
+    walk(ast.program,n=>{
+      if(n.type==="JSXElement"&&n.openingElement.name.name==="button") nodes.push(src.slice(n.start,n.end));
+    });
+    const links=nodes.filter(b=>["openHistory(","openCallPay(","openDirectorships(","openAcute(","openBackup(",'setView("compare")','setView("history")'].some(k=>b.includes(k)));
+    const order=["Logged, no credit (","Call pay (","Directorships (","Call + clinic (derived)","My acute share (","Clinic + other (derived)","No backup recorded","Comp YTD","Recent Procedures"].map(s=>src.indexOf(s,src.indexOf("Quiet derived lines")));
+    const base=findDeclared(ast,"homeLink");
+    check("C6: Home keeps secondary rows in order, aligns values and gives existing links disclosure buttons plus labelled snooze",
+      links.length===9&&links.every(b=>(/yearLink|homeLink|minHeight: 44/.test(b))&&(/disclosure|203[aA]/.test(b)))&&
+      base&&src.slice(base.start,base.end).includes("minHeight: 44")&&nodes.some(b=>b.includes(">Remind me in a week</button>")&&b.includes("minHeight: 44"))&&
+      (src.match(/\.\.\.yearValue/g)||[]).length===6&&order.every((p,i)=>p>=0&&(!i||p>order[i-1])),JSON.stringify({links:links.length,order}));
+  }
+  {
     const src=fs.readFileSync(path.join(JS_DIR,"acute.js"),"utf8");
     const acuteMonths={"2026-01":{pool:100,shifts:{A:1,B:2,C:0}},"2026-02":{pool:100,shifts:{A:1,B:2}},"2026-03":{pool:5,shifts:{C:0}}};
     const split=sb.computeAcuteSplit(acuteMonths["2026-01"]);

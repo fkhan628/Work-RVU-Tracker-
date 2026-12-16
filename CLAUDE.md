@@ -1532,6 +1532,11 @@ the per-file gates below. Run it after EVERY file change.
   units and shares over shifts include totals. Keep zero, absence and no units
   distinct. Only a horizontally overflowing region gets the cue and tab stop.
 
+- ASSET_V 128 (C6). Keep Home's order. Use aligned year figures with
+  supporting text below, show disclosure only on existing links and keep
+  those buttons and both reminder controls at least 44px tall. Label the
+  seven-day backup snooze visibly. Preserve all money masking and ranges.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
