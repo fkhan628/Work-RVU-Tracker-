@@ -22,6 +22,21 @@ function AcuteHistory({ data, onBack }) {
   }, [data.acuteMonths]);
 
   const [year, setYear] = useState(years.length ? years[0] : "");
+  var tableBox = useRef(null);
+  var [overflow, setOverflow] = useState(false);
+  React.useLayoutEffect(function() {
+    var box = tableBox.current;
+    if (!box) return;
+    function measure() { setOverflow(box.scrollWidth > box.clientWidth); }
+    measure();
+    var observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    if (observer) { observer.observe(box); observer.observe(box.firstElementChild); }
+    else window.addEventListener("resize", measure);
+    return function() {
+      if (observer) observer.disconnect();
+      else window.removeEventListener("resize", measure);
+    };
+  }, [year, data.acuteMonths, data.acuteRoster, me]);
 
   if (!years.length) return (
     <div className="rvu-readable" style={S.page}>
@@ -72,8 +87,10 @@ function AcuteHistory({ data, onBack }) {
   });
 
   var fmtUnits = function(u) { return u % 1 === 0 ? String(u) : round2(u).toFixed(2); };
-  var thBase = { padding: "7px 10px", fontSize: 10, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, whiteSpace: "nowrap", textAlign: "right", borderBottom: "1px solid var(--border-default)", background: "var(--bg-card)" };
-  var tdBase = { padding: "7px 10px", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", whiteSpace: "nowrap", textAlign: "right", borderBottom: "1px solid var(--border-subtle)" };
+  var thBase = { padding: "6px 5px", fontSize: 11, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, whiteSpace: "nowrap", textAlign: "right", borderBottom: "1px solid var(--border-default)", background: "var(--bg-card)" };
+  var tdBase = { padding: "6px 5px", fontSize: 12, fontFamily: "JetBrains Mono", color: "var(--text-primary)", whiteSpace: "nowrap", textAlign: "right", borderBottom: "1px solid var(--border-subtle)" };
+  var second = { display: "block", marginTop: 3, color: "var(--text-muted)", fontWeight: 400 };
+  var totalCell = { ...tdBase, fontWeight: 700, color: "var(--text-bright)", borderBottom: "none", borderTop: "1px solid var(--border-default)" };
   var stickyCol = { position: "sticky", left: 0, zIndex: 1, background: "var(--bg-card)", textAlign: "left", borderRight: "1px solid var(--border-default)" };
 
   return (
@@ -90,24 +107,19 @@ function AcuteHistory({ data, onBack }) {
         ); })}
       </div>}
 
-      <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12 }}>
+      {overflow && <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>Scroll sideways to see all partners.</div>}
+      <div ref={tableBox} role="region" aria-label={"Monthly acute care split for " + yr} tabIndex={overflow ? 0 : -1} style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 12 }}>
         <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%" }}>
           <thead>
             <tr>
-              <th rowSpan={2} style={{ ...thBase, ...stickyCol, zIndex: 2, verticalAlign: "bottom" }}>Month</th>
-              <th rowSpan={2} style={{ ...thBase, verticalAlign: "bottom" }}>Pool</th>
-              <th rowSpan={2} style={{ ...thBase, verticalAlign: "bottom" }}>Units</th>
-              <th rowSpan={2} style={{ ...thBase, verticalAlign: "bottom" }}>Value/Unit</th>
+              <th scope="col" style={{ ...thBase, ...stickyCol, zIndex: 2 }}>Month</th>
+              <th scope="col" style={thBase}>Pool<span style={second}>Units</span></th>
+              <th scope="col" style={thBase}>Value<br />/ unit</th>
               {names.map(function(nm) { return (
-                <th key={nm} colSpan={2} style={{ ...thBase, textAlign: "center", color: nm === me ? "var(--accent-green-soft)" : "var(--text-muted)", borderLeft: "1px solid var(--border-subtle)" }}>{nm}{nm === me ? " (me)" : ""}</th>
-              ); })}
-            </tr>
-            <tr>
-              {names.map(function(nm) { return (
-                <React.Fragment key={nm}>
-                  <th style={{ ...thBase, borderLeft: "1px solid var(--border-subtle)" }}>Shifts</th>
-                  <th style={thBase}>Share</th>
-                </React.Fragment>
+                <th key={nm} scope="col" style={{ ...thBase, color: nm === me ? "var(--accent-green-soft)" : "var(--text-muted)", borderLeft: "1px solid var(--border-subtle)" }}>
+                  <span style={{ display: "block", whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: 120, textTransform: "none" }}>{nm}{nm === me ? " (me)" : ""}</span>
+                  <span style={second}>Share<br />Shifts</span>
+                </th>
               ); })}
             </tr>
           </thead>
@@ -116,22 +128,21 @@ function AcuteHistory({ data, onBack }) {
               if (!r.sp) return (
                 <tr key={r.mk}>
                   <td style={{ ...tdBase, ...stickyCol, color: "var(--text-faint)", fontFamily: "'DM Sans', sans-serif", fontSize: 11 }}>{r.label}</td>
-                  <td colSpan={3 + names.length * 2} style={{ ...tdBase, color: "var(--text-faint)", textAlign: "left", paddingLeft: 14 }}>{DASH}</td>
+                  <td colSpan={2 + names.length} style={{ ...tdBase, color: "var(--text-faint)", textAlign: "left", paddingLeft: 14 }}>{DASH}</td>
                 </tr>
               );
               return (
                 <tr key={r.mk}>
                   <td style={{ ...tdBase, ...stickyCol, fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "var(--text-muted)", fontWeight: 600 }}>{r.label}</td>
-                  <td style={tdBase}>{round2(r.sp.pool).toFixed(2)}</td>
-                  <td style={tdBase}>{fmtUnits(r.sp.units)}</td>
+                  <td style={tdBase}>{round2(r.sp.pool).toFixed(2)}<span style={second}>{fmtUnits(r.sp.units)}</span></td>
                   <td style={tdBase}>{r.sp.empty ? DASH : round2(r.sp.valuePerUnit).toFixed(2)}</td>
                   {names.map(function(nm) {
                     var here = inMonth(r.m, nm);
                     return (
-                      <React.Fragment key={nm}>
-                        <td style={{ ...tdBase, color: "var(--text-muted)", borderLeft: "1px solid var(--border-subtle)" }}>{here ? fmtUnits(r.m.shifts[nm] || 0) : DASH}</td>
-                        <td style={{ ...tdBase, color: nm === me ? "var(--accent-green-soft)" : "var(--text-primary)", fontWeight: nm === me ? 700 : 400 }}>{!here || r.sp.empty ? DASH : round2(r.sp.shares[nm] || 0).toFixed(2)}</td>
-                      </React.Fragment>
+                      <td key={nm} style={{ ...tdBase, borderLeft: "1px solid var(--border-subtle)", color: nm === me ? "var(--accent-green-soft)" : "var(--text-primary)", fontWeight: nm === me ? 700 : 400 }}>
+                        {!here || r.sp.empty ? DASH : round2(r.sp.shares[nm] || 0).toFixed(2)}
+                        <span style={second}>{here ? fmtUnits(r.m.shifts[nm] || 0) : DASH}</span>
+                      </td>
                     );
                   })}
                 </tr>
@@ -139,20 +150,19 @@ function AcuteHistory({ data, onBack }) {
             })}
             <tr>
               <td style={{ ...tdBase, ...stickyCol, fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "var(--text-bright)", fontWeight: 700, borderBottom: "none", borderTop: "1px solid var(--border-default)" }}>Total</td>
-              <td style={{ ...tdBase, fontWeight: 700, color: "var(--text-bright)", borderBottom: "none", borderTop: "1px solid var(--border-default)" }}>{round2(tot.pool).toFixed(2)}</td>
-              <td style={{ ...tdBase, fontWeight: 700, color: "var(--text-bright)", borderBottom: "none", borderTop: "1px solid var(--border-default)" }}>{fmtUnits(round2(tot.units))}</td>
+              <td style={totalCell}>{round2(tot.pool).toFixed(2)}<span style={second}>{fmtUnits(round2(tot.units))}</span></td>
               <td style={{ ...tdBase, color: "var(--text-faint)", borderBottom: "none", borderTop: "1px solid var(--border-default)" }}>{DASH}</td>
               {names.map(function(nm) { return (
-                <React.Fragment key={nm}>
-                  <td style={{ ...tdBase, fontWeight: 700, color: "var(--text-muted)", borderLeft: "1px solid var(--border-subtle)", borderBottom: "none", borderTop: "1px solid var(--border-default)" }}>{tot.present[nm] ? fmtUnits(round2(tot.shifts[nm])) : DASH}</td>
-                  <td style={{ ...tdBase, fontWeight: 700, color: nm === me ? "var(--accent-green-soft)" : "var(--text-bright)", borderBottom: "none", borderTop: "1px solid var(--border-default)" }}>{tot.present[nm] ? round2(tot.shares[nm]).toFixed(2) : DASH}</td>
-                </React.Fragment>
+                <td key={nm} style={{ ...totalCell, color: nm === me ? "var(--accent-green-soft)" : "var(--text-bright)", borderLeft: "1px solid var(--border-subtle)" }}>
+                  {tot.present[nm] ? round2(tot.shares[nm]).toFixed(2) : DASH}
+                  <span style={second}>{tot.present[nm] ? fmtUnits(round2(tot.shifts[nm])) : DASH}</span>
+                </td>
               ); })}
             </tr>
           </tbody>
         </table>
       </div>
-      <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 8, lineHeight: 1.5, padding: "0 4px" }}>{tot.count} month{tot.count === 1 ? "" : "s"} entered in {yr}. Year share = sum of monthly rounded shares (matches the paper table). Swipe sideways to see all partners.</div>
+      <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 8, lineHeight: 1.5, padding: "0 4px" }}>{tot.count} month{tot.count === 1 ? "" : "s"} entered in {yr}. Year share = sum of monthly rounded shares (matches the paper table).</div>
     </div>
   );
 }

@@ -1528,6 +1528,10 @@ the per-file gates below. Run it after EVERY file change.
   point has no marker. Use pointer events and one cancellable 2s touch
   timer so a second tap survives the first. Keep the tip inside the plot.
 
+- ASSET_V 127 (C9). Acute History keeps one pinned-month table. Pool over
+  units and shares over shifts include totals. Keep zero, absence and no units
+  distinct. Only a horizontally overflowing region gets the cue and tab stop.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

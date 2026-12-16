@@ -6434,6 +6434,22 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src=fs.readFileSync(path.join(JS_DIR,"acute.js"),"utf8");
+    const acuteMonths={"2026-01":{pool:100,shifts:{A:1,B:2,C:0}},"2026-02":{pool:100,shifts:{A:1,B:2}},"2026-03":{pool:5,shifts:{C:0}}};
+    const split=sb.computeAcuteSplit(acuteMonths["2026-01"]);
+    const model=vm.runInNewContext("(function(){"+src.slice(src.indexOf("var names = roster.slice()"),src.indexOf("var thBase ="))+
+      "return {rows,tot,names,inMonth};})()",{roster:["B","A","C","D"],yr:"2026",MN:[],acuteMonths,computeAcuteSplit:sb.computeAcuteSplit,round2:sb.round2});
+    const t=model.tot;
+    check("C9: compact Acute table preserves computed monthly splits, summed rounded shares, zeros, absence and all twelve months",
+      split.units===3&&split.valuePerUnit===100/3&&split.shares.A===100/3&&split.shares.C===0&&
+      model.rows.length===12&&model.rows[0].mk==="2026-01"&&model.rows[2].sp.empty&&!model.rows[11].sp&&
+      model.inMonth(model.rows[0].m,"C")&&!model.inMonth(model.rows[1].m,"C")&&
+      t.count===3&&t.pool===205&&t.units===6&&t.shares.A===66.66&&t.shares.B===133.34&&t.shifts.B===4&&!t.present.D&&
+      src.includes("colSpan={2 + names.length}")&&src.includes("box.scrollWidth > box.clientWidth")&&src.includes("tabIndex={overflow ? 0 : -1}")&&
+      src.includes('position: "sticky"')&&src.includes('nm === me ? " (me)"')&&src.includes("overflow &&")&&
+      src.indexOf("round2(r.sp.shares[nm] || 0).toFixed(2)")<src.indexOf("fmtUnits(r.m.shifts[nm] || 0)")&&src.includes("sum of monthly rounded shares"));
+  }
+  {
     const src=fs.readFileSync(path.join(JS_DIR,"compare.js"),"utf8"), ast=parser.parse(src,AST_OPTS);
     const read=(name,ctx)=>{const node=findDeclared(ast,name);return node&&vm.runInNewContext("("+src.slice(node.start,node.end)+")",ctx);};
     let active=-1, serial=0, timers=new Map();
