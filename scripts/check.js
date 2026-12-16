@@ -6434,6 +6434,24 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src = fs.readFileSync(path.join(JS_DIR, "log.js"), "utf8"), ast = parser.parse(src, AST_OPTS);
+    const ready = (callSite, sites, isCall) => {
+      const c = vm.createContext({ data:{paySites:sites}, isCall, callSite, date:"2026-12-12", isYMD:sb.isYMD,
+        CALL_SITE_OTHER:vm.runInContext("CALL_SITE_OTHER",sb), paySiteById:sb.paySiteById });
+      for (const k of ["callSites","pickedSite","siteGone","needSite","saveReady"]) {
+        const n = findDeclared(ast,k);
+        c[k] = vm.runInContext("(" + src.slice(n.start,n.end) + ")",c);
+      }
+      return c.saveReady;
+    };
+    const other = vm.runInContext("CALL_SITE_OTHER",sb);
+    check("A20: a parked Call with a removed last site must choose again before saving",
+      !ready("gone",[],true) && ready("",[],true) && ready(other,[],true) && ready("gone",[],false) &&
+      ready("kept",[{id:"kept",name:"Sample"}],true) && !ready("gone",[{id:"kept",name:"Sample"}],true) &&
+      src.includes("{isCall && (callSites.length > 0 || siteGone) &&") &&
+      src.includes("if (!canSave || !saveReady || saved || savingRef.current) return;"));
+  }
+  {
     const csv = sb.parseImport("Date,CPT\n2026-02-30,47562\n,47562\nbad,47562\n2/29/24,47562", impMap);
     const wallet = sb.parseImport("Date,Codes,Total Work RVUs\n02/29/2025,47562,1", impMap);
     const noDate = sb.parseImport("CPT,Notes\n47562,XY", impMap);

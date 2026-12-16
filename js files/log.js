@@ -384,7 +384,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
   var callSites = data.paySites || [];
   var pickedSite = isCall ? paySiteById(callSites, callSite) : null;
   var siteGone = isCall && callSite !== "" && callSite !== CALL_SITE_OTHER && !pickedSite;
-  var needSite = isCall && callSites.length > 0 && !pickedSite && callSite !== CALL_SITE_OTHER;
+  var needSite = isCall && (callSites.length > 0 || siteGone) && !pickedSite && callSite !== CALL_SITE_OTHER;
   var encPreview = function(v) { return entryWithCall({ date: date, adjustedRVU: v }, null, isCall, callSite, callSites, true); };
   var pvAll = encPreview(totalRVU);
   var ncNow = isNoCredit(pvAll), credRVU = creditedRVU(pvAll), ncRVUNow = noCreditRVU(pvAll);
@@ -814,7 +814,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
         Call
       </button>
     </div>
-    {isCall && callSites.length > 0 && <div style={{ marginBottom: 10 }}>
+    {isCall && (callSites.length > 0 || siteGone) && <div style={{ marginBottom: 10 }}>
       <div style={{ fontSize: 11, color: needSite ? "var(--accent-amber)" : "var(--text-muted)", marginBottom: 6 }}>{needSite ? "Pick the call site" : "Call site"}</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {callSites.map(function(s) { return { key: s.id, on: !!pickedSite && pickedSite.id === s.id, label: s.name, note: paySiteCreditNote(s, date), pick: s.id }; })

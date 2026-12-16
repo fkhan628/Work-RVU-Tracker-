@@ -1481,6 +1481,10 @@ the per-file gates below. Run it after EVERY file change.
   Skip and flag invalid date cells. Compare takes the whole part of
   positive serials and refuses a bad month on a statement amount row.
 
+- A20 (ASSET_V 116). A parked Log Call whose chosen site was removed
+  must show the picker and block Save even with no sites left. Allow an
+  explicit Other site or Private. A new Call with no sites stays siteless.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
