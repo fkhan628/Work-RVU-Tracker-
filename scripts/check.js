@@ -6434,6 +6434,15 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const line = (settingsSrc.match(/var due = (backupNudgeDue\([^\n]+)\;/) || [])[1];
+    const due = (dirEntries, date) => line && vm.runInNewContext(line, {
+      backupNudgeDue:sb.backupNudgeDue, todayLocal:() => "2026-12-15", dirEntriesOf:sb.dirEntriesOf,
+      backupStamp:{ date, snooze:"2026-12-20" }, data:{ entries:[], payShifts:[], dirEntries }
+    });
+    check("A24: More includes directorship-only data in backup age regardless of the Home snooze",
+      due([{}],"2026-11-01") && !due([],"2026-11-01") && !due([{}],"2026-12-14"));
+  }
+  {
     const src = settingsSrc, ast = parser.parse(src,AST_OPTS), noop = () => {}, jobs = [];
     const c = vm.createContext({ data:{entries:[]}, recoveryFile:null, fileBusy:false, backupFile:null, fileGeneration:{current:0},
       setFileBusy:b => {c.fileBusy = b;}, setBackupFile:f => {c.backupFile = f;}, setBackupStatus:s => {c.status=s;},

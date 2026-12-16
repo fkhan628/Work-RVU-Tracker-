@@ -1235,7 +1235,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       <div style={S.cardLabel}>Backup & Restore</div>
       <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>Backups are AES-256 encrypted with your PIN. Save the file to iCloud Drive (or anywhere off this phone) and keep it private - it holds patient initials and notes.</div>
       {(function() {
-        var due = backupNudgeDue({ date: backupStamp.date }, todayLocal(), data.entries.length + (data.payShifts || []).length);
+        var due = backupNudgeDue({ date: backupStamp.date }, todayLocal(), data.entries.length + (data.payShifts || []).length + dirEntriesOf(data).length);
         var txt = backupStamp.date ? "Last backup: " + fmt(backupStamp.date) + (backupStamp.how === "copy" ? " (copied code)" : " (file)") + (due ? " - over 2 weeks ago" : "") : "No backup recorded on this phone yet";
         // var(--global-90) is the theme-aware amber (#f59e0b dark, #8a5a00 light).
         return <div style={{ fontSize: 12, marginTop: 6, color: due ? "var(--global-90)" : "var(--text-dim)", fontWeight: due ? 600 : 400 }}>{txt}</div>;

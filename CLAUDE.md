@@ -1491,6 +1491,10 @@ the per-file gates below. Run it after EVERY file change.
   must show the picker and block Save even with no sites left. Allow an
   explicit Other site or Private. A new Call with no sites stays siteless.
 
+- A24 (ASSET_V 119). More checks backup age for the same three kinds
+  of work as Home, including directorships. Snooze hides the Home nudge
+  only. The last backup date in More still shows its actual age.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
