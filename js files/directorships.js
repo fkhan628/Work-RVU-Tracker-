@@ -98,7 +98,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
         {recent.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
           {recent.map(function(k) { var r = dirRowByKey(dir.form, k); return chip(f.category === k, r.label, function() { set({ category: k }); }, "r" + k); })}
         </div>}
-        {recent.length > 0 && <button onClick={function() { set({ all: !f.all }); }} style={{ ...S.linkBtn, marginTop: 6, minHeight: 32 }}>{f.all ? "Hide the full list" : "All " + rows.length + " activities"}</button>}
+        {recent.length > 0 && <button onClick={function() { set({ all: !f.all }); }} style={{ ...S.linkBtn, marginTop: 6, minHeight: 44 }}>{f.all ? "Hide the full list" : "All " + rows.length + " activities"}</button>}
         {(f.all || recent.length === 0) && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 4 }}>
           {rows.map(function(r) { return chip(f.category === r.key, r.label, function() { set({ category: r.key }); }, r.key); })}
         </div>}
@@ -260,8 +260,10 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
           var rRow = rDir ? dirRowByKey(rDir.form, r.category) : null;
           return (<div key={i} style={{ borderTop: "1px solid rgba(51,65,85,0.4)", marginTop: i ? 0 : 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 48 }}>
-              <input type="checkbox" checked={r.on} onChange={function(e) { setRow({ on: e.target.checked }); }} aria-label="Include" style={{ width: 22, height: 22 }} />
-              <button onClick={function() { setRepeat(function(s) { return { ...s, open: open ? -1 : i }; }); }} style={{ flex: 1, minWidth: 0, textAlign: "left", background: "none", border: "none", padding: "4px 0", cursor: "pointer" }}>
+              <label style={{ width: 44, minHeight: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                <input type="checkbox" checked={r.on} onChange={function(e) { setRow({ on: e.target.checked }); }} aria-label="Include" style={{ width: 22, height: 22 }} />
+              </label>
+              <button onClick={function() { setRepeat(function(s) { return { ...s, open: open ? -1 : i }; }); }} style={{ flex: 1, minWidth: 0, minHeight: 44, textAlign: "left", background: "none", border: "none", padding: "4px 0", cursor: "pointer" }}>
                 <div style={{ fontSize: 13, color: r.on ? "var(--text-primary)" : "var(--text-faint)" }}>{dayName(r.date) + "  " + catLabel(rDir, r) + "  " + dirFmtHM(r.minutes)}</div>
                 <div style={{ fontSize: 11, color: "var(--text-faint)" }}>{"was " + dirMD(r.from) + (r.clamped ? " (clamped)" : "") + (r.dup ? DOT + "already logged" : "") + (r.date > today ? DOT + "after today" : "")}</div>
               </button>
@@ -313,7 +315,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
           </div>
           <button onClick={function() { setYm(dirAddMonths(ym, 1)); }} className="rvu-action" disabled={ym >= curYm} aria-label="Next month" style={btn({ width: 44, padding: 0, fontSize: 18, opacity: ym >= curYm ? 0.3 : 1 })}>{">"}</button>
         </div>
-        {ym !== curYm && <button onClick={function() { setYm(curYm); }} style={{ ...S.linkBtn, display: "block", margin: "6px auto 0" }}>This month</button>}
+        {ym !== curYm && <button onClick={function() { setYm(curYm); }} style={{ ...S.linkBtn, minHeight: 44, display: "block", margin: "6px auto 0" }}>This month</button>}
         {msg && <div style={{ fontSize: 12, color: "var(--accent-green)", marginTop: 8, textAlign: "center" }}>{msg}</div>}
       </div>
 
@@ -361,7 +363,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
             <button onClick={function() { setMsg(""); openScreen({ kind: "review", dirId: dir.id }); }} style={btn({ ...primary, flex: 1 })}>{"Review & Send"}</button>
             <button onClick={function() { toggleHandoff(dir); }} style={btn({ flex: 1, color: st.state === "handed" ? "var(--accent-green)" : "var(--text-muted)" })}>{st.state === "handed" ? "Handed off - clear" : st.state === "changed" ? "Mark handed off again" : "Mark handed off"}</button>
           </div>
-          {prevN > 0 && <button onClick={function() { openRepeat(dir.id); }} style={{ ...S.linkBtn, display: "block", marginTop: 8, textAlign: "left", minHeight: 36 }}>
+          {prevN > 0 && <button onClick={function() { openRepeat(dir.id); }} style={{ ...S.linkBtn, display: "block", marginTop: 8, textAlign: "left", minHeight: 44 }}>
             Repeat last month
             <span style={{ display: "block", fontSize: 11, color: "var(--text-faint)", fontWeight: 400 }}>{dirMonthLabel(dirAddMonths(ym, -1)).split(" ")[0] + DOT + prevN + " " + (prevN === 1 ? "entry" : "entries")}</span>
           </button>}
@@ -977,7 +979,7 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
         </div>}
         {(!canShareFile(pdf.file) || finePointer() || pdf.shareFailed) && done !== "downloaded" && <button onClick={downloadPdf} style={btn({ width: "100%", marginTop: 8 })}>Download PDF</button>}
         {done === "downloaded" && <button onClick={markAfterDownload} style={btn({ ...primary, width: "100%", marginTop: 8 })}>Mark handed off</button>}
-        <button onClick={function() { setPdf(null); setDone(""); setMsg(""); }} style={{ ...S.linkBtn, display: "block", marginTop: 8 }}>Cancel</button>
+        <button onClick={function() { setPdf(null); setDone(""); setMsg(""); }} style={{ ...S.linkBtn, minHeight: 44, display: "block", marginTop: 8 }}>Cancel</button>
       </div>}
       {/* An auto-lock drops the PDF after a download; marking needs neither the PDF nor the signature. */}
       {!pdf && done === "downloaded" && <button onClick={markAfterDownload} style={btn({ ...primary, width: "100%", marginTop: 8 })}>Mark handed off</button>}
@@ -1116,11 +1118,11 @@ function DirectorshipsCard({ data, upd, openDirectorships, showUndo }) {
     })}
     {missing.map(function(p) {
       if (dirNameTaken(data, p.name)) return <div key={p.id} style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8, lineHeight: 1.5 }}>{"To restore " + p.name + " (and its earlier hours), first rename or remove the other directorship with that name."}</div>;
-      return <button key={p.id} onClick={function() { upd(function(prev) { return dirRestoreBuiltIn(prev, p.id); }); }} style={{ ...S.linkBtn, display: "block", marginTop: 8, minHeight: 36 }}>{"Restore " + p.name}</button>;
+      return <button key={p.id} onClick={function() { upd(function(prev) { return dirRestoreBuiltIn(prev, p.id); }); }} style={{ ...S.linkBtn, display: "block", marginTop: 8, minHeight: 44 }}>{"Restore " + p.name}</button>;
     })}
     {orphans > 0 && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8, lineHeight: 1.5 }}>
       {orphans + " time " + (orphans === 1 ? "entry belongs" : "entries belong") + " to a removed directorship. "}
-      <button onClick={function() { if (confirm("Delete " + orphans + " time " + (orphans === 1 ? "entry" : "entries") + " of removed directorships? This can't be undone.")) upd(function(prev) { return dirDropOrphans(prev); }); }} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)", minHeight: 36, marginLeft: 4 })}>Delete them</button>
+      <button onClick={function() { if (confirm("Delete " + orphans + " time " + (orphans === 1 ? "entry" : "entries") + " of removed directorships? This can't be undone.")) upd(function(prev) { return dirDropOrphans(prev); }); }} style={btn({ color: "var(--accent-red-soft)", border: "1px solid rgba(239,68,68,0.3)", minHeight: 44, marginLeft: 4 })}>Delete them</button>
     </div>}
     {edit && edit.origId === null && renderEditor()}
     {!edit && <button onClick={function() { openEdit(null); }} style={btn({ width: "100%", marginTop: 10 })}>+ Add directorship</button>}

@@ -721,7 +721,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
         {wasPay && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, padding: "0 2px 4px", fontSize: 11, color: "var(--text-faint)" }}>
           <span>Was (old rates, not counted)</span><span style={{ fontFamily: "JetBrains Mono" }}>{paid(wasPay.total)}</span>
         </div>}
-        <button onClick={function() { if (!showComp) toggleComp(); }} style={{ width: "100%", minHeight: 36, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, background: "none", border: "none", padding: "0 2px 8px", cursor: showComp ? "default" : "pointer" }}>
+        <button onClick={function() { if (!showComp) toggleComp(); }} style={{ width: "100%", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, background: "none", border: "none", padding: "0 2px 8px", cursor: showComp ? "default" : "pointer" }}>
           <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{pays.length ? (pays.length > 1 ? "Total (" + pays.map(function(x) { return x.s.rates.shiftType.label; }).join(" + ") + ")" : "Total") + (showComp ? "" : " (tap to show)") : "Total - fill in the items above"}</span>
           <span style={{ fontSize: 20, fontWeight: 700, fontFamily: "JetBrains Mono", color: "var(--accent-green)" }}>{pays.length ? paid(built.total) : "-"}</span>
         </button>
@@ -869,7 +869,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           {!showHoursInput
             ? <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <div style={{ flex: 1, fontSize: 13, color: "var(--text-primary)" }}>{"Full shift: " + d.callHours + "h"}</div>
-                <button onClick={function() { setHoursOpen(true); }} style={btn({ minHeight: 36, fontSize: 12 })}>Change hours</button>
+                <button onClick={function() { setHoursOpen(true); }} style={btn({ minHeight: 44, fontSize: 12 })}>Change hours</button>
               </div>
             : <div>
                 <div style={S.fieldLabel}>Hours on call</div>
@@ -921,7 +921,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
               <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>{(site ? site.name : "This site") + " pays hourly only at night, on weekends and holidays."}</div>
             </div>}
             {rateLine(e) && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8 }}>{rateLine(e)}</div>}
-            <button onClick={function() { if (!forced) setMoreOpen({ ...moreOpen, [i]: !moreOpen[i] }); }} style={{ background: "none", border: "none", padding: "8px 0", minHeight: 36, color: forced ? "var(--text-faint)" : "var(--accent-sky)", fontSize: 12, fontWeight: 600, cursor: forced ? "default" : "pointer" }}>{more ? "Fewer options" : "More options"}</button>
+            <button onClick={function() { if (!forced) setMoreOpen({ ...moreOpen, [i]: !moreOpen[i] }); }} style={{ background: "none", border: "none", padding: "8px 0", minHeight: 44, color: forced ? "var(--text-faint)" : "var(--accent-sky)", fontSize: 12, fontWeight: 600, cursor: forced ? "default" : "pointer" }}>{more ? "Fewer options" : "More options"}</button>
             {more && <div style={{ padding: 10, borderRadius: 8, background: "var(--bg-inset)", border: "1px solid var(--border-default)" }}>
               <div style={S.fieldLabel}>Start time (optional)</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -944,7 +944,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
               <div style={{ display: "flex", gap: 6 }}>
                 {CLS.map(function(c) { return chip(e.cls === c[0], c[1], function() { setEv(i, function(x) { x.cls = c[0]; x.clsSet = true; return x; }); }, c[0]); })}
               </div>
-              {e.clsSet && <button onClick={function() { setEv(i, function(x, dd) { x.clsSet = false; return reEvent(x, dd); }); }} style={btn({ minHeight: 32, padding: "0 10px", fontSize: 11, marginTop: 6 })}>Use auto</button>}
+              {e.clsSet && <button onClick={function() { setEv(i, function(x, dd) { x.clsSet = false; return reEvent(x, dd); }); }} style={btn({ minHeight: 44, padding: "0 10px", fontSize: 11, marginTop: 6 })}>Use auto</button>}
             </div>}
             {evProbs.map(probLine)}
           </div>);
@@ -1180,7 +1180,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           </div>);
         })}
       </div>}
-      {totals.needsType > 0 && <button onClick={reviewFlagged} style={{ display: "flex", justifyContent: "space-between", width: "100%", background: "none", border: "none", padding: "6px 0 2px 8px", minHeight: 32, fontSize: 12, color: amber, cursor: "pointer", textAlign: "left" }}>
+      {totals.needsType > 0 && <button onClick={reviewFlagged} style={{ display: "flex", justifyContent: "space-between", width: "100%", background: "none", border: "none", padding: "6px 0 2px 8px", minHeight: 44, fontSize: 12, color: amber, cursor: "pointer", textAlign: "left" }}>
         <span>{plural(totals.needsType, "shift") + " need" + (totals.needsType === 1 ? "s" : "") + " a type - not counted"}</span><span>{"\u203A"}</span>
       </button>}
       {totals.months.map(function(m) {
@@ -1241,11 +1241,13 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
               </div>}
 
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 10, marginBottom: 6 }}>Weekend days (weekend call-in fee and weekend hourly)</div>
-          <div style={{ display: "flex", gap: 4 }}>
-            {DAYS.map(function(dn, d) {
-              var on = wd.indexOf(d) !== -1;
-              return (<button key={dn} onClick={function() { toggleWeekend(s.id, d); }} style={btn({ flex: 1, padding: 0, fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{dn}</button>);
-            })}
+          <div style={{ containerType: "inline-size" }}>
+            <div className="rvu-weekdays">
+              {DAYS.map(function(dn, d) {
+                var on = wd.indexOf(d) !== -1;
+                return (<button key={dn} onClick={function() { toggleWeekend(s.id, d); }} aria-label={DAY_FULL[d]} aria-pressed={on} style={btn({ minWidth: 44, minHeight: 44, padding: 0, fontSize: 12, border: on ? "1px solid rgba(14,165,233,0.6)" : "1px solid var(--border-default)", background: on ? "rgba(14,165,233,0.15)" : "transparent", color: on ? "var(--accent-sky-soft)" : "var(--text-faint)" })}>{dn}</button>);
+              })}
+            </div>
           </div>
           {builtInDefOf[s.id] && wd.slice().sort().join(",") !== builtInDefOf[s.id].weekendDays.slice().sort().join(",") && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>{"The built-in " + builtInDefOf[s.id].name + " rates count " + dayList(builtInDefOf[s.id].weekendDays) + " as weekend days."}</div>}
 

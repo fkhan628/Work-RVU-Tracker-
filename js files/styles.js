@@ -114,6 +114,9 @@
     /* Opt in on plain text buttons. Override inline filled/opacity styles
        only while disabled. An inset outline leaves the hit box unchanged. */
     "button.rvu-action:disabled { opacity: 1 !important; color: var(--text-muted) !important; -webkit-text-fill-color: currentColor; background: var(--bg-inset) !important; outline: 1px dashed currentColor; outline-offset: -3px; cursor: not-allowed !important; }",
+    /* Seven 44px days plus six 2px gaps fit in a 320px site card. */
+    ".rvu-weekdays { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 2px; }",
+    "@container (min-width: 320px) { .rvu-weekdays { grid-template-columns: repeat(7, minmax(44px, 1fr)); } }",
     /* --- Animations --- */
     "@keyframes rvuFadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }",
     "@keyframes rvuSlideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }",
@@ -446,6 +449,7 @@ var S = {
     fontSize: 12, cursor: "pointer", padding: "2px 4px", marginTop: 4
   },
   backBtn: {
+    minWidth: 44, minHeight: 44,
     background: "none", border: "1px solid var(--border-default)",
     borderRadius: 8, color: "var(--text-muted)",
     fontSize: 18, cursor: "pointer", padding: "4px 10px"

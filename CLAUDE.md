@@ -769,6 +769,13 @@ the per-file gates below. Run it after EVERY file change.
   wraps in full. Two columns need two 9.5rem tracks and a 10px gap.
   Leave the 80px shift and 90px override inputs room for decimals
   and keep the outline clear of the override list's scroll edge.
+- Secondary actions (ASSET_V 103, 5f-28). Shared Back and Cancel
+  buttons are at least 44px each way. Keep Call Pay's weekday order
+  and selected states. Use four columns then three days on the next
+  row until the site has 320px for seven 44px buttons and six 2px gaps.
+  The total reveal, call-in options, review links and Directorships
+  actions are at least 44px tall. Keep the Include label separate
+  from the repeat row editor. Leave rates, caps and PDFs unchanged.
 - Call Pay fields (ASSET_V 92, 5f-21f) keep the shared sizes at
   all 21 text, date, time and number inputs. New site, Rename, shift
   notes and labels in both rate editors use 16px text. Give the type

@@ -2666,6 +2666,33 @@ const COMP_MONEY_PIN = 8;
     monthlyIssues.push("month detail or no-credit links");
   check("5f-27: Trends months and no-credit links, Compare actions and Monthly Detail at least 44px",
     !monthlyIssues.length, monthlyIssues.join(", "));
+
+  // 5f-28. The site card's usable width decides when seven days fit.
+  const shiftIssues = [];
+  const pay = fs.readFileSync(path.join(JS_DIR, "callpay.js"), "utf8");
+  const dirs = fs.readFileSync(path.join(JS_DIR, "directorships.js"), "utf8");
+  const acute = fs.readFileSync(path.join(JS_DIR, "acute.js"), "utf8");
+  if (!/backBtn: \{\s*minWidth: 44, minHeight: 44,/.test(ss) ||
+      [pay, dirs, acute].some((src, i) => (src.match(/style=\{S\.backBtn\}>(Back|Cancel)</g) || []).length !== [2, 4, 2][i]))
+    shiftIssues.push("Back / Cancel");
+  if (!ss.includes(".rvu-weekdays { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 2px; }") ||
+      !ss.includes("@container (min-width: " + (7 * 44 + 6 * 2) + "px) { .rvu-weekdays { grid-template-columns: repeat(7, minmax(44px, 1fr)); } }") ||
+      !/containerType: "inline-size" \}\}>\s*<div className="rvu-weekdays">\s*\{DAYS.map/.test(pay) ||
+      !pay.includes('toggleWeekend(s.id, d); }} aria-label={DAY_FULL[d]} aria-pressed={on} style={btn({ minWidth: 44, minHeight: 44,'))
+    shiftIssues.push("weekday grid");
+  const shortButton = (pay + "\n" + dirs).split("\n").some(line => {
+    const height = line.match(/<button[^\n]*minHeight: (\d+)/);
+    return height && Number(height[1]) < 44;
+  });
+  if (!/if \(!showComp\) toggleComp\(\);[^\n]*minHeight: 44/.test(pay) ||
+      !/setMoreOpen\([^\n]*minHeight: 44/.test(pay) || !/onClick=\{reviewFlagged\}[^\n]*minHeight: 44/.test(pay) ||
+      shortButton) shiftIssues.push("short form actions");
+  const links = dirs.match(/<button[^\n]*\.\.\.S\.linkBtn[^\n]*/g) || [];
+  if (links.length !== 5 || links.some(l => !l.includes("minHeight: 44")) ||
+      !/<label style=\{\{ width: 44, minHeight: 44,[^\n]*>\s*<input type="checkbox" checked=\{r.on\}/.test(dirs) ||
+      !/setRepeat\(function\(s\)[^\n]*minHeight: 44/.test(dirs)) shiftIssues.push("activity, repeat or PDF controls");
+  check("5f-28: full Back and Cancel, four or seven 44px weekdays, amount reveal and time form actions",
+    !shiftIssues.length, shiftIssues.join(", "));
 }
 
 // 5f-18. History's Save keeps a stored case's pricing (CLAUDE.md "Entries'
