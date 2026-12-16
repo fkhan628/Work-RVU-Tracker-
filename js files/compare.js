@@ -417,13 +417,64 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     return months[parseInt(parts[1]) - 1] + " '" + parts[0].slice(2);
   };
 
-  var monthLabelShort = function(m) {
-    var parts = m.split("-");
-    var months = ["J","F","M","A","M","J","J","A","S","O","N","D"];
-    return months[parseInt(parts[1]) - 1];
+  var [hoverIdx, setHoverIdx] = useState(-1);
+  var [plotWidth, setPlotWidth] = useState(0);
+  var plotBox = useRef(null), tipTimer = useRef(null);
+  React.useLayoutEffect(function() {
+    var box = plotBox.current;
+    if (!box) return;
+    function measure() { setPlotWidth(box.clientWidth); }
+    measure();
+    var observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    if (observer) observer.observe(box);
+    else window.addEventListener("resize", measure);
+    return function() {
+      if (observer) observer.disconnect();
+      else window.removeEventListener("resize", measure);
+    };
+  }, [displayData.length > 1]);
+  React.useEffect(function() {
+    setHoverIdx(-1);
+    return function() { clearTimeout(tipTimer.current); };
+  }, [viewYear, displayData.length]);
+
+  // Pointer events only. A compatibility mouseleave cannot clear a later touch.
+  var plotEvents = function(i) {
+    function show() { clearTimeout(tipTimer.current); setHoverIdx(i); }
+    return {
+      onPointerEnter: function(e) { if (e.pointerType === "mouse") show(); },
+      onPointerLeave: function(e) { if (e.pointerType === "mouse") setHoverIdx(-1); },
+      onPointerDown: function(e) { if (e.pointerType !== "mouse") show(); },
+      onPointerUp: function(e) {
+        if (e.pointerType === "mouse") return;
+        clearTimeout(tipTimer.current);
+        tipTimer.current = setTimeout(function() { setHoverIdx(-1); }, 2000);
+      },
+      onPointerCancel: function() { clearTimeout(tipTimer.current); setHoverIdx(-1); }
+    };
   };
 
-  var [hoverIdx, setHoverIdx] = useState(-1);
+  // The 480px shell leaves at most 416px for the plot. Work in actual CSS
+  // pixels, with room for twelve 28px month labels in the horizontal plot.
+  var plotLayout = function(width, n, maxV) {
+    var W = width || 256, down = W < 400, H = down ? 28 + 44 * n : 210;
+    var left = down ? 62 : 45, right = W - (down ? 21 : 16);
+    var month = function(i) { return down ? 50 + 44 * i : left + i * (right - left) / (n - 1); };
+    var value = function(v) { return down ? left + v / maxV * (right - left) : 170 - v / maxV * 155; };
+    var x = function(i, v) { return down ? value(v) : month(i); };
+    var y = function(i, v) { return down ? month(i) : value(v); };
+    var band = function(i) {
+      if (down) return { x: 0, y: month(i) - 22, width: W, height: 44 };
+      var start = i ? (month(i - 1) + month(i)) / 2 : 0;
+      return { x: start, y: 15, width: (i === n - 1 ? W : (month(i) + month(i + 1)) / 2) - start, height: H - 15 };
+    };
+    var tip = function(i) {
+      var m = month(i);
+      return { x: down ? W - 142 : Math.max(2, Math.min(W - 142, m > W / 2 ? m - 148 : m + 8)),
+        y: down ? Math.max(2, Math.min(H - 70, m > H / 2 ? m - 76 : m + 8)) : 15 };
+    };
+    return { W: W, H: H, down: down, left: left, right: right, month: month, value: value, x: x, y: y, band: band, tip: tip };
+  };
 
   return (<div className="rvu-readable" style={S.page}>
     <div style={S.header}><h1 style={S.title}>Compare</h1><p style={S.subtitle}>Institution vs. Your Tracked RVUs</p></div>
@@ -493,40 +544,28 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     {displayData.length > 1 && (function() {
       var pts = chartData.points;
       var maxV = chartData.max;
-      var W = 440, H = 200, padL = 40, padR = 10, padT = 15, padB = 30;
-      var cW = W - padL - padR;
-      var cH = H - padT - padB;
       var n = pts.length;
-      if (n < 2) return null;
-
-      var xOf = function(i) { return padL + (i / (n - 1)) * cW; };
-      var yOf = function(v) { return padT + cH - (v / maxV) * cH; };
-
-      // Grid lines
+      var layout = plotLayout(plotWidth, n, maxV), down = layout.down, W = layout.W, H = layout.H;
       var gridLines = [];
-      var gridCount = 4;
-      for (var gi = 0; gi <= gridCount; gi++) {
-        var gVal = (maxV / gridCount) * gi;
-        var gy = yOf(gVal);
-        gridLines.push({ y: gy, label: gVal.toFixed(0) });
+      var divisions = down && (layout.right - layout.left) / 4 < String(maxV).length * 8 + 4 ? 2 : 4;
+      for (var gi = 0; gi <= divisions; gi++) {
+        var gVal = maxV * gi / divisions;
+        gridLines.push({ pos: layout.value(gVal), label: gVal.toFixed(0) });
       }
-
-      // Build path strings
-      var instPath = pts.map(function(p, i) { return (i === 0 ? "M" : "L") + xOf(i).toFixed(1) + "," + yOf(p.inst).toFixed(1); }).join(" ");
-      var measPath = pts.map(function(p, i) { return (i === 0 ? "M" : "L") + xOf(i).toFixed(1) + "," + yOf(p.meas).toFixed(1); }).join(" ");
-
-      // Area fill under institution line
-      var instArea = instPath + " L" + xOf(n-1).toFixed(1) + "," + (padT + cH) + " L" + xOf(0).toFixed(1) + "," + (padT + cH) + " Z";
+      var point = function(i, v) { return layout.x(i, v).toFixed(1) + "," + layout.y(i, v).toFixed(1); };
+      var instPath = pts.map(function(p, i) { return (i ? "L" : "M") + point(i, p.inst); }).join(" ");
+      var measPath = pts.map(function(p, i) { return (i ? "L" : "M") + point(i, p.meas); }).join(" ");
+      var instArea = instPath + " L" + point(n - 1, 0) + " L" + point(0, 0) + " Z";
 
       return (<div style={{ ...S.card, marginBottom: 12, overflow: "hidden" }}>
         <div style={S.cardLabel}>Monthly Comparison</div>
-        <div style={{ overflowX: "auto", marginTop: 8 }}>
-          <svg viewBox={"0 0 " + W + " " + H} style={{ width: "100%", maxWidth: W, height: "auto", display: "block" }}>
+        <div ref={plotBox} style={{ marginTop: 8 }}>
+          <svg width="100%" height={H} style={{ display: "block" }}>
             {/* Grid lines */}
             {gridLines.map(function(g, i) {
               return (<g key={i}>
-                <line x1={padL} y1={g.y} x2={W - padR} y2={g.y} stroke="var(--border-subtle)" strokeWidth="1" />
-                <text x={padL - 4} y={g.y + 3} textAnchor="end" fill="var(--text-faint)" fontSize="9" fontFamily="JetBrains Mono">{g.label}</text>
+                <line x1={down ? g.pos : layout.left} y1={down ? 28 : g.pos} x2={down ? g.pos : layout.right} y2={down ? H : g.pos} stroke="var(--border-subtle)" strokeWidth="1" />
+                <text x={down ? g.pos : layout.left - 4} y={down ? 16 : g.pos + 4} textAnchor={down ? "middle" : "end"} fill="var(--text-faint)" fontSize="12" fontFamily="JetBrains Mono">{g.label}</text>
               </g>);
             })}
 
@@ -541,44 +580,41 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
 
             {/* Data points - Institution */}
             {pts.map(function(p, i) {
-              return <circle key={"i" + i} cx={xOf(i)} cy={yOf(p.inst)} r={hoverIdx === i ? 5 : 3} fill="var(--plot-institution)" stroke="var(--bg-base)" strokeWidth="1.5" />;
+              return <circle key={"i" + i} cx={layout.x(i, p.inst)} cy={layout.y(i, p.inst)} r={hoverIdx === i ? 5 : 3} fill="var(--plot-institution)" stroke="var(--bg-base)" strokeWidth="1.5" />;
             })}
 
             {/* Data points - Tracked */}
             {pts.map(function(p, i) {
               if (p.meas === 0) return null;
-              return <circle key={"m" + i} cx={xOf(i)} cy={yOf(p.meas)} r={hoverIdx === i ? 5 : 3} fill="var(--plot-tracked)" stroke="var(--bg-base)" strokeWidth="1.5" />;
+              return <circle key={"m" + i} cx={layout.x(i, p.meas)} cy={layout.y(i, p.meas)} r={hoverIdx === i ? 5 : 3} fill="var(--plot-tracked)" stroke="var(--bg-base)" strokeWidth="1.5" />;
             })}
 
-            {/* Hover targets (invisible wider hit areas) */}
             {pts.map(function(p, i) {
-              return <rect key={"h" + i} x={xOf(i) - (cW / n / 2)} y={padT} width={cW / n} height={cH} fill="transparent"
-                onMouseEnter={function() { setHoverIdx(i); }} onMouseLeave={function() { setHoverIdx(-1); }}
-                onTouchStart={function() { setHoverIdx(i); }} onTouchEnd={function() { setTimeout(function() { setHoverIdx(-1); }, 2000); }}
-              />;
+              var m = layout.month(i);
+              var step = Math.ceil((n - 1) / 11);
+              var show = down || i === n - 1 || (i % step === 0 && n - 1 - i >= step);
+              return (<g key={"h" + i}>
+                {show && <text x={down ? 2 : m} y={down ? m + 4 : 188} textAnchor={down ? "start" : "middle"} fill="var(--text-faint)" fontSize="12" fontFamily="JetBrains Mono">
+                  {down ? monthLabel(p.month) : monthLabel(p.month).slice(0, 3)}
+                  {!down && <tspan x={m} dy={15}>{monthLabel(p.month).slice(4)}</tspan>}
+                </text>}
+                <rect {...layout.band(i)} fill="transparent" {...plotEvents(i)} />
+              </g>);
             })}
 
-            {/* Hover tooltip */}
             {hoverIdx >= 0 && hoverIdx < pts.length && (function() {
-              var hp = pts[hoverIdx];
-              var tx = xOf(hoverIdx);
-              var flipLeft = tx > W - 100;
-              return (<g>
-                <line x1={tx} y1={padT} x2={tx} y2={padT + cH} stroke="var(--border-default)" strokeWidth="1" strokeDasharray="3,3" />
-                <rect x={flipLeft ? tx - 108 : tx + 8} y={padT} width={100} height={52} rx="4" fill="var(--bg-inset)" stroke="var(--border-default)" strokeWidth="1" opacity="0.95" />
-                <text x={flipLeft ? tx - 103 : tx + 13} y={padT + 12} fill="var(--text-muted)" fontSize="9" fontFamily="DM Sans">{monthLabel(hp.month)}</text>
-                <text x={flipLeft ? tx - 103 : tx + 13} y={padT + 25} fill="var(--accent-violet)" fontSize="10" fontFamily="JetBrains Mono" fontWeight="600">{"Inst: " + hp.inst.toFixed(0)}</text>
-                <text x={flipLeft ? tx - 103 : tx + 13} y={padT + 37} fill="var(--accent-sky)" fontSize="10" fontFamily="JetBrains Mono" fontWeight="600">{"Trk: " + hp.meas.toFixed(0)}</text>
-                <text x={flipLeft ? tx - 103 : tx + 13} y={padT + 49} fill={hp.meas - hp.inst >= 0 ? "var(--accent-green)" : "var(--accent-amber)"} fontSize="9" fontFamily="JetBrains Mono">{(hp.meas - hp.inst >= 0 ? "+" : "") + (hp.meas - hp.inst).toFixed(0) + " diff"}</text>
+              var hp = pts[hoverIdx], m = layout.month(hoverIdx), tip = layout.tip(hoverIdx);
+              return (<g pointerEvents="none">
+                <line x1={down ? layout.left : m} y1={down ? m : 15} x2={down ? layout.right : m} y2={down ? m : 170} stroke="var(--border-default)" strokeWidth="1" strokeDasharray="3,3" />
+                <g transform={"translate(" + tip.x + " " + tip.y + ")"}>
+                  <rect width={140} height={68} rx="4" fill="var(--bg-inset)" stroke="var(--border-default)" strokeWidth="1" />
+                  <text x={6} y={15} fill="var(--text-muted)" fontSize="12" fontFamily="DM Sans">{monthLabel(hp.month)}</text>
+                  <text x={6} y={31} fill="var(--accent-violet)" fontSize="12" fontFamily="JetBrains Mono" fontWeight="600">{"Inst: " + hp.inst.toFixed(0)}</text>
+                  <text x={6} y={47} fill="var(--accent-sky)" fontSize="12" fontFamily="JetBrains Mono" fontWeight="600">{"Trk: " + hp.meas.toFixed(0)}</text>
+                  <text x={6} y={63} fill={hp.meas - hp.inst >= 0 ? "var(--accent-green)" : "var(--accent-amber)"} fontSize="12" fontFamily="JetBrains Mono">{(hp.meas - hp.inst >= 0 ? "+" : "") + (hp.meas - hp.inst).toFixed(0) + " diff"}</text>
+                </g>
               </g>);
             })()}
-
-            {/* X-axis labels */}
-            {pts.map(function(p, i) {
-              var showLabel = n <= 12 || i % Math.ceil(n / 12) === 0 || i === n - 1;
-              if (!showLabel) return null;
-              return <text key={"xl" + i} x={xOf(i)} y={H - 5} textAnchor="middle" fill="var(--text-faint)" fontSize={n > 18 ? "7" : "8"} fontFamily="JetBrains Mono">{n > 18 ? monthLabelShort(p.month) : monthLabel(p.month)}</text>;
-            })}
           </svg>
         </div>
         <div style={{ display: "flex", gap: 16, justifyContent: "center", marginTop: 6 }}>

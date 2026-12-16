@@ -1522,6 +1522,12 @@ the per-file gates below. Run it after EVERY file change.
   success only on a resolved clipboard write or a true legacy result. Leave
   the public URL selectable on false or throw.
 
+- ASSET_V 126 (C7b). Compare measures the chart box. Below 400px put months
+  down the left at 44px each. Keep the horizontal plot at 400px and up.
+  Both use unscaled 12px labels and the same chartData. A zero tracked
+  point has no marker. Use pointer events and one cancellable 2s touch
+  timer so a second tap survives the first. Keep the tip inside the plot.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

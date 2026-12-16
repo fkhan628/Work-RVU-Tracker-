@@ -6434,6 +6434,40 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src=fs.readFileSync(path.join(JS_DIR,"compare.js"),"utf8"), ast=parser.parse(src,AST_OPTS);
+    const read=(name,ctx)=>{const node=findDeclared(ast,name);return node&&vm.runInNewContext("("+src.slice(node.start,node.end)+")",ctx);};
+    let active=-1, serial=0, timers=new Map();
+    const events=read("plotEvents",{tipTimer:{current:null},setHoverIdx:i=>active=i,clearTimeout:k=>timers.delete(k),
+      setTimeout:(f,t)=>{timers.set(++serial,{f,t});return serial;}});
+    const layout=read("plotLayout",{}), errors=[];
+    if(layout&&events) {
+      for(const width of [256,326,399,400,416]) for(const n of [2,12,17,72,240]) {
+        const displayData=Array.from({length:n},(_,i)=>({month:(2000+Math.floor(i/12))+"-"+String(i%12+1).padStart(2,"0"),workRVU:i===0?0:100,splitRVU:i===0?0:5}));
+        const measuredByMonth={};
+        displayData.slice(1).forEach(p=>measuredByMonth[p.month]={rvu:105.01});
+        const chart=read("chartData",{displayData,measuredByMonth,useMemo:f=>f()}), g=layout(width,n,chart.max);
+        if(chart.max!==200||chart.points.length!==n||g.down!==(width<400)) errors.push("scale");
+        chart.points.forEach((p,i)=>{
+          const b=g.band(i), tip=g.tip(i), m=g.month(i);
+          if(p.month!==displayData[i].month||p.inst!==(i?105:0)||p.meas!==(i?105.01:0)) errors.push("data");
+          if(g.down?(b.height!==44||b.width!==width||b.y!==28+44*i):(m<b.x||m>b.x+b.width)) errors.push("hit");
+          for(const v of [p.inst,p.meas]) if(g.down?(g.y(i,v)!==m||g.x(i,v)!==g.left+v/200*(g.right-g.left)):(g.x(i,v)!==m||g.y(i,v)!==170-v/200*155)) errors.push("point");
+          if(tip.x<0||tip.x+140>width||tip.y<0||tip.y+68>g.H) errors.push("tip");
+        });
+      }
+      const touch={pointerType:"touch"}, mouse={pointerType:"mouse"};
+      const tap=i=>{events(i).onPointerDown(touch);events(i).onPointerUp(touch);events(i).onPointerLeave(touch);};
+      tap(0);tap(11);
+      if(active!==11||timers.size!==1||timers.get(serial).t!==2000) errors.push("second tap");
+      timers.get(serial).f();if(active!==-1) errors.push("timeout");
+      events(1).onPointerEnter(mouse);if(active!==1) errors.push("hover");
+      events(1).onPointerLeave(mouse);if(active!==-1) errors.push("leave");
+    }
+    check("C7b: two orientations, complete monthly bands, both series, bounds, rapid touches and mouse hover",
+      !!layout&&!!events&&!errors.length&&src.includes("if (p.meas === 0) return null;")&&src.includes('pointerEvents="none"')&&
+      src.includes("{...plotEvents(i)}")&&!src.includes("onMouseLeave=")&&src.includes('fontSize="12" fontFamily="JetBrains Mono"'),errors.slice(0,4).join());
+  }
+  {
     const fn=findDeclared(parser.parse(settingsSrc,AST_OPTS),"doShare");
     const attempts=[false,"throw",true].map(result=>{
       let status="", manual="", attached=0;
