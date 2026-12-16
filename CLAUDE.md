@@ -1474,6 +1474,11 @@ the per-file gates below. Run it after EVERY file change.
   differ. Reset choices per file and sheet. Use the selected rows for
   totals, Merge, Replace All, dropped-month confirmation and success.
 
+- A14 (ASSET_V 114). Procedure CSV dates use numeric year-first or
+  US dates, checked with isYMD. Only an absent date column means today.
+  Skip and flag invalid date cells. Compare takes the whole part of
+  positive serials and refuses a bad month on a statement amount row.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

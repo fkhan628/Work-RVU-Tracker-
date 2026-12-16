@@ -6434,6 +6434,20 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const csv = sb.parseImport("Date,CPT\n2026-02-30,47562\n,47562\nbad,47562\n2/29/24,47562", impMap);
+    const wallet = sb.parseImport("Date,Codes,Total Work RVUs\n02/29/2025,47562,1", impMap);
+    const noDate = sb.parseImport("CPT,Notes\n47562,XY", impMap);
+    const src = fs.readFileSync(path.join(JS_DIR,"compare.js"),"utf8");
+    const f = findDeclared(parser.parse(src, AST_OPTS), "excelDateToYM");
+    const ym = vm.runInNewContext("(" + src.slice(f.start, f.end) + ")", { isYMD: sb.isYMD });
+    const saved = JSON.parse(JSON.stringify(csv.entries));
+    check("A14: invalid procedure dates are flagged, absent column defaults locally, evening serial stays in month",
+      saved.length === 1 && saved[0].date === "2024-02-29" && csv.errors.length === 3 &&
+      !wallet.entries.length && wallet.errors.length === 1 && noDate.entries[0].date === sb.todayLocal() &&
+      ym(46053.75) === "2026-01" && ym("2025-02-29") === null && ym("02/29/2024") === "2024-02" &&
+      !ym("2026-01oops"), JSON.stringify({dates:saved.map(e => e.date), serial:ym(46053.75)}));
+  }
+  {
     const rows = ["Modifier", "Mods", "Mod"].map(h => sb.parseImport("Date,Code," + h +
       ",Notes,Adjusted RVUs\n2026-03-02,47562,-51,XY,5", impMap));
     const own = sb.parseImport("Date,Code,wRVU,Modifiers,Notes,Adj RVUs\n2026-03-02,47562,10,-51,XY,5", impMap);
@@ -6576,7 +6590,7 @@ if (sb) {
     if (!h.length) return x[0] + " - not found in the app's file";
     if (m.rvu >= 0) gaps.push("\"" + h[m.rvu] + "\" would be read as a wRVU column of the file's own");
     if (h[h.length - 1] !== "Credit") gaps.push("Credit is not its last column");
-    if (!RE_WRVU.test(sb.parseImport(h.join(",") + "\n" + h.map((c, i) => i === (m.cpt >= 0 ? m.cpt : 1) ? "47562" : (900 + i) + ".5").join(",") + "\n", impMap).errors[0] || "")) gaps.push("no adjusted-wRVU column the note compares");
+    if (!RE_WRVU.test(sb.parseImport(h.join(",") + "\n" + h.map((c, i) => i === (m.cpt >= 0 ? m.cpt : 1) ? "47562" : i === m.date ? "2026-10-05" : (900 + i) + ".5").join(",") + "\n", impMap).errors[0] || "")) gaps.push("no adjusted-wRVU column the note compares");
     return gaps.length ? x[0] + " - " + gaps.join(", ") : "";
   }).filter(s => s);
   check("CSV import of the app's own exports (their header rows are read out of settings.js and history.js): each header row is one import reads in full; the wRVU note comes first, the Credit note right after it (first where there is no wRVU note), and no no-credit mark is ever set",

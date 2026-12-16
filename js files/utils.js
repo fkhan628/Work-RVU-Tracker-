@@ -4725,7 +4725,19 @@ function detectCols(headers) {
   headers.forEach((h, i) => { const n = normH(h); Object.entries(maps).forEach(([k, vals]) => { if (m[k] === -1 && vals.includes(n)) m[k] = i; }); });
   return m;
 }
-function parseDate2(val) { if (!val) return todayLocal(); const c = val.trim(); let x = c.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/); if (x) { const y = x[3].length === 2 ? '20' + x[3] : x[3]; return `${y}-${x[1].padStart(2,'0')}-${x[2].padStart(2,'0')}`; } x = c.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/); if (x) return `${x[1]}-${x[2].padStart(2,'0')}-${x[3].padStart(2,'0')}`; const d = new Date(c); if (!isNaN(d.getTime())) return localYMD(d); return todayLocal(); }
+function parseDate2(val) {
+  var s = String(val || "").trim(), y, m, d;
+  var a = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2}|\d{4})$/);
+  if (a) {
+    y = a[3].length === 2 ? "20" + a[3] : a[3]; m = a[1]; d = a[2];
+  } else {
+    a = s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+    if (!a) return "";
+    y = a[1]; m = a[2]; d = a[3];
+  }
+  var key = y + "-" + m.padStart(2, "0") + "-" + d.padStart(2, "0");
+  return isYMD(key) ? key : "";
+}
 function extractCPT(val) { if (!val) return null; const x = val.replace(/[^0-9]/g, ' ').trim().match(/\b(\d{5})\b/); return x ? x[1] : null; }
 function extractMods(val) { if (!val) return []; const known = MODIFIERS.map(m => m.code); const mods = []; (val.match(/[-]?\d{2}/g) || []).forEach(raw => { const c = raw.startsWith('-') ? raw : '-' + raw; if (known.includes(c)) mods.push(c); }); return [...new Set(mods)]; }
 
@@ -4844,6 +4856,7 @@ function parseImport(text, cptMap) {
       if (cols.length < 3) continue;
 
       const date = dateCol >= 0 ? parseDate2(cols[dateCol]) : todayLocal();
+      if (!date) { errors.push("Row " + (i + 1) + ": Check date. Use YYYY-MM-DD or MM/DD/YYYY."); continue; }
       const ref = refCol >= 0 ? (cols[refCol] || '') : '';
       const loc = locCol >= 0 ? (cols[locCol] || '') : '';
       const codesStr = codesCol >= 0 ? cols[codesCol] : '';
@@ -4920,6 +4933,7 @@ function parseImport(text, cptMap) {
     var code = extractCPT(mapping.cpt >= 0 ? cols[mapping.cpt] : '');
     if (!code) { errors.push('Row ' + (i + 1) + ': No valid CPT code'); continue; }
     var date = mapping.date >= 0 ? parseDate2(cols[mapping.date]) : todayLocal();
+    if (!date) { errors.push("Row " + (i + 1) + ": Check date. Use YYYY-MM-DD or MM/DD/YYYY."); continue; }
     var mods = mapping.modifier >= 0 ? extractMods(cols[mapping.modifier]) : [];
     var notes = mapping.notes >= 0 ? (cols[mapping.notes] || '') : '';
     var info = cptMap[code]; var desc = mapping.desc >= 0 ? (cols[mapping.desc] || '') : ''; var base;

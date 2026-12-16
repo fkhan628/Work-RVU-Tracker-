@@ -60,7 +60,8 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     var y = 0, m = 0, mm;
     if (typeof v === "string") {
       var s = v.trim();
-      mm = s.match(/^(\d{4})-(\d{1,2})/);                 // "2026-01", "2026-1-15"
+      mm = s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
+      if (mm && mm[3] && !isYMD(mm[1] + "-" + mm[2].padStart(2, "0") + "-" + mm[3].padStart(2, "0"))) return null;
       if (mm) { y = parseInt(mm[1], 10); m = parseInt(mm[2], 10); }
       if (!y) {                                           // "Mar 2026", "March, 2026", "Mar-2026"
         mm = s.match(/^([A-Za-z]{3,})\.?[\s,-]+(\d{4})$/);
@@ -71,15 +72,16 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
         }
       }
       if (!y) {                                           // "1/2026", "01/15/2026"
-        mm = s.match(/^(\d{1,2})[\/\-](?:\d{1,2}[\/\-])?(\d{4})$/);
-        if (mm) { m = parseInt(mm[1], 10); y = parseInt(mm[2], 10); }
+        mm = s.match(/^(\d{1,2})[\/-](?:(\d{1,2})[\/-])?(\d{4})$/);
+        if (mm && mm[2] && !isYMD(mm[3] + "-" + mm[1].padStart(2, "0") + "-" + mm[2].padStart(2, "0"))) return null;
+        if (mm) { m = parseInt(mm[1], 10); y = parseInt(mm[3], 10); }
       }
     } else if (v instanceof Date) {
       // Defensive only: XLSX.read runs with cellDates off, so date cells
       // arrive as serial numbers and take the branch below.
       y = v.getFullYear(); m = v.getMonth() + 1;
     } else if (typeof v === "number" && v > 40000 && v < 60000) {
-      var d = new Date(1899, 11, 30 + Math.round(v));     // Excel epoch, local parts
+      var d = new Date(1899, 11, 30 + Math.floor(v));     // Excel epoch, local parts
       y = d.getFullYear(); m = d.getMonth() + 1;
     }
     if (y > 2000 && y < 2100 && m >= 1 && m <= 12) return y + "-" + String(m).padStart(2, "0");
@@ -152,7 +154,13 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
     for (var i = header + 1; i < raw.length; i++) {
       var row = raw[i] || [];
       var ym = excelDateToYM(row[col.month]);
-      if (!ym) continue;
+      if (!ym) {
+        var label = String(row[col.month] || "").trim();
+        if (/^(grand )?totals?$/i.test(label) || [col.work, col.split].every(function(j) {
+          return row[j] == null || String(row[j]).trim() === "";
+        })) continue;
+        return problem("Check the month on row " + (i + 1) + ". Use YYYY-MM.");
+      }
       var work = number(row[col.work]), split = number(row[col.split]), cases = number(row[col.cases]);
       if (!Number.isFinite(work + split) || !Number.isSafeInteger(cases) || cases < 0) {
         return problem("Check Work, Call and Cases on row " + (i + 1) + ". Use complete numbers and whole case counts.");
