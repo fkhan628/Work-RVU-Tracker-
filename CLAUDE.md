@@ -410,6 +410,14 @@ the per-file gates below. Run it after EVERY file change.
   one-shot historyPreset; utils.js fiscalYearBoundsYMD/monthBoundsYMD);
   the chip shows only when something is flagged, and History's filtered
   bar (with Clear filters) shows for a date range or the No credit chip.
+- Procedure import (ASSET_V 107, A13). Match by date, CPT and notes
+  against the pre-import list. Each match with the same sorted modifiers
+  suggests one skip, even if figures, credit, Call/site, encounter or
+  catalogue text changed. Extra copies default to Add. Require a choice
+  only if all matches differ in modifiers. Recheck if History changes.
+  Preview, committed rows and Undo use one reviewed list with unique IDs.
+  No repricing or change to the Credit column warning. Settings' separate
+  Remove Duplicates still uses entryDuplicateScan as described above.
 - Call cases and credit (7b): a case is no-credit only when it is Call,
   logged at a CURRENT site whose casesEarnRVU === false, and dated on/after
   CALL_NO_CREDIT_FROM ("2026-10-01", pinned by check.js to the first DATED rate

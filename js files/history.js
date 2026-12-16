@@ -3,24 +3,71 @@
 // =======================================
 function Import({ data, cptMap, upd, setView, showUndo }) {
   const [mode, setMode] = useState("choose"); const [raw, setRaw] = useState(""); const [parsed, setParsed] = useState(null); const [status, setStatus] = useState(null); const [page, setPage] = useState(0); const fRef = useRef(null);
-  const [addedCount, setAddedCount] = useState(0);
-
-  const doParse = t => { setParsed(parseImport(t, cptMap)); setPage(0); setMode("preview"); };
-  const onFile = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { setRaw(ev.target.result); doParse(ev.target.result); }; r.readAsText(f); };
-  // The dedupe filter is hoisted OUT of the updater so the actually-added
-  // ids are known for the undo toast (parseImport assigns stable ids at
-  // parse time); the updater appends exactly this precomputed set. The
-  // success banner reports the post-dedupe count, not the pasted row count.
-  const doImport = () => {
-    if (!parsed || !parsed.entries || !parsed.entries.length) return;
-    var existing = data.entries;
-    var newEntries = parsed.entries.filter(function(ne) { return !existing.some(function(ex) { return ex.date === ne.date && ex.cptCode === ne.cptCode && ex.notes === ne.notes; }); });
-    upd(prev => ({ ...prev, entries: [...prev.entries, ...newEntries] }));
-    if (newEntries.length > 0 && showUndo) showUndo({ type: "log", ids: newEntries.map(function(e) { return e.id; }), message: "Imported " + newEntries.length + " procedure" + (newEntries.length === 1 ? "" : "s") });
-    setAddedCount(newEntries.length);
-    setStatus('ok'); setTimeout(() => { setStatus(null); setView("dashboard"); }, 2000);
+  const [choices, setChoices] = useState({});
+  const importing = useRef(null);
+  // Match each stored copy at most once. Rows in this file never consume
+  // each other. Keep modifier order in storage and compare a sorted copy.
+  const reviewImport = (file, existing) => {
+    var used = new Set(), ids = new Set(existing.map(e => String(e.id)));
+    var mods = e => JSON.stringify(Array.isArray(e.modifiers) ? e.modifiers.slice().sort() : []);
+    var rows = file.entries.map(e => {
+      var matches = existing.filter(s => s.date === e.date && s.cptCode === e.cptCode && s.notes === e.notes);
+      // Today's database and edits to a saved case can change its details.
+      // Only the date, code, notes and sorted modifiers identify a match.
+      var incoming = mods(e);
+      var same = matches.filter(s => mods(s) === incoming);
+      var copy = same.find(s => !used.has(s));
+      if (copy) used.add(copy);
+      var kept = copy && (copy.baseRVU !== e.baseRVU || isNoCredit(copy) !== isNoCredit(e) ||
+        creditedRVU(copy) !== creditedRVU(e) || noCreditRVU(copy) !== noCreditRVU(e)) ? copy : null;
+      var id = e.id, suffix = 2;
+      while (ids.has(String(id))) { id = e.id + "-" + suffix; suffix++; }
+      ids.add(String(id));
+      var kind = copy ? "exact" : same.length ? "repeat" : matches.length ? "conflict" : "new";
+      return { entry: id === e.id ? e : { ...e, id: id }, kind: kind, kept: kept, matches: kind === "conflict" ? matches : [] };
+    });
+    return { ...file, source: existing, rows: rows };
   };
-  const PS = 20; const pEntries = parsed ? parsed.entries.slice(page * PS, (page + 1) * PS) : []; const tPages = parsed ? Math.ceil(parsed.entries.length / PS) : 0;
+  const chooseImport = (file, picks) => {
+    var add = [], pending = 0, skipped = 0;
+    var rows = file.rows.map((r, i) => {
+      var pick = picks[i] || (r.kind === "exact" ? "skip" : r.kind === "conflict" ? "" : "add");
+      if (pick === "add") add.push(r.entry);
+      else if (pick === "skip") skipped++;
+      else pending++;
+      return { ...r, pick: pick };
+    });
+    return { rows: rows, add: add, pending: pending, skipped: skipped, source: file.source };
+  };
+  const plan = useMemo(() => parsed ? chooseImport(parsed, choices) : null, [parsed, choices]);
+  const doParse = t => {
+    importing.current = null;
+    setChoices({}); setParsed(reviewImport(parseImport(t, cptMap), data.entries));
+    setPage(0); setMode("preview");
+  };
+  const onFile = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { setRaw(ev.target.result); doParse(ev.target.result); }; r.readAsText(f); };
+  // Append exactly the reviewed rows. A stale list requires a new review.
+  const doImport = () => {
+    if (importing.current || status || !plan || !plan.rows.length || plan.pending || plan.source !== data.entries) return;
+    if (!plan.add.length) { setView("dashboard"); return; }
+    importing.current = plan;
+    upd(prev => prev.entries !== plan.source ? prev : { ...prev, entries: prev.entries.concat(plan.add) });
+  };
+  const finishImport = () => {
+    var sent = importing.current;
+    if (!sent || !sent.add) return;
+    if (!sent.add.every((e, i) => data.entries[sent.source.length + i] === e)) {
+      importing.current = null;
+      return;
+    }
+    importing.current = true;
+    if (showUndo) showUndo({ type: "log", ids: sent.add.map(e => e.id),
+      message: "Imported " + sent.add.length + " procedure" + (sent.add.length === 1 ? "" : "s") });
+    setStatus("ok");
+    setTimeout(() => { setStatus(null); setView("dashboard"); }, 2000);
+  };
+  useEffect(finishImport, [data]);
+  const PS = 20;
 
   if (mode === "choose") return (<div className="rvu-readable" style={S.page}><div style={S.header}><h1 style={S.title}>Import Data</h1><p style={S.subtitle}>Import your procedure history</p></div>
     <div style={{ ...S.card, border: "1px solid var(--border-default)", cursor: "pointer" }} onClick={() => fRef.current && fRef.current.click()}><input ref={fRef} type="file" accept=".csv,.tsv,.txt" style={{ display: "none" }} onChange={onFile} /><div style={{ textAlign: "center", padding: "24px 0" }}><div style={{ fontSize: 40, marginBottom: 8 }}></div><div style={{ fontSize: 16, fontWeight: 600, color: "var(--text-primary)" }}>Upload CSV / Spreadsheet</div><div style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 4 }}>Export from RVU Wallet and upload</div></div></div>
@@ -36,12 +83,55 @@ function Import({ data, cptMap, upd, setView, showUndo }) {
 
   if (mode === "preview" && parsed) {
     const matched = parsed.entries.filter(e => cptMap[e.cptCode]); const tRVU = parsed.entries.reduce((s, e) => s + creditedRVU(e), 0);
+    const changed = !status && plan.source !== data.entries;
+    const total = plan.add.reduce((sum, e) => sum + creditedRVU(e), 0);
+    const details = e => [
+      (e.modifiers || []).join(", ") || "No modifiers", "base " + e.baseRVU, "adjusted " + String(e.adjustedRVU),
+      isNoCredit(e) ? "no credit" : "credited", e.isCall ? ["Call", entrySiteLabel(e, data.paySites || [])].filter(Boolean).join(" ") : "Private",
+      e.encounterId ? "linked encounter" : "", e.description, e.category
+    ].filter(Boolean).join(" / ");
+    const changePick = (index, pick) => setChoices(prev => ({ ...prev, [index]: pick }));
+    const tPages = Math.ceil(plan.rows.length / PS);
     return (<div className="rvu-readable" style={S.page}><div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}><button onClick={() => { setMode(raw ? "paste" : "choose"); setParsed(null); }} style={{ ...S.backBtn, minHeight: 44 }}>Back</button><h1 style={{ ...S.title, marginBottom: 0 }}>Import Preview</h1></div>
-      {status === 'ok' && <div style={S.successBanner}> Imported {addedCount} procedure{addedCount === 1 ? "" : "s"}{addedCount < parsed.entries.length ? " (" + (parsed.entries.length - addedCount) + " already present, skipped)" : ""}</div>}
-      <div style={{ ...S.card, background: "linear-gradient(135deg, var(--bg-card), var(--bg-inset))", border: "1px solid var(--border-default)" }}><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>{[[parsed.entries.length, "Procedures", "var(--text-bright)"], [tRVU.toFixed(0), "Total wRVUs", "var(--accent-sky)"], [matched.length, "Matched", "var(--accent-green)"]].map(([v, l, c]) => (<div key={l} style={{ textAlign: "center" }}><div style={{ fontSize: 26, fontFamily: "JetBrains Mono", fontWeight: 700, color: c }}>{v}</div><div style={{ fontSize: 10, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: 0.5 }}>{l}</div></div>))}</div></div>
+      {status === "ok" ? <div style={S.successBanner}>Imported {plan.add.length} / Skipped {plan.skipped}</div>
+        : changed ? <div role="alert" style={S.card}>History changed. Review this file again before importing.
+          <button onClick={() => { setChoices({}); setParsed(reviewImport(parsed, data.entries)); setPage(0); }} style={{ ...S.secondaryBtn, width: "100%", marginTop: 8 }}>Review again</button>
+        </div> : <div style={S.card}>
+          <div style={S.cardLabel}>Import plan</div>
+          <div role="status" style={{ color: "var(--text-primary)", fontSize: 14, lineHeight: 1.6 }}>
+            Add {plan.add.length} ({total.toFixed(2)} wRVUs) / Skip {plan.skipped} / Review {plan.pending}
+          </div>
+          <div style={{ color: "var(--text-muted)", fontSize: 12, lineHeight: 1.5, marginTop: 4 }}>
+            Each saved match skips one copy. Extra copies are included. Choose Add separately or Skip when modifiers differ. Saved procedures stay unchanged.
+          </div>
+          {plan.pending > 0 && <button onClick={() => setPage(Math.floor(plan.rows.findIndex(r => !r.pick) / PS))}
+            style={{ ...S.secondaryBtn, width: "100%", marginTop: 8 }}>Show first page needing review</button>}
+        </div>}
+      <div style={{ ...S.card, background: "linear-gradient(135deg, var(--bg-card), var(--bg-inset))", border: "1px solid var(--border-default)" }}><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>{[[parsed.entries.length, "File rows", "var(--text-bright)"], [tRVU.toFixed(2), "File wRVUs", "var(--accent-sky)"], [matched.length, "CPT matches", "var(--accent-green)"]].map(([v, l, c]) => (<div key={l} style={{ textAlign: "center", minWidth: 0, overflowWrap: "anywhere" }}><div style={{ fontSize: 19, fontFamily: "JetBrains Mono", fontWeight: 700, color: c }}>{v}</div><div style={{ fontSize: 10, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: 0.5 }}>{l}</div></div>))}</div></div>
       {parsed.errors.length > 0 && <div style={{ background: "var(--wash-gold-strong)", border: "1px solid rgba(var(--edge-warning-soft-rgb),0.25)", borderRadius: 10, padding: 12, marginBottom: 12 }}><div style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-amber-soft)", marginBottom: 4 }}> Warnings</div>{parsed.errors.slice(0, 6).map((e, i) => <div key={i} style={{ fontSize: 11, color: "var(--accent-amber-pale)", padding: "2px 0" }}>{e}</div>)}</div>}
-      <div style={S.card}><div style={S.cardLabel}>Preview ({parsed.entries.length} rows)</div><div style={{ marginTop: 8, maxHeight: 280, overflowY: "auto", scrollbarWidth: "thin" }}>{pEntries.map((e, i) => (<div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(var(--edge-divider-rgb),0.5)" }}><div style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 12, fontFamily: "JetBrains Mono", color: cptMap[e.cptCode] ? "var(--accent-sky)" : "var(--accent-amber-soft)", fontWeight: 600 }}>{e.cptCode}</span> <span style={{ fontSize: 10, color: "var(--text-dim)" }}>{fmtShort(e.date)}</span><div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.description}</div></div><div style={{ fontSize: 13, fontFamily: "JetBrains Mono", color: "var(--text-primary)", fontWeight: 600, marginLeft: 8 }}>{e.adjustedRVU.toFixed(2)}</div></div>))}</div>{tPages > 1 && <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 8 }}><button onClick={() => setPage(p => Math.max(0, p-1))} className="rvu-action" disabled={page === 0} style={{ ...S.pgBtn, opacity: page === 0 ? 0.3 : 1 }}>Prev</button><span style={{ fontSize: 11, color: "var(--text-dim)", fontFamily: "JetBrains Mono" }}>{page+1}/{tPages}</span><button onClick={() => setPage(p => Math.min(tPages-1, p+1))} className="rvu-action" disabled={page === tPages-1} style={{ ...S.pgBtn, opacity: page === tPages-1 ? 0.3 : 1 }}>Next</button></div>}</div>
-      <div style={{ display: "flex", gap: 8, marginTop: 8 }}><button onClick={() => { setParsed(null); setMode("choose"); setRaw(""); }} style={S.secondaryBtn}>Cancel</button><button onClick={doImport} className="rvu-action" disabled={!parsed.entries.length} style={{ ...S.saveBtn, flex: 2, background: "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))" }}>Import {parsed.entries.length} Procedures</button></div>
+      <div style={S.card}><div style={S.cardLabel}>Preview ({plan.rows.length} rows)</div>
+        <div key={page} style={{ maxHeight: 340, overflowY: "auto", scrollbarWidth: "thin" }}>
+        {plan.rows.slice(page * PS, (page + 1) * PS).map((r, i) => {
+          var n = page * PS + i, e = r.entry;
+          return (<div key={n} style={{ padding: "10px 0", borderBottom: "1px solid var(--border-default)", overflowWrap: "anywhere", lineHeight: 1.5 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-bright)" }}>{n + 1}. {e.date} / {e.cptCode} / {r.pick === "add" ? "Add" : r.pick === "skip" ? "Skip" : "Review"}</div>
+            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{details(e)}</div>
+            {r.kind !== "new" && <div style={{ marginTop: 4, fontSize: 12, color: "var(--text-primary)" }}>
+              {r.kind === "exact" ? "Same date, code, notes and modifiers" : r.kind === "repeat" ? "Extra copy in this file" : "Same date, code and notes, different modifiers"}
+              {r.kept && <div style={{ color: "var(--text-muted)", marginTop: 4 }}>Saved figures kept / {details(r.kept)}</div>}
+              {r.matches.map((s, j) => <div key={j} style={{ marginTop: 4 }}>Saved {j + 1} / {details(s)}</div>)}
+              {!status && !changed && <div role="group" aria-label={"Import row " + (n + 1)} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
+                {["add", "skip"].map(p => <button key={p} aria-pressed={r.pick === p} onClick={() => changePick(n, p)}
+                  style={{ ...S.secondaryBtn, minHeight: 44, minWidth: 64, flex: "1 0 auto", padding: "8px 10px",
+                    border: r.pick === p ? "2px solid var(--accent-sky-soft)" : "1px solid var(--border-default)" }}>
+                  {r.pick === p ? "Selected / " : ""}{p === "add" ? "Add separately" : "Skip"}
+                </button>)}
+              </div>}
+            </div>}
+          </div>);
+        })}</div>
+        {tPages > 1 && <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 8 }}><button onClick={() => setPage(p => Math.max(0, p-1))} className="rvu-action" disabled={page === 0} style={{ ...S.pgBtn, opacity: page === 0 ? 0.3 : 1 }}>Prev</button><span style={{ fontSize: 11, color: "var(--text-dim)", fontFamily: "JetBrains Mono" }}>{page+1}/{tPages}</span><button onClick={() => setPage(p => Math.min(tPages-1, p+1))} className="rvu-action" disabled={page === tPages-1} style={{ ...S.pgBtn, opacity: page === tPages-1 ? 0.3 : 1 }}>Next</button></div>}</div>
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}><button onClick={() => { setParsed(null); setMode("choose"); setRaw(""); }} style={S.secondaryBtn}>Cancel</button><button onClick={doImport} className="rvu-action" disabled={!!status || changed || !parsed.entries.length || plan.pending > 0} style={{ ...S.saveBtn, flex: 2, background: "linear-gradient(135deg, var(--fill-success), var(--fill-success-end))" }}>{plan.pending ? "Review " + plan.pending + " first" : plan.add.length ? "Import " + plan.add.length + (plan.add.length === 1 ? " procedure" : " procedures") : "Done"}</button></div>
     </div>);
   }
   return null;

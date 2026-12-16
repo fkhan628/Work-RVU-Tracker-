@@ -6346,6 +6346,78 @@ if (sb) {
   // today's column order.
   let impHistAst = null;
   try { impHistAst = parser.parse(fs.readFileSync(path.join(JS_DIR, "history.js"), "utf8"), AST_OPTS); } catch (e) {}
+  // A13. Invoke the file parser, review, commit and App's real Undo on
+  // made-up rows. Read the serialized list after the state update.
+  {
+    const src = fs.readFileSync(path.join(JS_DIR, "history.js"), "utf8");
+    const undo = findDeclared(parser.parse(bootAppSrc, AST_OPTS), "doUndo");
+    const head = "Date,CPT,wRVU,Modifier,Notes\n", a = "2026-03-02,47562,10,,XY", b = a.replace(",,", ",-51,");
+    const J = JSON.stringify, noop = () => {};
+    function submit(existing, lines, choices, raced) {
+      const before = J(existing);
+      let writes = 0, action = null;
+      const c = vm.createContext({ data: { entries: existing }, cptMap: impMap, parseImport: sb.parseImport,
+        isNoCredit: sb.isNoCredit, creditedRVU: sb.creditedRVU, noCreditRVU: sb.noCreditRVU, entryCallKey: sb.entryCallKey,
+        importing: { current: null }, undoTimer: { current: null }, status: null, setParsed: p => { c.parsed = p; },
+        setStatus: v => { c.status = v; }, setChoices: noop, setPage: noop, setView: noop, setMode: noop,
+        setAddedCount: noop, setTimeout: noop, setUndoAction: noop, showUndo: a => { action = a; },
+        upd: fn => { writes++; c.data = fn(raced ? { entries: existing.slice() } : c.data); } });
+      for (const name of ["reviewImport", "chooseImport", "doParse", "doImport", "finishImport"]) {
+        const node = findDeclared(impHistAst, name);
+        if (node) c[name] = vm.runInContext("(" + src.slice(node.start, node.end) + ")", c);
+      }
+      c.doParse(typeof lines === "string" ? lines : head + lines.join("\n"));
+      c.plan = c.chooseImport && c.chooseImport(c.parsed, choices || {});
+      c.doImport();
+      if (c.finishImport) { c.finishImport(); c.doImport(); }
+      const saved = JSON.parse(J(c.data.entries)), added = saved.slice(existing.length);
+      const result = { saved, added, writes, status: c.status, plan: c.plan, action, unchanged: J(saved) === before };
+      if (action) {
+        c.undoAction = action;
+        vm.runInContext("(" + bootAppSrc.slice(undo.start, undo.end) + ")()", c);
+        result.undone = J(c.data.entries) === before && J(action.ids) === J(added.map(e => e.id));
+      }
+      return result;
+    }
+    const first = submit([], [a]), prior = first.saved, batch = submit([], [a, b]);
+    const added = submit(prior, [b], { 0: "add" }), skip = submit(prior, [b], { 0: "skip" });
+    const repeats = submit(prior, [a, a]), again = submit(repeats.saved, [a, a]);
+    const blocked = [submit(prior, [b]), submit(batch.saved, [b.replace("-51", "-22")])];
+    const rate = a.replace(",10,", ",11,"), changed = submit(prior, [rate]);
+    const call = [Object.assign({}, prior[0], { noCredit: true, isCall: true, siteId: "gone", siteName: "Old", encounterId: "E" })];
+    const credit = submit(call, [a]), extra = submit(call, [rate], { 0: "add" });
+    const details = findDeclared(impHistAst, "details");
+    const describe = details && vm.runInNewContext("(" + src.slice(details.start, details.end) + ")", {
+      data: { paySites: [{ id: "current", name: "Renamed" }] }, entrySiteLabel: sb.entrySiteLabel, isNoCredit: sb.isNoCredit
+    });
+    const wallet = "Date,Codes,Total Work RVUs\n2026-03-02,47562-51-22,10\n";
+    const old = sb.parseImport(wallet, impMap).entries.map(e => Object.assign({}, e, {
+      description: "Old wording", category: "Old category", baseRVU: 1, adjustedRVU: 1, modifiers: e.modifiers.slice().reverse()
+    }));
+    const drift = submit(old, wallet);
+    const distinct = submit(prior, [a.replace("03-02", "03-03"), a.replace("47562", "44970"), a.replace("XY", "YZ")]);
+    const plain = Object.assign({}, prior[0]); delete plain.modifiers;
+    const missing = submit([plain], [a]), another = submit(prior, [a], { 0: "add" });
+    const race = submit([], [a], {}, true), same = submit(batch.saved, [b, a]);
+    const paid = rows => rows.reduce((sum, e) => sum + sb.creditedRVU(e), 0);
+    check("A13: CSV matches use date, code, notes and sorted modifiers. Review differences, skip changed figures and credit, preserve repeats and Undo",
+      added.plan && added.plan.add.length === 1 && paid(added.saved) === 15 && paid(batch.saved) === 15 &&
+      [first, batch, added, repeats, another, extra, distinct].every(r => r.undone && r.writes === 1 && r.status === "ok" &&
+        J(r.added) === J(r.plan.add) && new Set(r.saved.map(e => e.id)).size === r.saved.length) &&
+      distinct.added.length === 3 && repeats.added.length === 1 && another.added.length === 1 &&
+      blocked.every(r => r.plan.pending === 1 && !r.writes && !r.action && !r.status) &&
+      [skip, again, same, missing, changed, credit, drift].every(r =>
+        !r.writes && !r.action && !r.plan.pending && r.unchanged && r.plan.skipped === r.plan.rows.length) &&
+      [changed, credit, drift].every(r => r.plan.skipped === 1 && r.plan.rows[0].kind === "exact" && r.plan.rows[0].kept) &&
+      old[0].modifiers.length === 2 && J(extra.saved[0]) === J(call[0]) && paid(extra.saved) === 11 &&
+      !race.action && !race.saved.length && race.status !== "ok" &&
+      describe && describe(call[0]).includes("Call Old (deleted)") &&
+      describe({ ...call[0], siteId: "current" }).includes("Call Renamed") &&
+      !describe({ ...call[0], siteId: 9 }).includes("Call Old") &&
+      src.includes("useEffect(finishImport,") && src.includes("plan.pending") && src.includes("plan.add.length"),
+      J({ incremental: paid(added.saved), batch: paid(batch.saved), repeatCount: repeats.saved.length,
+        skipsForRateCreditWallet: [changed, credit, drift].map(r => r.plan && r.plan.skipped) }));
+  }
   const headRow = (ast, fn, name) => { let h = null; const f = ast ? findDeclared(ast, fn) : null; if (f) walk(f, n => { if (!h && n.type === "VariableDeclarator" && n.id && n.id.name === name && n.init && n.init.type === "ArrayExpression" && n.init.elements.length > 0 && n.init.elements.every(x => x && x.type === "StringLiteral")) h = n.init.elements.map(x => x.value); }); return h || []; };
   const SET_HEAD = headRow(settingsAst, "expCSV", "h"), HIST_HEAD = headRow(impHistAst, "exportFiltered", "h"), XL_HEAD = headRow(settingsAst, "doExcelExport", "procHeaders");
   const headsRead = "the export header rows as read from the app (a renamed column must be one CSV import still reads - ADJ_HEADS and detectCols in utils.js - or the app's own files lose these notes): Settings CSV [" + (SET_HEAD.join(",") || "NOT FOUND: const h in expCSV") + "], History CSV [" + (HIST_HEAD.join(",") || "NOT FOUND: var h in exportFiltered") + "], Excel Procedures sheet [" + (XL_HEAD.join(",") || "NOT FOUND: var procHeaders in doExcelExport") + "]";
