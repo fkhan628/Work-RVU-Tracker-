@@ -438,17 +438,46 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
 
   var saveDraft = function() {
     if (savingRef.current || !built || !builtShifts.length) return;
-    savingRef.current = true;
-    var list = builtShifts, old = editOrig, wasFlagged = editFlagged;
-    upd(function(prev) {
-      var l = (prev.payShifts || []).slice();
-      list.forEach(function(ns) {
-        var at = -1;
-        l.forEach(function(s, i) { if (s.id === ns.id) at = i; });
-        if (at === -1) l.push(ns); else l[at] = ns;
+    var list = builtShifts, old = editOrig;
+    // A cached builder can still give two new rows the same id. Refuse the
+    // whole batch before closing the form. Only an edit may replace a row.
+    var fits = function(rows) {
+      var ids = new Set(rows.map(function(s) { return s.id; }));
+      if (old) {
+        if (list[0].id !== old.id || rows.indexOf(old) === -1 || rows.filter(function(s) { return s.id === old.id; }).length !== 1) return false;
+        ids.delete(old.id);
+      }
+      return list.every(function(s) {
+        if (!s.id || ids.has(s.id)) return false;
+        ids.add(s.id);
+        return true;
       });
-      return { ...prev, payShifts: l };
+    };
+    if (!fits(shifts)) {
+      alert("Shift IDs overlap or the shift has changed. Nothing saved. Check your shifts before trying again.");
+      return;
+    }
+    savingRef.current = { list: list, old: old, wasFlagged: editFlagged };
+    upd(function(prev) {
+      var rows = prev.payShifts || [];
+      if (rows !== shifts && !fits(rows)) return prev;
+      if (!old) return { ...prev, payShifts: rows.concat(list) };
+      var edited = rows.map(function(s) { return s.id === old.id ? list[0] : s; });
+      return { ...prev, payShifts: edited.concat(list.slice(1)) };
     });
+  };
+  // App.upd publishes a new data object even on refusal. Only offer Undo
+  // for the exact objects accepted by the updater, never a competing row.
+  var finishSave = function() {
+    var pending = savingRef.current;
+    if (!pending || !pending.list) return;
+    var list = pending.list, old = pending.old, wasFlagged = pending.wasFlagged;
+    if (!list.every(function(s) { return shifts.indexOf(s) !== -1; })) {
+      savingRef.current = false;
+      alert("Shifts changed before saving. Check your shifts before trying again.");
+      return;
+    }
+    savingRef.current = true;
     var name = list[0].siteName ? " - " + list[0].siteName : "";
     var typeNames = payShiftIsTyped(list[0]) ? list.map(function(s) { return s.rates.shiftType.label; }).join(" + ") : "";
     var extra = old ? list.filter(function(s) { return s.id !== old.id; }).map(function(s) { return s.id; }) : list.map(function(s) { return s.id; });
@@ -460,6 +489,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
     setEditOrig(null);
     setTimeout(function() { savingRef.current = false; }, 400);
   };
+  useEffect(finishSave, [data]);
   var deleteShift = function() {
     if (!editOrig) return;
     var old = editOrig;
@@ -757,7 +787,7 @@ function CallPay({ data, upd, onBack, showComp, toggleComp, showUndo, focus, kee
           <div style={{ display: "flex", gap: 6, flexWrap: types.length > 2 ? "wrap" : "nowrap" }}>
             {types.map(function(t) { return chip(picked.indexOf(t.key) !== -1, t.label + DOT + t.hours + "h" + savedTag(t), function() { pickType(t.key); }, t.key, { minHeight: 44, minWidth: types.length > 2 ? "45%" : 0 }); })}
           </div>
-          {canBoth && types.length > 1 && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>Tap both for a day + night (two shifts).</div>}
+          {canBoth && types.length > 1 && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>{types.length > 2 ? "Pick one or more types. Each saves as a separate shift." : "Tap both for a day + night (two shifts)."}</div>}
           {types.some(function(t) { return !!t.callIn; }) && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>A night is dated by the day it starts (Fri night = Fri).</div>}
           {shiftProbs.map(probLine)}
         </div>

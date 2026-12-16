@@ -316,7 +316,11 @@ the per-file gates below. Run it after EVERY file change.
   summed - payTotalInRange/payMonthTotals count it only in needsType, every
   total (Home, Totals year and months, Settings' card) shows that count,
   and only the user resolves it in Call Pay's "Set Day or Night" form (one
-  shift, or a Day + Night pair through payShiftsFromDraft). Every total
+  shift or several through payShiftsFromDraft). ASSET_V 102 (A5): one
+  shift per selected type in version order. Only the first keeps an edited
+  row's ID and cases. Reserve extra IDs against saved and newly built rows,
+  reject collisions before Save (including with older utils.js), and Undo
+  the whole batch together. No rate or stored shape change. Every total
   shows the Day / Night / Other split (paySplitOut: buckets by type key,
   merged by label, Day, Night, others, Other; whole cents; payBucketInLine
   for the time-in line). Call-in math lives ONLY in utils.js

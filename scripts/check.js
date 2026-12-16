@@ -6889,6 +6889,53 @@ if (sb) {
   // ---- Drafts and writers, feature step 2 (made-up amounts) ----
   const tdraft = (o) => Object.assign({ id: "td1", siteId: "sx2", date: "2026-10-05", callHours: "", hoursSet: false, note: "", events: [], types: ["night"], ciRows: [], id2: "td1-2", savedTrips: [] }, o || {});
   const ctxT = { shifts: [], today: "2026-12-31", sites: [SX2] };
+  // A5: exercise the form's own save and the Undo action it actually emits.
+  {
+    const src = fs.readFileSync(path.join(JS_DIR, "callpay.js"), "utf8");
+    const ast = parser.parse(src, AST_OPTS), save = findDeclared(ast, "saveDraft"), finish = findDeclared(ast, "finishSave");
+    const more = (key, flat) => Object.assign({}, TD, { key, label: key, hours: 2, flat });
+    const types = [TD, Object.assign({}, TN, { flat: 250 }), more("extra", 100), more("fourth", 50)];
+    const site = Object.assign({}, SX2, { rates: [ORIG, Object.assign({}, TV, { shiftTypes: types })] });
+    const J = JSON.stringify, noop = () => {};
+    function build(count, shifts, old) {
+      const d = tdraft({ types: types.slice(0, count).map(t => t.key).reverse() });
+      return sb.payShiftsFromDraft(d, site, old, { shifts, today: ctxT.today, sites: [site] });
+    }
+    function submit(built, shifts, old, queued) {
+      const before = J(shifts);
+      let saved = shifts, undo, warned = false, closed = false, writes = 0;
+      const env = {
+        built, builtShifts: built.shifts, shifts, editOrig: old, editFlagged: !!old,
+        savingRef: { current: false }, payShiftIsTyped: sb.payShiftIsTyped, alert: () => { warned = true; },
+        upd: fn => { writes++; saved = fn({ payShifts: queued || shifts }).payShifts; },
+        showUndo: a => { undo = a; }, setDraft: () => { closed = true; }, formClosed: noop, setEditOrig: noop, setTimeout: noop
+      };
+      vm.runInNewContext("(" + src.slice(save.start, save.end) + ")()", env);
+      env.shifts = saved;
+      if (writes && finish) vm.runInNewContext("(" + src.slice(finish.start, finish.end) + ")()", env);
+      const stopped = warned && !closed && !undo;
+      const late = stopped && writes === 1 && saved === queued;
+      saved = JSON.parse(J(saved));
+      return { saved, undo, late, refused: stopped && !writes && J(saved) === before,
+        restored: writes === 1 && closed && !warned && undo && undo.type === "pay" &&
+          J(sb.payUndoApply(saved, undo)) === before && J(shifts) === before };
+    }
+    const three = build(3, [], null), added = submit(three, [], null);
+    const old = { id: "td1", date: "2026-10-05", siteId: site.id, rates: ORIG, callHours: 12, events: [], cases: 3, keep: 1 };
+    const taken = ["td1-2", "td1-4"].map(id => Object.assign({}, three.shifts[0], { id }));
+    const prev = [taken[0], old, taken[1]], four = build(4, prev, old), edit = submit(four, prev, old);
+    const bad = { shifts: [three.shifts[0], three.shifts[1], three.shifts[1]] };
+    check("A5: save three types, edit to four across occupied IDs, Undo both and block duplicate or occupied IDs",
+      added.restored && J(added.saved) === J(three.shifts) && added.undo.remove.length === 3 &&
+      added.saved.map(s => s.rates.shiftType.key).join() === "day,night,extra" &&
+      added.saved.reduce((n, s) => n + sb.computeShiftPay(s).total, 0) === 1350 && three.total === 1350 &&
+      edit.restored && edit.saved.map(s => s.id).join() === "td1-2,td1,td1-4,td1-3,td1-5,td1-6" &&
+      edit.saved[1].cases === 3 && edit.saved[1].keep === 1 && edit.saved.slice(3).every(s => !("cases" in s) && !("keep" in s)) &&
+      J(four) === J(build(4, prev, old)) && four.total === 1400 && four.problems.some(p => p.code === "dupType") &&
+      submit(bad, [], null).refused && submit(three, [taken[0]], null).refused && submit(three, [old], null).refused &&
+      submit(three, [], null, [taken[0]]).late && /useEffect\(finishSave, \[data\]\)/.test(src),
+      J({ added: added.saved.map(s => s.id), edited: edit.saved.map(s => s.id) }));
+  }
   const codesT = r => r.problems.map(p => p.code + (p.block ? "!" : "") + (p.ev >= 0 ? "@" + p.ev : "") + (p.label ? "[" + p.label + "]" : "")).join(",");
   const bNight0 = sb.payShiftsFromDraft(tdraft(), SX2, null, ctxT), bNight1 = sb.payShiftsFromDraft(tdraft({ ciRows: [{ h: "2", m: "00" }] }), SX2, null, ctxT);
   const bNight3 = sb.payShiftsFromDraft(tdraft({ ciRows: [{ h: "1", m: "00" }, { h: "", m: "45" }, { h: "2", m: "" }] }), SX2, null, ctxT);

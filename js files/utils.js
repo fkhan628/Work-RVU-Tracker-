@@ -3302,8 +3302,8 @@ function payTypedShiftFromDraft(draft, site, orig, ctx, rates, ratesFrom, proble
 // Every shift the form saves, through payShiftFromDraft: one for a legacy
 // draft; for a typed draft one per picked type (draft.types), in version
 // order. The FIRST keeps orig (its id, cases, note and unknown fields); the
-// SECOND is a fresh record with id draft.id2 and no cases, and the two skip
-// each other (and the edited shift) in the duplicate checks. Returns
+// rest are new records with distinct ids and no cases. Only the edited
+// shift can be skipped among existing rows in duplicate checks. Returns
 // { shifts, problems, ratesFrom, total } - total is a whole-cent sum; an
 // empty shifts list means a blocking problem.
 function payShiftsFromDraft(draft, site, orig, ctx) {
@@ -3314,14 +3314,21 @@ function payShiftsFromDraft(draft, site, orig, ctx) {
     return { shifts: one.shift ? [one.shift] : [], problems: one.problems, ratesFrom: one.ratesFrom, total: p1 ? p1.total : 0 };
   }
   var keys = payDraftTypes(draft, rate), out = [], problems = [], ratesFrom = "", cents = 0;
-  var ctx2 = ctx ? { ...ctx, skipIds: [orig && orig.id, draft && draft.id, draft && draft.id2] } : ctx;
+  var ctx2 = ctx ? { ...ctx, skipIds: [orig && orig.id] } : ctx;
   if (!keys.length) {
     var b0 = payShiftFromDraft({ ...draft, type: "" }, site, orig, ctx2);
     return { shifts: [], problems: b0.problems, ratesFrom: b0.ratesFrom, total: 0 };
   }
+  var saved = ctx && Array.isArray(ctx.shifts) ? ctx.shifts : [];
   keys.forEach(function(k, i) {
-    var d = { ...draft, type: k };
-    if (i > 0) { d.id = typeof draft.id2 === "string" && draft.id2 ? draft.id2 : String(draft.id) + "-2"; }
+    // id2 is a suggestion from when the form opened. A now-occupied
+    // suggestion must neither overwrite a row nor hide its duplicate warning.
+    var d = { ...draft, type: k, id2: "" };
+    if (i > 0) {
+      var taken = saved.concat(out);
+      d.id = i === 1 && typeof draft.id2 === "string" && draft.id2 && !taken.some(function(s) { return s && s.id === draft.id2; })
+        ? draft.id2 : payDraftId2(orig ? orig.id : draft.id, taken);
+    }
     var b = payShiftFromDraft(d, site, i === 0 ? orig : null, ctx2);
     ratesFrom = b.ratesFrom || ratesFrom;
     // Shift-level warnings (future, dupFlagged, payNothing) are the same for
