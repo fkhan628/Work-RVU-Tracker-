@@ -6434,6 +6434,14 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const src=fs.readFileSync(path.join(JS_DIR,"styles.js"),"utf8");
+    const active=src.match(/button:active\s*\{([^}]*)\}/g)||[];
+    const scale=active.length&&active[0].match(/scale\(([\d.]+)\)/);
+    const missed=[44,134,288,358,448].filter(w=>w*(1-(scale?Number(scale[1]):1))/2>1);
+    check("Edge: pressing a wide button retains both outer pixels and gives stationary feedback",
+      active.length===1&&active[0]==="button:active { filter: brightness(0.94); }"&&!missed.length,JSON.stringify({active,missed}));
+  }
+  {
     const src=fs.readFileSync(path.join(JS_DIR,"dashboard.js"),"utf8"), ast=parser.parse(src,AST_OPTS);
     const nodes=[];
     walk(ast.program,n=>{

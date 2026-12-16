@@ -1537,6 +1537,10 @@ the per-file gates below. Run it after EVERY file change.
   those buttons and both reminder controls at least 44px tall. Label the
   seven-day backup snooze visibly. Preserve all money masking and ranges.
 
+- ASSET_V 129 (Edge). Keep the button hit area fixed during a press. Use
+  brightness feedback only. Test a stationary tap one pixel inside each edge
+  of a wide button. Card entrance animations remain independent.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

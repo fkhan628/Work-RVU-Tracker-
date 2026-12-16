@@ -311,7 +311,7 @@
     "body.light-mode input[type='date'] { color-scheme: light; }",
     "body.light-mode input[type='month'] { color-scheme: light; }",
     /* --- Button active states --- */
-    "button:active { transform: scale(0.97); }",
+    "button:active { filter: brightness(0.94); }",
   ].join("\n");
   document.head.appendChild(el);
 })();
