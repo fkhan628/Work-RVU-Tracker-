@@ -2660,22 +2660,29 @@ function entryCallKey(e) { return (!!e && typeof e === "object" && e.isCall ? "c
 // Settings "Remove Duplicates" (one rule; check.js tests it): a case is a
 // duplicate only when an earlier case in the list (list order, not date) has
 // the same date, code, modifiers (any order), patient (encounterId), notes
-// AND call fields (entryCallKey: Call/Private, call site, credit). The first
+// AND call fields and saved amounts, without repricing. The first
 // copy is kept, list order is unchanged and no entry is changed. Copies that
 // differ only in their call fields are never merged: mixed counts those
 // cases for the user to check in History. A non-object entry is kept.
 function entryDuplicateScan(entries) {
-  var seen = {}, callSeen = {}, unique = [], removed = [];
+  var seen = {}, callSeen = {}, prices = new Map(), unique = [], removed = [];
   (Array.isArray(entries) ? entries : []).forEach(function(e) {
     if (!e || typeof e !== "object") { unique.push(e); return; }
-    var base = e.date + "|" + e.cptCode + "|" + (Array.isArray(e.modifiers) ? e.modifiers.slice().sort().join(",") : "") + "|" + (e.encounterId || "") + "|" + (e.notes || "");
+    var base = JSON.stringify([e.date, e.cptCode, Array.isArray(e.modifiers) ? e.modifiers.slice().sort() : [],
+      e.encounterId || "", e.notes || ""]);
     var ck = entryCallKey(e);
     callSeen[base] = callSeen[base] === undefined || callSeen[base] === ck ? ck : "mixed";
-    var key = base + "|" + ck;
+    var group = JSON.stringify([base, ck]);
+    var price = JSON.stringify([e.baseRVU, creditedRVU(e), noCreditRVU(e)]);
+    if (!prices.has(group)) prices.set(group, new Set());
+    prices.get(group).add(price);
+    var key = group + price;
     if (seen[key] === true) removed.push(e); else { seen[key] = true; unique.push(e); }
   });
   var mixed = Object.keys(callSeen).filter(function(k) { return callSeen[k] === "mixed"; }).length;
-  return { unique: unique, removed: removed, mixed: mixed };
+  var figures = 0;
+  prices.forEach(function(values) { if (values.size > 1) figures++; });
+  return { unique: unique, removed: removed, mixed: mixed, figures: figures };
 }
 // THE writer of a case's call fields (check.js G8): isCall, siteId + siteName
 // (Call at a CURRENT site; a case's own deleted site keeps its label) and the

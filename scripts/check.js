@@ -9296,6 +9296,20 @@ if (sb) {
     const o2 = Object.assign(lit7("2026-09-20"), { id: "o2", isCall: false, modifiers: ["-22", "-59"], notes: "CD" });       // other notes
     const o3 = Object.assign(lit7("2026-09-20"), { id: "o3", isCall: false, modifiers: ["-22", "-59"], cptCode: "47563" });  // other code
     const DE = [d0, d1, null, a1, d2, a2, n1, a3, n2, o1, o2, o3], deJ = JSON.stringify(DE);
+    {
+      const ten = { ...d0, id:"ten", baseRVU:10, adjustedRVU:10 };
+      const changed = [{baseRVU:12}, {adjustedRVU:12}, {baseRVU:12,adjustedRVU:12}];
+      const keeps = changed.every(fields => {
+        const row = { ...ten, ...fields, id:"other" };
+        return [[ten,row],[row,ten]].every(pair => {
+          const r = sb.entryDuplicateScan(pair.concat([{ ...ten, id:"extra" }]));
+          return JSON.stringify(r.unique) === JSON.stringify(pair) && r.removed.length === 1 && r.removed[0].id === "extra" && r.figures === 1;
+        });
+      });
+      const pipes = sb.entryDuplicateScan([{...ten,encounterId:"A|B",notes:"C"}, {...ten,encounterId:"A",notes:"B|C"}]);
+      check("A8: Remove Duplicates preserves each stored base and adjusted value in either order and respects field boundaries",
+        keeps && pipes.unique.length === 2 && !pipes.removed.length);
+    }
     const ds = sb.entryDuplicateScan(DE);
     const ids = l => l.map(e => e ? e.id : String(e)).join(",");
     const empty = sb.entryDuplicateScan(null);

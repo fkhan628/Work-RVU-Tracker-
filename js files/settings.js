@@ -809,6 +809,8 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     var scan = entryDuplicateScan(data.entries);
     var unique = scan.unique, removed = scan.removed, mixed = scan.mixed;
     var mixedNote = mixed > 0 ? "\n\n" + mixed + " case" + (mixed === 1 ? " is" : "s are") + " logged more than once with a different Call/Private, call site or credit - not removed. Check " + (mixed === 1 ? "it" : "them") + " in History." : "";
+    if (scan.figures) mixedNote += "\n\nSaved wRVUs differ for " + scan.figures +
+      " matching group(s). Each distinct value is kept. Check History.";
     if (removed.length === 0) {
       alert("No duplicates found. (Same-day repeats with different patient initials, notes, Call/Private, call site or credit are not counted as duplicates.)" + mixedNote);
       return;
@@ -818,7 +820,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       return "  " + e.date + "  " + e.cptCode + "  " + (e.adjustedRVU || 0).toFixed(2) + " wRVU" + (e.encounterId ? "  " + e.encounterId : "") + (e.isCall ? "  call" + (site ? " at " + site : "") : "") + (isNoCredit(e) ? "  no credit" : "");
     }).join("\n");
     if (removed.length > 8) preview += "\n  ...and " + (removed.length - 8) + " more";
-    if (confirm("Remove " + removed.length + " duplicate(s)? Exact copies only - same date, code, modifiers, patient, notes, Call/Private, call site and credit.\n\n" + preview + mixedNote)) {
+    if (confirm("Remove " + removed.length + " duplicate(s)? Exact copies only - same date, code, modifiers, patient, notes, Call/Private, call site, credit, base and adjusted wRVUs.\n\n" + preview + mixedNote)) {
       upd(function(prev) { return { ...prev, entries: unique }; });
       if (showUndo) showUndo({ type: "delete", entries: removed, message: "Removed " + removed.length + " duplicate(s)" });
     }

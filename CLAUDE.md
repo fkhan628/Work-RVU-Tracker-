@@ -405,7 +405,9 @@ the per-file gates below. Run it after EVERY file change.
   warns instead (first, or second when the wRVU note below is there). Remove Duplicates (utils.js entryDuplicateScan)
   keys on the call fields - Call/Private, call site and credit
   (entryCallKey) - and reports same-case copies that differ only in
-  them. Each "Logged, no credit"
+  them. A8 (ASSET_V 115) also requires matching stored base and adjusted
+  figures. Keep each differing value and report the group. Never recalculate
+  historical modifiers for this comparison. Each "Logged, no credit"
   line opens History on its No credit chip with the same range (App's
   one-shot historyPreset; utils.js fiscalYearBoundsYMD/monthBoundsYMD);
   the chip shows only when something is flagged, and History's filtered
