@@ -6359,6 +6359,18 @@ if (sb) {
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
   {
+    const rows = ["Modifier", "Mods", "Mod"].map(h => sb.parseImport("Date,Code," + h +
+      ",Notes,Adjusted RVUs\n2026-03-02,47562,-51,XY,5", impMap));
+    const own = sb.parseImport("Date,Code,wRVU,Modifiers,Notes,Adj RVUs\n2026-03-02,47562,10,-51,XY,5", impMap);
+    const w = sb.parseImport('Date,Codes,Total Work RVUs,Total Adjusted Work RVUs\n2026-03-02,"47562, 44970-51",1,1', impMap);
+    const saved = JSON.parse(JSON.stringify(own.entries));
+    check("A12: Code plus separate modifiers keeps notes, base and modifiers. Wallet keeps multiple codes",
+      rows.every(p => p.entries.length === 1 && p.entries[0].notes === "XY" && p.entries[0].modifiers.join() === "-51" &&
+        p.entries[0].adjustedRVU === sb.calcAdj(impMap["47562"].wRVU, ["-51"])) &&
+      saved.length === 1 && saved[0].adjustedRVU === 5 && saved[0].notes === "XY" &&
+      w.entries.length === 2 && w.entries[1].modifiers.join() === "-51", JSON.stringify(saved));
+  }
+  {
     const note = 'AB "x"\r\n\r\n2026-03-03,47562,10,-51,note';
     const csv = "Date,CPT,wRVU,Modifier,Notes,Credit\r\n2026-03-02,47562,10,," + sb.csvField(note) + ",No credit\r\n";
     const p = sb.parseImport(csv, impMap), saved = JSON.parse(JSON.stringify(p.entries));

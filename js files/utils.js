@@ -4828,13 +4828,11 @@ function parseImport(text, cptMap) {
     if (h === 'totaladjustedworkrvus' || h === 'adjustedrvus' || h === 'adjrvus') adjRvuCol = i;
   });
 
-  // Check if this looks like RVU Wallet format
-  if (codesCol >= 0 && (rvuCol >= 0 || adjRvuCol >= 0)) {
-    isRVUWallet = true;
-  }
-
-  // Also try generic column detection
   const mapping = detectCols(headers);
+  // A singular Code with a separate modifier column is one case per
+  // record. An adjusted column alone does not turn it into a Wallet row.
+  var separate = hNorm[codesCol] === "code" && mapping.modifier >= 0;
+  isRVUWallet = !separate && codesCol >= 0 && (rvuCol >= 0 || adjRvuCol >= 0);
 
   if (isRVUWallet) {
     // RVU Wallet parser - handles multi-code rows with inline modifiers

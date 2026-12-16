@@ -1455,6 +1455,10 @@ the per-file gates below. Run it after EVERY file change.
   chooses the delimiter. Preserve commas in tab cells and bare quotes
   inside words. Reject an unclosed quote before offering a partial file.
 
+- A12 (ASSET_V 110). Singular Code with a mapped modifier column
+  uses the generic importer, even beside Adjusted RVUs. Keep Wallet
+  multi-code rows and inline modifiers on their existing path.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
