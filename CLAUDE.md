@@ -1039,7 +1039,11 @@ the per-file gates below. Run it after EVERY file change.
   file can be selected again. App skips its save effect only for the exact
   replacement object, so a later edit saves and the fifth-save rule holds.
   With older App or utils, new Settings asks for reload before restoring.
-- Backups: the file text IS the clipboard code (one builder, settings.js
+- Backups (A22, ASSET_V 118). Download File starts a download. Only
+  I have the file records it. Leaving More, Cancel, data edits and
+  download errors leave the stamp alone. Save / Share stamps on success,
+  copy stamps on successful copy and recovery files never stamp.
+  The file text IS the clipboard code (one builder, settings.js
   buildBackupCode). "Restore from File..." and a pasted code share
   restoreFromText -> finishRestore (a bad PIN asks once for the backup's
   PIN; a payload that cannot be decoded - crypto.js "Invalid encrypted

@@ -2840,7 +2840,7 @@ function paintDeclaration(line) {
 
   // 5f-26. Only the two category chip declarations in the values editor stay compact.
   const more = srcs["settings.js"];
-  if (moreButtons !== 58 || moreChips !== 2) moreIssues.push(moreButtons + " buttons, " + moreChips + " chip declarations");
+  if (moreButtons !== 59 || moreChips !== 2) moreIssues.push(moreButtons + " buttons, " + moreChips + " chip declarations");
   if (!more.includes('<button onClick={openRow} aria-expanded={isOpen}') ||
       !more.includes('aria-pressed={isMe}') || !more.includes('aria-label={"Remove partner " + nm}') ||
       !more.includes('aria-label={"Delete template " + t.name}')) moreIssues.push("month or roster actions");
@@ -9376,6 +9376,34 @@ if (sb) {
     // with a 7-day snooze): junk-proof parse, writes only to the stamp key,
     // safe when storage throws, and the due rule by local string dates.
     const J = o => JSON.stringify(o);
+    {
+      const ast = parser.parse(settingsSrc,AST_OPTS), noop = () => {}, original = sb.localStorage;
+      const simulate = (action, recoveryFile) => {
+        const mem = {}, writes = [];
+        sb.localStorage = {getItem:k => mem[k] || null, setItem:(k,v) => {writes.push(k); mem[k]=v;}};
+        const c = vm.createContext({ backupFile:{name:"sample.txt",text:"sample",count:3}, recoveryFile, Blob,
+          setBackupFile:f => { c.backupFile = f; }, setBackupWarn:noop, setBackupStatus:s=>{c.status=s;},
+          downloadBlob:() => {if (action === "error") throw Error("failed");}, setTimeout:noop,
+          todayLocal:() => "2026-12-15", markBackupSaved:sb.markBackupSaved, setBackupStamp:noop });
+        const click = k => {
+          const n = findDeclared(ast,k);
+          if (n) vm.runInContext("(" + settingsSrc.slice(n.start,n.end) + ")()",c);
+        };
+        click("downloadBackupFile");
+        const start = writes.length;
+        if (action === "leave") c.backupFile = null;
+        if (action !== "start") click("confirmBackupFile");
+        return { start, writes, file:!!c.backupFile, stamp:sb.readBackupStamp(), status:c.status };
+      };
+      try {
+        const a = simulate("start"), b = simulate("confirm"), leave = simulate("leave"), err = simulate("error");
+        check("A22: download waits for file confirmation, leaving, errors and recovery downloads never stamp",
+          a.file && !a.start && !b.start && b.writes.length === 1 && b.stamp.how === "file" &&
+          b.stamp.date === "2026-12-15" && !b.file && b.status === "Backup file saved (3 procedures)." &&
+          !leave.writes.length && !err.writes.length && err.file && !simulate("confirm",true).writes.length &&
+          settingsSrc.includes("onClick={confirmBackupFile}") && settingsSrc.includes("I have the file"), J({a,b}));
+      } finally { sb.localStorage = original; }
+    }
     const realLSb = sb.localStorage;
     const EMPTY = J({ date: "", how: "", snooze: "" });
     let parseOk = false, seqOk = false, throwOk = false, seq = [], writesB = [];

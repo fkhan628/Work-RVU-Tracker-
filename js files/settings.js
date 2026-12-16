@@ -176,11 +176,24 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     if (!bf) return;
     try {
       downloadBlob(new Blob([bf.text], { type: "text/plain" }), bf.name);
-      if (!recoveryFile) setBackupStamp(markBackupSaved("file", todayLocal()));
+      if (!recoveryFile) {
+        setBackupFile({ ...bf, started: true });
+        setBackupStatus(""); setBackupWarn(false);
+        return;
+      }
       setBackupFile(null); setBackupWarn(false);
-      setBackupStatus(recoveryFile ? "Recovery file downloaded." : "Backup file downloaded (" + bf.name + ").");
+      setBackupStatus("Recovery file downloaded.");
       setTimeout(function() { setBackupStatus(""); }, 5000);
     } catch(e) { setBackupStatus(recoveryFile ? "Download failed. Retry or use Save / Share File if available." : "Download failed. Use Copy Encrypted Backup instead."); setBackupWarn(true); }
+  };
+
+  var confirmBackupFile = function() {
+    var bf = backupFile;
+    if (!bf || !bf.started || recoveryFile) return;
+    setBackupStamp(markBackupSaved("file", todayLocal()));
+    setBackupFile(null); setBackupWarn(false);
+    setBackupStatus("Backup file saved (" + bf.count + " procedures).");
+    setTimeout(function() { setBackupStatus(""); }, 5000);
   };
 
   var doShare = function() {
@@ -1235,6 +1248,12 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.5 }}>{bf.count + " procedures, " + bf.shifts + " call-pay shift" + (bf.shifts === 1 ? "" : "s") + ", " + bf.kb + " KB. Choose Save to Files - iCloud Drive is best."}</div>
           {shareOk && <button onClick={shareBackupFile} style={{ ...S.secondaryBtn, width: "100%", marginTop: 8, minWidth: 44, minHeight: 44, color: "var(--accent-sky)", borderColor: "rgba(var(--edge-primary-rgb),0.3)" }}>Save / Share File</button>}
           {showDl && <button onClick={downloadBackupFile} style={{ ...S.secondaryBtn, width: "100%", marginTop: 8, minWidth: 44, minHeight: 44 }}>Download File</button>}
+          {bf.started && <div style={{ marginTop: 8, overflowWrap: "anywhere" }}>
+            <div role="status" style={{ color: "var(--text-primary)", fontSize: 13, lineHeight: 1.5 }}>
+              Download started ({bf.name}). When the file is in your Files or Downloads, tap I have the file.
+            </div>
+            <button onClick={confirmBackupFile} style={{ ...S.saveBtn, width: "100%", marginTop: 8, minHeight: 44, minWidth: 44 }}>I have the file</button>
+          </div>}
           <button onClick={function() { setBackupFile(null); }} style={{ ...S.linkBtn, display: "block", width: "100%", marginTop: 6, minWidth: 44, minHeight: 44 }}>Cancel</button>
         </div>);
       })()}
