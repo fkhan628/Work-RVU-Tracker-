@@ -1495,7 +1495,9 @@ function Compare(_ref) {
       setEditMonth(e.target.value);
     },
     style: _objectSpread(_objectSpread({}, S.dateInput), {}, {
-      width: "100%"
+      width: "100%",
+      WebkitAppearance: "none",
+      appearance: "none"
     })
   })), /*#__PURE__*/React.createElement("div", {
     style: {

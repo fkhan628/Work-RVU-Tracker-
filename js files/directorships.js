@@ -124,7 +124,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
           {chip(f.date === today, "Today" + DOT + dayName(today), function() { set({ date: today }); }, "t", { flex: 1, textAlign: "center" })}
           {chip(f.date === yday, "Yesterday" + DOT + dayName(yday), function() { set({ date: yday }); }, "y", { flex: 1, textAlign: "center" })}
         </div>
-        <input type="date" value={f.date} onChange={function(e) { set({ date: e.target.value }); }} style={{ ...S.dateInput, marginTop: 6, width: "100%", boxSizing: "border-box" }} />
+        <input type="date" value={f.date} onChange={function(e) { set({ date: e.target.value }); }} style={{ ...S.dateInput, marginTop: 6, width: "100%", boxSizing: "border-box", WebkitAppearance: "none", appearance: "none" }} />
         {isYMD(f.date) && f.date > today && <div style={{ fontSize: 11, color: amber, marginTop: 4 }}>Dated in the future - it can't be on a form until then.</div>}
         {isYMD(f.date) && !screen && f.date.slice(0, 7) !== ym && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>{"Saves to " + dirMonthLabel(f.date.slice(0, 7))}</div>}
 
@@ -269,7 +269,7 @@ function Directorships({ data, upd, onBack, showComp, toggleComp, showUndo, dirM
               </button>
             </div>
             {open && <div style={{ padding: "4px 0 10px 30px" }}>
-              <input type="date" value={r.date} onChange={function(e) { setRow({ date: e.target.value }); }} style={{ ...S.dateInput, width: "100%", boxSizing: "border-box" }} />
+              <input type="date" value={r.date} onChange={function(e) { setRow({ date: e.target.value }); }} style={{ ...S.dateInput, width: "100%", boxSizing: "border-box", WebkitAppearance: "none", appearance: "none" }} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 6 }}>
                 {DIR_QUICK_MIN.map(function(m) { return chip(r.minutes === m, dirFmtHM(m), function() { setRow({ minutes: m }); }, "m" + m, { textAlign: "center", fontFamily: "JetBrains Mono" }); })}
               </div>

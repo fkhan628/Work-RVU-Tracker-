@@ -3549,7 +3549,7 @@ function paintDeclaration(line) {
       !patient || patient.flex !== "1 1 6.25rem" || patient.minWidth !== 0) bad.push("date and initials layout");
   ["log", "history"].forEach(name => {
     const src = readStyleFile(name);
-    if (!/<div style=\{S\.caseFields\}>\s*<div style=\{S\.caseDate\}>[^\n]*<input type="date"[^\n]*style=\{\{ \.\.\.S\.dateInput, width: "100%", padding: "10px" \}\}/.test(src) ||
+    if (!/<div style=\{S\.caseFields\}>\s*<div style=\{S\.caseDate\}>[^\n]*<input type="date"[^\n]*style=\{\{ \.\.\.S\.dateInput, width: "100%", padding: "10px", WebkitAppearance: "none", appearance: "none" \}\}/.test(src) ||
         !/<div style=\{S\.casePatient\}>[^\n]*placeholder="Initials" style=\{S\.searchInput\}/.test(src)) bad.push(name);
   });
   check("5f-21a: shared fields at least 16px and 44px tall, 18px numbers, visible focus and wrapping Log and History dates", bad.length === 0, bad.join(", "));
@@ -3627,6 +3627,42 @@ function paintDeclaration(line) {
         !source.includes("{older.length > 0 && <select")) yearFields.push(name + " year row");
   }
   check("5f-21g: Home and Compare Older selects use full-size fields beside compact wrapping year chips", !yearFields.length, yearFields.join(", "));
+
+  // 5f-21i (ASSET_V 131). iOS gives a native date, month or time control
+  // content-box sizing and its own minimum height, so a field sized to its
+  // row (width 100% or a flex basis) adds its padding and border to that
+  // width and runs into its neighbour (Log's Date ran under Patient ID).
+  // Such a field turns the native look off. A field of natural width keeps
+  // it, since without it an empty one could shrink.
+  {
+    const temporal = ["date", "month", "time", "datetime-local", "week"];
+    const issues = [];
+    let filled = 0, natural = 0;
+    if ("appearance" in s.dateInput || "WebkitAppearance" in s.dateInput) issues.push("S.dateInput sets appearance");
+    for (const name of ["log", "history", "compare", "directorships", "analytics", "callpay", "settings", "dashboard", "acute", "app"]) {
+      walk(parser.parse(readStyleFile(name), AST_OPTS), n => {
+        if (n.type !== "JSXOpeningElement" || n.name.name !== "input") return;
+        const attr = k => n.attributes.find(a => a.type === "JSXAttribute" && a.name.name === k);
+        const type = attr("type");
+        if (!type || !temporal.includes(litValue(type.value))) return;
+        const style = attr("style"), e = style && style.value && style.value.expression;
+        const keys = {};
+        if (e && e.type === "ObjectExpression") e.properties.forEach(p => {
+          if (p.type === "ObjectProperty") keys[p.key.name || litValue(p.key)] = litValue(p.value);
+        });
+        const off = keys.WebkitAppearance === "none" && keys.appearance === "none";
+        if (keys.width === "100%" || "flex" in keys) {
+          filled++;
+          if (!off) issues.push(name + ":" + n.loc.start.line + " fills its row with the native look");
+        } else {
+          natural++;
+          if ("WebkitAppearance" in keys || "appearance" in keys) issues.push(name + ":" + n.loc.start.line + " natural width without the native look");
+        }
+      });
+    }
+    if (filled !== 8 || natural !== 6) issues.push(filled + " filled and " + natural + " natural fields, expected 8 and 6");
+    check("5f-21i: date, month and time fields that fill their row turn off iOS's native sizing; natural-width ones keep it", !issues.length, issues.join(", "));
+  }
 }
 
 // 2b. ASCII only in scripts/*.js too (the same CLAUDE.md rule; test

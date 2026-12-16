@@ -712,7 +712,7 @@ function Compare({ data, upd, setView, showComp, toggleComp }) {
       <div style={S.cardLabel}>{editRow ? "Edit Month" : "Add Month"}</div>
       <div style={S.fieldGroup}>
         <label style={S.fieldLabel}>Month</label>
-        <input type="month" value={editMonth} onChange={function(e) { setEditMonth(e.target.value); }} style={{ ...S.dateInput, width: "100%" }} />
+        <input type="month" value={editMonth} onChange={function(e) { setEditMonth(e.target.value); }} style={{ ...S.dateInput, width: "100%", WebkitAppearance: "none", appearance: "none" }} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <div style={S.fieldGroup}>

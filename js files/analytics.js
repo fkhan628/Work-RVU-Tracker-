@@ -646,7 +646,7 @@ function Analytics({ data, db, setView, showComp, toggleComp, openHistory }) {
     {showSummary && <div style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.25)" }}>
       <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
         <span style={S.cardLabel}>Monthly Report</span>
-        <input type="month" value={summaryMonth} onChange={function(e) { if (e.target.value) setSummaryMonth(e.target.value); }} style={{ ...S.dateInput, flex: "1 1 13rem", padding: "6px 8px" }} />
+        <input type="month" value={summaryMonth} onChange={function(e) { if (e.target.value) setSummaryMonth(e.target.value); }} style={{ ...S.dateInput, flex: "1 1 13rem", padding: "6px 8px", WebkitAppearance: "none", appearance: "none" }} />
       </label>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12 }}><div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-bright)" }}>{summaryMonthName(summaryMonth)}</div><CompEye showComp={showComp} toggleComp={toggleComp} /></div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>

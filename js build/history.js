@@ -1556,7 +1556,9 @@ function History(_ref4) {
       },
       style: _objectSpread(_objectSpread({}, S.dateInput), {}, {
         width: "100%",
-        padding: "10px"
+        padding: "10px",
+        WebkitAppearance: "none",
+        appearance: "none"
       })
     }), !editDateOk && /*#__PURE__*/React.createElement("div", {
       style: {
@@ -2353,7 +2355,9 @@ function History(_ref4) {
       display: "block",
       width: "100%",
       marginTop: 4,
-      padding: "6px 8px"
+      padding: "6px 8px",
+      WebkitAppearance: "none",
+      appearance: "none"
     })
   })), /*#__PURE__*/React.createElement("label", {
     style: _objectSpread(_objectSpread({}, S.fieldLabel), {}, {
@@ -2371,7 +2375,9 @@ function History(_ref4) {
       display: "block",
       width: "100%",
       marginTop: 4,
-      padding: "6px 8px"
+      padding: "6px 8px",
+      WebkitAppearance: "none",
+      appearance: "none"
     })
   })))), /*#__PURE__*/React.createElement("div", {
     role: "group",

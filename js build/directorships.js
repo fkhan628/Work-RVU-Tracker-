@@ -415,7 +415,9 @@ function Directorships(_ref) {
       style: _objectSpread(_objectSpread({}, S.dateInput), {}, {
         marginTop: 6,
         width: "100%",
-        boxSizing: "border-box"
+        boxSizing: "border-box",
+        WebkitAppearance: "none",
+        appearance: "none"
       })
     }), isYMD(f.date) && f.date > today && /*#__PURE__*/React.createElement("div", {
       style: {
@@ -900,7 +902,9 @@ function Directorships(_ref) {
         },
         style: _objectSpread(_objectSpread({}, S.dateInput), {}, {
           width: "100%",
-          boxSizing: "border-box"
+          boxSizing: "border-box",
+          WebkitAppearance: "none",
+          appearance: "none"
         })
       }), /*#__PURE__*/React.createElement("div", {
         style: {

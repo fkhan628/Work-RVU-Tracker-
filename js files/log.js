@@ -790,7 +790,7 @@ function LogProc({ data, db, cptMap, categories, upd, setView, showUndo, openCal
 
 
     <div style={S.caseFields}>
-      <div style={S.caseDate}><div style={S.fieldGroup}><label style={S.fieldLabel}>Date</label><input type="date" value={date} onChange={function(e) { setDate(e.target.value); }} style={{ ...S.dateInput, width: "100%", padding: "10px" }} />
+      <div style={S.caseDate}><div style={S.fieldGroup}><label style={S.fieldLabel}>Date</label><input type="date" value={date} onChange={function(e) { setDate(e.target.value); }} style={{ ...S.dateInput, width: "100%", padding: "10px", WebkitAppearance: "none", appearance: "none" }} />
         <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
           {[["Today", todayLocal()], ["Yesterday", addDaysYMD(todayLocal(), -1)]].map(function(c) {
             var on = date === c[1];

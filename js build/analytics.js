@@ -1747,7 +1747,9 @@ function Analytics(_ref) {
     },
     style: _objectSpread(_objectSpread({}, S.dateInput), {}, {
       flex: "1 1 13rem",
-      padding: "6px 8px"
+      padding: "6px 8px",
+      WebkitAppearance: "none",
+      appearance: "none"
     })
   })), /*#__PURE__*/React.createElement("div", {
     style: {

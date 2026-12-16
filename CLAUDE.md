@@ -1555,6 +1555,14 @@ page still loads the original JSX sources and its own pinned compiler.
   brightness feedback only. Test a stationary tap one pixel inside each edge
   of a wide button. Card entrance animations remain independent.
 
+- ASSET_V 131 (iOS dates). iOS gives a native date, month or time field
+  content-box sizing and its own minimum height, so a field with width 100%
+  or a flex basis grew by its padding and border (Log's Date ran under
+  Patient ID). The eight fields that fill their row set WebkitAppearance and
+  appearance to none. The six of natural width keep the native look, so an
+  empty one cannot shrink. Never put appearance in S.dateInput (5f-21i).
+  Desktop browsers cannot show this; check it on an iPhone.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is

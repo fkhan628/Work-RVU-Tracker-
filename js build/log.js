@@ -1482,7 +1482,9 @@ function LogProc(_ref) {
     },
     style: _objectSpread(_objectSpread({}, S.dateInput), {}, {
       width: "100%",
-      padding: "10px"
+      padding: "10px",
+      WebkitAppearance: "none",
+      appearance: "none"
     })
   }), /*#__PURE__*/React.createElement("div", {
     style: {

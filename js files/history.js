@@ -624,7 +624,7 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}><button onClick={cancelEdit} style={{ ...S.backBtn, minHeight: 44 }}>Back</button><h1 style={{ ...S.title, marginBottom: 0 }}>{isAddMode ? "Add Procedure" : "Edit Procedure"}</h1></div>
       {isAddMode && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: -10, marginBottom: 12 }}>Adding to this encounter - date, patient, call status and call site are carried over. Pick the CPT code below.</div>}
       <div style={S.caseFields}>
-        <div style={S.caseDate}><div style={S.fieldGroup}><label style={S.fieldLabel}>Date</label><input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} style={{ ...S.dateInput, width: "100%", padding: "10px" }} />{!editDateOk && <div style={{ fontSize: 11, color: "var(--accent-amber)", marginTop: 4 }}>Pick a valid date</div>}</div></div>
+        <div style={S.caseDate}><div style={S.fieldGroup}><label style={S.fieldLabel}>Date</label><input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} style={{ ...S.dateInput, width: "100%", padding: "10px", WebkitAppearance: "none", appearance: "none" }} />{!editDateOk && <div style={{ fontSize: 11, color: "var(--accent-amber)", marginTop: 4 }}>Pick a valid date</div>}</div></div>
         <div style={S.casePatient}><div style={S.fieldGroup}><label style={S.fieldLabel}>Patient ID</label><input type="text" value={editPatient} onChange={function(e) { var v = e.target.value; var r = notesForInitials(editNotes, editPatient, v, editNotesLinked.current); editNotesLinked.current = r.linked; setEditPatient(v); setEditNotes(r.notes); }} placeholder="Initials" style={S.searchInput} /></div></div>
       </div>
       <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
@@ -769,8 +769,8 @@ function History({ data, db, cptMap, categories, upd, setView, showUndo, history
         { id: "custom", label: "Custom" }
       ].map(function(r) { return <button key={r.id} onClick={function() { setDateRange(r.id); }} style={filterChip(dateRange === r.id)}>{r.label}</button>; })}</div>
       {dateRange === "custom" && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
-        <label style={{ ...S.fieldLabel, flex: "1 1 10.75rem", minWidth: 0, marginBottom: 0 }}>From<input type="date" value={customStart} onChange={function(e) { setCustomStart(e.target.value); }} style={{ ...S.dateInput, display: "block", width: "100%", marginTop: 4, padding: "6px 8px" }} /></label>
-        <label style={{ ...S.fieldLabel, flex: "1 1 10.75rem", minWidth: 0, marginBottom: 0 }}>To<input type="date" value={customEnd} onChange={function(e) { setCustomEnd(e.target.value); }} style={{ ...S.dateInput, display: "block", width: "100%", marginTop: 4, padding: "6px 8px" }} /></label>
+        <label style={{ ...S.fieldLabel, flex: "1 1 10.75rem", minWidth: 0, marginBottom: 0 }}>From<input type="date" value={customStart} onChange={function(e) { setCustomStart(e.target.value); }} style={{ ...S.dateInput, display: "block", width: "100%", marginTop: 4, padding: "6px 8px", WebkitAppearance: "none", appearance: "none" }} /></label>
+        <label style={{ ...S.fieldLabel, flex: "1 1 10.75rem", minWidth: 0, marginBottom: 0 }}>To<input type="date" value={customEnd} onChange={function(e) { setCustomEnd(e.target.value); }} style={{ ...S.dateInput, display: "block", width: "100%", marginTop: 4, padding: "6px 8px", WebkitAppearance: "none", appearance: "none" }} /></label>
       </div>}
     </div>
 
