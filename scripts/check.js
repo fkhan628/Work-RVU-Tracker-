@@ -2,7 +2,7 @@
 // =======================================================================
 // RVU Tracker regression smoke check.
 // Run after EVERY code change:  node scripts/check.js
-// Guards the CLAUDE.md invariants of the no-build Babel-standalone app.
+// Guards the source, compiled scripts and load order described in CLAUDE.md.
 // Exits 1 on any failure.
 // =======================================================================
 const fs = require("fs");
@@ -161,7 +161,7 @@ const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
 
 // 4b. Atomic deploy set + loader structure. index.html carries TWO literal
 // arrays: `plain` (classic scripts, execute during parse - must stay
-// JSX-free) and `js` (text/babel). Every js file on disk must appear in
+// JSX-free) and `js` (precompiled). Every js file on disk must appear in
 // exactly one array, the plain set is pinned (a JSX file drifting into it
 // is a white screen; utils/styles drifting out doubles their execution),
 // and the hand-bumped ASSET_V constant must exist - it is the deploy cache
@@ -181,11 +181,29 @@ if (plainArrMatch && jsArrMatch) {
   check("every js file on disk is in a load array", unlisted.length === 0, "unlisted: " + unlisted.join(", "));
   const dup = loadNames.filter((n, i) => loadNames.indexOf(n) !== i);
   check("no file in both load arrays", dup.length === 0, "duplicated: " + dup.join(", "));
-  const EXPECTED_PLAIN = ["cpt-data", "crypto", "styles", "utils"];
-  check("plain set is exactly crypto/cpt-data/utils/styles", plainNames.slice().sort().join(",") === EXPECTED_PLAIN.join(","), "got: " + plainNames.join(", "));
+  const EXPECTED_PLAIN = ["crypto", "cpt-data", "utils", "styles"];
+  const EXPECTED_JS = ["dashboard", "log", "analytics", "history", "compare", "acute", "callpay", "settings", "directorships", "app"];
+  check("plain scripts load in order, then the ten compiled views with app last",
+    plainNames.join() === EXPECTED_PLAIN.join() && babelNames.join() === EXPECTED_JS.join(), loadNames.join());
+  const pkg = require("../package.json");
+  check("B8: pinned local compiler and build command", pkg.scripts.build === "node scripts/build.js" &&
+    pkg.devDependencies["@babel/standalone"] === "7.26.10");
+  const drift = [];
+  try {
+    const build = require("./build.js");
+    const expected = build.compile();
+    if (Array.from(expected.keys()).join() !== EXPECTED_JS.map(n => n + ".js").join()) drift.push("wrong compile list");
+    const actual = fs.existsSync(build.output) ? fs.readdirSync(build.output, { withFileTypes: true }) : [];
+    for (const f of actual) if (!expected.has(f.name) || !f.isFile()) drift.push("unexpected " + f.name);
+    for (const [file, bytes] of expected) {
+      if (!actual.some(f => f.name === file && f.isFile())) drift.push("missing " + file);
+      else if (!fs.readFileSync(path.join(build.output, file)).equals(bytes)) drift.push("stale " + file);
+    }
+  } catch (e) { drift.push(e.message); }
+  check("B8: js build has exactly the freshly compiled files (npm run build)", !drift.length, drift.join(", "));
   check("index.html defines hand-bumped ASSET_V", /var ASSET_V = "[^"]+"/.test(html));
   // Every local URL takes its ?v= from that ONE constant (the preload, the
-  // plain loader, the Babel loader): a typed ?v= would pin a file to an old
+  // plain loader, the compiled loader): a typed ?v= would pin a file to an old
   // build or fetch the data file twice. And the constant never goes back
   // below the build whose modifier table check.js pins (MODS_PIN, ASSET_V
   // 72): raise this floor together with that table.
@@ -197,7 +215,7 @@ if (plainArrMatch && jsArrMatch) {
   // is not there, and a comment may speak of ?v= in any words.
   const STAMPS = [["the cpt-data.js preload line", "<script>document.write('<link rel=\"preload\" href=\"js%20files/cpt-data.js?v=' + ASSET_V + '\" as=\"script\">');</script>"],
     ["the plain loader line", "document.write('<script src=\"js%20files/' + f + '.js?v=' + ASSET_V + '\"><\\/script>');"],
-    ["the Babel loader line", "document.write('<script type=\"text/babel\" src=\"js%20files/' + f + '.js?v=' + ASSET_V + '\"><\\/script>');"]];
+    ["the compiled loader line", "document.write('<script src=\"js%20build/' + f + '.js?v=' + ASSET_V + '\"><\\/script>');"]];
   const blankOut = t => t.replace(/[^\r\n]/g, " ");
   const htmlCode = html.replace(/<!--[\s\S]*?-->/g, m => blankOut(m)).replace(/<script>([\s\S]*?)<\/script>/g, (all, s) => { try { return "<script>" + parser.parse(s, { sourceType: "script" }).comments.reduce((t, c) => t.slice(0, c.start) + blankOut(t.slice(c.start, c.end)) + t.slice(c.end), s) + "</script>"; } catch (e) { return all; } });
   const vNow = parseInt((/var ASSET_V = "([^"]+)"/.exec(html) || [])[1], 10);
@@ -205,6 +223,20 @@ if (plainArrMatch && jsArrMatch) {
   htmlCode.split("\n").forEach((l, i) => { if (STAMPS.reduce((t, s) => t.split(s[1]).join(""), l).indexOf("?v=") !== -1) stampBad.push("line " + (i + 1) + " holds a ?v= that is not one of the three stamps: " + l.trim().slice(0, 140)); });
   if (!(vNow >= 72)) stampBad.push("ASSET_V is " + vNow + ", want 72 or later");
   check("index.html stamps its three local script URLs from ASSET_V (no typed ?v=), and ASSET_V is 72 or later", stampBad.length === 0, stampBad.join(" | "));
+  // Exercise the last inline loader with a fresh stamp. Verify the tag type,
+  // directory, execution order and app.js position, without loading any URL.
+  const last = html.lastIndexOf("<script>");
+  const loader = /^<script>([\s\S]*?)<\/script>\s*<\/body>/.exec(html.slice(last));
+  const tags = [];
+  try {
+    if (loader) require("vm").runInNewContext(loader[1], {
+      ASSET_V: "test", document: { write: s => tags.push(s) }
+    }, { timeout: 1000 });
+  } catch (e) { tags.push(e.message); }
+  const want = EXPECTED_PLAIN.concat(EXPECTED_JS).map((n, i) =>
+    '<script src="js%20' + (i < EXPECTED_PLAIN.length ? "files" : "build") + "/" + n + '.js?v=test"></script>');
+  check("B8: classic source and compiled tags after CDN scripts, just before body closes",
+    loader && last > html.lastIndexOf("https://cdn.jsdelivr.net/npm/") && JSON.stringify(tags) === JSON.stringify(want), tags.join(" "));
 }
 
 // 4c. Startup robustness (CLAUDE.md "Startup"). Each unpkg tag is DIRECTLY
@@ -215,8 +247,9 @@ if (plainArrMatch && jsArrMatch) {
 // first render into #root removing #app-loader is the started signal, so no
 // js file may mention app-loader. index.html never writes or clears storage.
 const bootCdn = [...html.matchAll(/<script crossorigin="anonymous" integrity="(sha384-[A-Za-z0-9+\/=]+)" src="https:\/\/unpkg\.com\/([^"]+)"><\/script>/g)];
-check("index.html loads React, ReactDOM, Babel from unpkg with SRI", bootCdn.length === 3, "got " + bootCdn.length);
-const bootGlobalOf = p => /^react@/.test(p) ? "React" : /^react-dom@/.test(p) ? "ReactDOM" : /^@babel\/standalone@/.test(p) ? "Babel" : "";
+const bootGlobalOf = p => /^react@/.test(p) ? "React" : /^react-dom@/.test(p) ? "ReactDOM" : "";
+check("B8: only React and ReactDOM boot from unpkg with SRI, no runtime Babel",
+  bootCdn.map(m => bootGlobalOf(m[2])).join() === "React,ReactDOM" && !/babel/i.test(html), "got " + bootCdn.length);
 const bootNoFallback = bootCdn.filter(m => {
   const want = "<script>window." + bootGlobalOf(m[2]) + " || document.write('<script crossorigin=\"anonymous\" integrity=\"" + m[1] + "\" src=\"https://cdn.jsdelivr.net/npm/" + m[2] + "\"><\\/script>');</script>";
   const after = m.index + m[0].length, at = html.indexOf(want, after);
@@ -232,7 +265,7 @@ bootInline.forEach((s, i) => {
     if (opt) bootInlineBad.push("inline #" + i + ": optional chaining");
   } catch (e) { bootInlineBad.push("inline #" + i + ": " + e.message); }
 });
-check("index.html inline scripts parse, no ?.", bootInline.length >= 7 && bootInlineBad.length === 0, bootInline.length + " found; " + bootInlineBad.join("; "));
+check("index.html inline scripts parse, no ?.", bootInline.length >= 6 && bootInlineBad.length === 0, bootInline.length + " found; " + bootInlineBad.join("; "));
 const bootLoader = html.indexOf('id="app-loader"'), bootWatch = html.indexOf("// RVU startup watchdog"), bootFirstCdn = html.indexOf('src="https://unpkg.com/');
 check("startup watchdog sits after #app-loader, before the CDN scripts", bootLoader !== -1 && bootWatch > bootLoader && bootFirstCdn > bootWatch);
 const bootAppSrc = fs.readFileSync(path.join(JS_DIR, "app.js"), "utf8");

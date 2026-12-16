@@ -22,8 +22,7 @@
        (build reports must state the value). The cpt-data preload is written
        from the same constant so its URL can never drift from the script tag
        below (a drift means the 700KB database downloads twice). -->
-  <script>var ASSET_V = "129";</script>
-  <link rel="preload" href="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js" as="script" crossorigin>
+  <script>var ASSET_V = "130";</script>
   <link rel="preload" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js" as="script" crossorigin>
   <link rel="preload" href="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" as="script" crossorigin>
   <script>document.write('<link rel="preload" href="js%20files/cpt-data.js?v=' + ASSET_V + '" as="script">');</script>
@@ -71,7 +70,7 @@
     // RVU startup watchdog. React's first render into #root removes
     // #app-loader, so while #app-loader exists the app has not started.
     // Level 1 (15 s, nothing known wrong): "Still loading..." + Retry, the
-    // spinner keeps going. Level 2 (React/ReactDOM/Babel missing once the
+    // spinner keeps going. Level 2 (React/ReactDOM missing once the
     // HTML is parsed, or a script error / failed app file and still no app):
     // "couldn't start" + Retry + details. A late mount replaces either.
     // Retry only reloads.
@@ -88,7 +87,6 @@
         var m = [];
         if (!window.React) m.push("React");
         if (!window.ReactDOM) m.push("ReactDOM");
-        if (!window.Babel) m.push("Babel");
         return m;
       }
       function show(n) {
@@ -138,26 +136,22 @@
   <script>window.React || document.write('<script crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"><\/script>');</script>
   <script crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script>window.ReactDOM || document.write('<script crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"><\/script>');</script>
-  <script crossorigin="anonymous" integrity="sha384-BcI7nduYchENm39cFMEVJXHEE7fwHONANyn/pY2YTa+BNtrWF2bKBZeI0wqVithi" src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
-  <script>window.Babel || document.write('<script crossorigin="anonymous" integrity="sha384-BcI7nduYchENm39cFMEVJXHEE7fwHONANyn/pY2YTa+BNtrWF2bKBZeI0wqVithi" src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.10/babel.min.js"><\/script>');</script>
   <!-- SheetJS and jsPDF are NOT loaded at boot: Compare's Excel upload and
        Settings' Excel export lazy-load SheetJS via loadXLSX, and the
        Directorships Review & Send loads jsPDF via loadPDF (utils.js), each
        with its pinned version + SRI hash. -->
 
   <script>
-    // plain scripts execute during parse, in this order, BEFORE any
-    // text/babel file runs (Babel standalone processes its queue at
-    // DOMContentLoaded). utils.js and styles.js are JSX-free and belong
-    // here; every file in js must stay text/babel (they contain JSX).
-    // ?v=ASSET_V (head) makes browsers cache these; bump on every deploy.
+    // Classic scripts execute in order. The four plain sources stay JSX-free.
+    // Rebuild the ten compiled scripts from js files/ before deploying.
+    // Older pages still request the sources. Bump ASSET_V for every deploy.
     var plain = ['crypto','cpt-data','utils','styles'];
     var js = ['dashboard','log','analytics','history','compare','acute','callpay','settings','directorships','app'];
     plain.forEach(function(f) {
       document.write('<script src="js%20files/' + f + '.js?v=' + ASSET_V + '"><\/script>');
     });
     js.forEach(function(f) {
-      document.write('<script type="text/babel" src="js%20files/' + f + '.js?v=' + ASSET_V + '"><\/script>');
+      document.write('<script src="js%20build/' + f + '.js?v=' + ASSET_V + '"><\/script>');
     });
   </script>
 </body>

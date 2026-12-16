@@ -1,9 +1,10 @@
 {
   "name": "rvu-tracker",
   "version": "1.0.0",
-  "description": "Mobile-first PWA for tracking surgical wRVUs, CPT codes, and compensation. No build step - static files served from GitHub Pages. The only dependency here is @babel/parser, used by the regression smoke check (npm run check).",
+  "description": "Mobile-first RVU tracker served from GitHub Pages. Compile JSX with npm run build and verify the committed scripts with npm run check.",
   "private": true,
   "scripts": {
+    "build": "node scripts/build.js",
     "check": "node scripts/check.js",
     "serve": "node scripts/serve.js"
   },
@@ -13,6 +14,7 @@
     "@babel/parser": "^8.0.0"
   },
   "devDependencies": {
+    "@babel/standalone": "7.26.10",
     "xlsx": "^0.18.5"
   }
 }

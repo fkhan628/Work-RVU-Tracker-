@@ -1,12 +1,12 @@
 # CLAUDE.md — RVU Tracker
 
 Mobile-first PWA for surgeons tracking wRVUs, CPT codes, and
-compensation. No build step: React 18.3.1 + Babel standalone via CDN,
-static files served from GitHub Pages. This file is the constraint map for
+compensation. React 18.3.1 loads from a CDN. GitHub Pages serves static
+files including precompiled JSX. This file is the constraint map for
 AI-assisted sessions — keep it current in the SAME commit as any change it
 describes.
 
-## Architecture / load order (15 files)
+## Architecture / load order (15 files at boot)
 
 index.html head defines `var ASSET_V = "<n>"` — the hand-bumped cache
 version stamped as `?v=` on every local script URL (and the cpt-data
@@ -14,7 +14,7 @@ preload, derived from the same constant).
 
 Script execution order:
 
-1. React, ReactDOM, Babel standalone — SRI-pinned unpkg tags. Each is
+1. React and ReactDOM use SRI-pinned unpkg tags. Each is
    DIRECTLY followed by an inline `window.X || document.write(...)`
    jsdelivr fallback with the SAME path, hash and crossorigin="anonymous".
    If a pinned version is ever bumped, recompute the sha384 hash and change
@@ -23,10 +23,11 @@ Script execution order:
    in index.html) — classic tags, execute during HTML parse, in order.
    ALL FOUR ARE JSX-FREE AND MUST STAY THAT WAY: adding JSX to any of them
    is a parse error at runtime (they never pass through Babel).
-3. **Babel scripts** (`var js = ['dashboard','log','analytics','history',
-   'compare','acute','callpay','settings','directorships','app']`) —
-   `type="text/babel"`, transformed and executed at DOMContentLoaded, after
-   every plain script.
+3. **Compiled scripts** (`var js = ['dashboard','log','analytics','history',
+   'compare','acute','callpay','settings','directorships','app']`) load
+   from `js build/` as classic scripts in that order after all four plain
+   scripts at the end of the body. App mounts last. References to "Babel
+   files" below mean the ten editable sources in `js files/`.
 4. SheetJS and jsPDF are NOT loaded at boot: `loadXLSX()` and `loadPDF()`
    in utils.js lazy-inject them (pinned version + SRI, in-flight guard,
    reset on failure, 15 s per host because a blackholed CDN never fires
@@ -48,8 +49,7 @@ and never use the id app-loader in js files. check.js 4c pins the
 STRUCTURE (placement, one same-SRI fallback per CDN tag, every inline
 script parses, no storage writes, ASCII); the watchdog's behaviour (timer,
 levels, Retry) is covered only by live tests - re-run them after editing
-it. Known gap: a text/babel file whose download drops mid-launch reaches
-Babel as an empty file (no error), so that case shows level 1, not 2. A
+it. Failed compiled downloads are same-origin script failures. A
 pre-paint light-mode theme
 is deferred until the PIN pad is theme-aware (it would add a light-to-dark
 flash on every cold launch).
@@ -61,6 +61,19 @@ store-field parity (defState = loadData = finishRestore),
 call-pay math tests (the REAL utils.js run in a Node vm sandbox), plus
 the per-file gates below. Run it after EVERY file change.
 
+## Build (ASSET_V 130, B8)
+
+Edit app code only in `js files/`. Run `npm ci --ignore-scripts` to install
+the locked tools. After every Babel file edit run `npm run build` before
+preview or check. Commit all ten generated `js build/` files with their
+sources. Never hand-edit the output. `npm run check` recompiles in memory
+and fails on any missing, changed or extra file. Plain scripts load directly.
+
+`scripts/build.js` uses @babel/standalone 7.26.10 locally with the original
+React and env presets, class-properties, object-rest-spread and Flow
+stripping plugins, a filename per script and no source maps. A cached old
+page still loads the original JSX sources and its own pinned compiler.
+
 ## Deploy rules
 
 - **Every deploy that changes any js file must bump ASSET_V** in
@@ -69,9 +82,10 @@ the per-file gates below. Run it after EVERY file change.
   uses it. Wait at least 15 minutes from live (roles at ASSET_V 104,
   views at 105). Screens that must paint without styles.js need a local
   fallback for every theme role they use (H6).
-- index.html + the two load arrays + the files they name are an ATOMIC
-  deploy set: a file shipped without its array entry (or vice versa) is a
-  white screen. check.js catches this — keep it green before pushing.
+- Deploy index.html, the four plain scripts, ten JSX sources and ten
+  matching outputs together. Keep both directories published for cached
+  pages. Verify all 25 files and check both launch paths when changing
+  the loader. Rebuild and bump ASSET_V again for any forward correction.
 - Day/Night call pay ships in two commits: the READER (ASSET_V 37 -
   utils.js payEffKey / payRateIsTyped / payShiftIsTyped, a null `effective`
   as the Original, typed shapes passed through repairData untouched,
@@ -165,8 +179,8 @@ the per-file gates below. Run it after EVERY file change.
   shifts. List all conflicts and leave the roster, Me and all months alone
   if any overlap. With disjoint histories, move only the source entries
   and follow a renamed Me. Never combine counts or replace another entry.
-- NO optional chaining (`?.`) and NO `export` — Babel standalone script
-  mode. Use `x && x.y` or ternaries.
+- NO optional chaining (`?.`) and NO `export`. The compiler and script
+  loading constraints still apply. Use `x && x.y` or ternaries.
 - ASCII-only source in all js files. Unicode via escapes (`\u2014` for an
   em-dash, `\u2191` for an arrow); escape `<` in CPT descriptors as
   `\u003c` and `>` as `\u003e`.
@@ -1544,6 +1558,7 @@ the per-file gates below. Run it after EVERY file change.
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
-always an architecture change); `npm run check` after every file edit;
+always an architecture change). Rebuild changed JSX, then run
+`npm run check` after every file edit and
 live-verify in the browser preview with seeded data, then CLEAR test data;
 pause for review before committing. State root causes before fixing bugs.

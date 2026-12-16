@@ -1,6 +1,6 @@
 # RVU Tracker
 
-A mobile-first Progressive Web App for physicians to track surgical procedure work RVUs and compensation. Built as a self-contained, no-build-step web app using React via Babel standalone — just static files served from GitHub Pages.
+A mobile-first Progressive Web App for physicians to track surgical procedure work RVUs and compensation. GitHub Pages serves static files. The views are compiled before deployment.
 
 **Live app:** https://fkhan628.github.io/Work-RVU-Tracker-/
 
@@ -27,7 +27,7 @@ A mobile-first Progressive Web App for physicians to track surgical procedure wo
 
 ## Architecture
 
-The app is split into 15 files (index.html plus 14 scripts) and loaded as a plain static site — no bundler, no build step (npm is only for the dev tools).
+The app loads index.html and 14 local scripts. Edit the sources in `js files/`. The build generates ten of the scripts in `js build/`.
 
 ```
 index.html              # Shell: loads scripts in order, startup watchdog
@@ -35,6 +35,7 @@ manifest.json           # PWA manifest (name, icons, theme, scope)
 icon-192.png            # PWA icon (Android/Chrome)
 icon-512.png            # PWA icon (Android/Chrome, also used for iOS)
 README.md               # This file
+js build/               # Generated view scripts, committed alongside the sources
 js files/
   crypto.js             # PIN auth + AES-GCM encryption helpers
   cpt-data.js           # 7,305 CPT codes (CMS CY2026 PFS, incl. global period and payment-policy indicators) — loaded as plain script
@@ -55,17 +56,16 @@ js files/
 ### Load order
 
 1. React 18.3.1 and ReactDOM (UMD, from unpkg, with a same-hash jsdelivr fallback)
-2. Babel standalone 7.26.10 (from unpkg, with a same-hash jsdelivr fallback)
-3. **Plain scripts** (execute during parse, in document order): `crypto`, `cpt-data`, `utils`, `styles` — all JSX-free. utils/styles were moved out of Babel to skip two compiles; their top-level `const` names become parse-time global bindings that no Babel file may redeclare.
-4. **Babel scripts** (`type="text/babel"`, execute after transform at DOMContentLoaded): `dashboard`, `log`, `analytics`, `history`, `compare`, `acute`, `callpay`, `settings`, `directorships`, `app`.
-5. All local script URLs carry `?v=ASSET_V` — a hand-bumped constant in index.html's head. **Every deploy that changes any js file must bump ASSET_V** (build reports state the new value). Browsers cache and revalidate per GitHub Pages headers (~10-min max-age), so updates propagate even without a bump; the bump forces immediate refetch.
-6. SheetJS xlsx 0.20.1 is **not loaded at boot** — Compare's Excel upload and Settings' Excel export lazy-load it via `loadXLSX()` (utils.js) with the same pinned SRI hash and a 15 s timeout. jsPDF 4.2.1 (the Directorships time-sheet PDF) is lazy too: `loadPDF()` tries unpkg, then the same path and hash on jsdelivr, 15 s per host.
+2. Plain scripts from `js files/` run in order during parsing. Keep `crypto`, `cpt-data`, `utils` and `styles` free of JSX. The views must avoid redeclaring their global names.
+3. Precompiled classic scripts from `js build/` follow in order. The sequence is `dashboard`, `log`, `analytics`, `history`, `compare`, `acute`, `callpay`, `settings`, `directorships`, `app`.
+4. All local script URLs carry `?v=ASSET_V` - a hand-bumped constant in index.html's head. **Every deploy that changes any js file must bump ASSET_V** (build reports state the new value). Browsers cache and revalidate per GitHub Pages headers (~10-min max-age), so updates propagate even without a bump; the bump forces immediate refetch.
+5. SheetJS xlsx 0.20.1 is **not loaded at boot** - Compare's Excel upload and Settings' Excel export lazy-load it via `loadXLSX()` (utils.js) with the same pinned SRI hash and a 15 s timeout. jsPDF 4.2.1 (the Directorships time-sheet PDF) is lazy too: `loadPDF()` tries unpkg, then the same path and hash on jsdelivr, 15 s per host.
 
 ### Design principles
 
-- **No build step.** You can edit any file and refresh the local preview. The app itself needs no `npm install`, no webpack, no TypeScript (`npm install` only fetches the dev tools).
-- **ASCII-clean app code.** Non-ASCII characters (em-dashes, box-drawing, etc.) break Babel standalone's parser — all app code uses Unicode escapes (`\u2014`) instead.
-- **Data separated from logic.** `cpt-data.js` is parsed as plain JavaScript (not Babel) to avoid the 500KB+ file choking Babel at page load.
+- **Build locally.** After editing a JSX source, run `npm run build`, then `npm run check`. Commit the sources and generated scripts together. The check recompiles every view and rejects missing, stale or extra output.
+- **ASCII-clean app code.** Use Unicode escapes such as `\u2014` in the source.
+- **Data separated from logic.** The browser loads `cpt-data.js` directly.
 - **HTML-safe CPT descriptions.** Descriptions containing raw `<` or `>` (e.g., "hernia < 3 cm") are Unicode-escaped (`\u003c`, `\u003e`) to prevent HTML parser corruption when embedded in `<script>` tags.
 - **Flex-column layout.** The root is a flex column with a scrollable content area and a `flex-shrink: 0` nav bar. This keeps the nav pinned to the bottom on all mobile browsers without the bugs that come from `position: fixed` + `100vh` on iOS Safari.
 - **Error boundaries everywhere.** Each view is wrapped in its own React error boundary so a crash in one tab can't take down the whole app. A global window error handler logs unhandled exceptions.
@@ -103,41 +103,43 @@ Clone the repo and serve it locally:
 ```bash
 git clone https://github.com/fkhan628/Work-RVU-Tracker-.git
 cd Work-RVU-Tracker-
-npm install       # dev tools for npm run check (the app itself needs none)
+npm ci --ignore-scripts
+npm run build
+npm run check
 npm run serve     # http://127.0.0.1:4173
 ```
 
-The app itself runs entirely in the browser. It still needs a local server, because opening `index.html` as a `file://` URL fails: Babel standalone fetches the `text/babel` scripts, and browsers block those fetches from `file://` pages. For iPhone testing, host it somewhere (GitHub Pages works).
+Use the preview server for local testing. For iPhone testing, deploy the static site with both script directories. Older cached pages still use the JSX sources and their own copy of Babel.
 
 ### Cache busting
 
-`index.html` defines `var ASSET_V = "<n>"` in its head: a version number bumped by hand. Every local script URL, plain and Babel alike (`crypto`, `cpt-data`, `utils`, `styles`, and all the views), plus the `cpt-data.js` preload, is requested as `js files/<name>.js?v=<ASSET_V>`. Bumping it changes every URL at once, so the next load asks for the new copy of every file instead of reusing cached old ones.
+Every local script URL and the CPT preload take their version from `ASSET_V` in index.html. Plain files use `js files/<name>.js?v=<ASSET_V>` and compiled views use `js build/<name>.js?v=<ASSET_V>`.
 
 - **Every deploy that changes any js file must bump ASSET_V**, and the build report states the new value. `npm run check` confirms the constant exists, but it can't know whether you bumped it.
 - Without a bump, GitHub Pages' cache headers (about 10 minutes) still let a change through eventually. Until then, a phone can run old and new files side by side, which can white-screen when files depend on each other.
-- The CDN libraries (React, ReactDOM, Babel standalone, and the lazily loaded SheetJS and jsPDF) are pinned to exact versions with SRI hashes, so they never change underneath the app. Bumping a pinned version means recomputing its hash.
-- The local preview server (`npm run serve`) sends `Cache-Control: no-store`, so a plain refresh always shows your latest edits there.
+- The CDN libraries (React, ReactDOM, and the lazily loaded SheetJS and jsPDF) are pinned to exact versions with SRI hashes, so they never change underneath the app. Bumping a pinned version means recomputing its hash.
+- Rebuild edited JSX before refreshing the local preview. The preview server sends `Cache-Control: no-store`.
 
 ### Editing gotchas
 
 - **Don't use non-ASCII characters in app code.** Use Unicode escapes (`\u00A0`, `\u2014`, etc.) instead of literal curly quotes, em-dashes, or emoji in source files. Babel standalone breaks on some of these.
 - **Don't duplicate `const` declarations at the React destructuring line.** `utils.js` already does `const {useState, useEffect, useRef, useMemo, useCallback} = React;` — only declare once per file or you'll get "Identifier already declared" errors.
 - **Don't set `viewport-fit=cover`.** It causes status bar overlap and nav bloat on iPhone. The current viewport meta is tuned for the flex-column layout.
-- **If you see a blank screen after editing**, open devtools and check the console. The ErrorBoundary catches React errors, but syntax errors in Babel-parsed files fail silently at parse time — the console will show the actual error.
+- **If you see a blank screen after editing**, run the build and check, then inspect the console and script requests.
 
 ---
 
 ## Tech stack
 
 - **React 18.3.1** (UMD build, loaded via unpkg, jsdelivr fallback)
-- **Babel standalone 7.26.10** (in-browser JSX transform)
+- **Babel standalone 7.26.10** (local JSX compiler)
 - **SheetJS xlsx 0.20.1** (Excel import and export, lazy-loaded)
 - **jsPDF 4.2.1** (Directorships time-sheet PDFs, lazy-loaded)
 - **GitHub Pages** (hosting)
 - **`localStorage`** (data persistence, on the device only), **IndexedDB** (a Plain directorship's own form)
 - **Web Crypto API** (AES-GCM encryption for the optional PIN-locked API key)
 
-No bundler, no TypeScript, no build step. Node is used only for the dev tools (`npm run check`, `npm run serve`); GitHub Pages serves the files as they are.
+Node runs the build, checks and preview server. GitHub Pages serves the committed output directly.
 
 ---
 
