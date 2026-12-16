@@ -6358,6 +6358,19 @@ if (sb) {
   // or has more cells than the file's header, that note is FIRST and the
   // credit note right after it (the preview shows only the first messages).
   const impMap = vm.runInContext("buildCPTMap(CPT_DATABASE_DEFAULT)", sb);
+  {
+    const note = 'AB "x"\r\n\r\n2026-03-03,47562,10,-51,note';
+    const csv = "Date,CPT,wRVU,Modifier,Notes,Credit\r\n2026-03-02,47562,10,," + sb.csvField(note) + ",No credit\r\n";
+    const p = sb.parseImport(csv, impMap), saved = JSON.parse(JSON.stringify(p.entries));
+    const tab = sb.parseImport("Date\tCPT\tModifier\tNotes\n2026-03-02\t47562\t-51\t2\" long, note", impMap);
+    const wallet = sb.parseImport("Date,Codes,Reference ID,Total Work RVUs\n2026-03-02,\"47562, 44970-51\",\"a\nb\",10", impMap);
+    const bad = sb.parseImport('Date,CPT,Notes\n2026-03-02,47562,"unfinished\n2026-03-03,47562,XY', impMap);
+    check("A11: one quoted record stays one procedure, with quotes, breaks, Wallet and tab fields intact",
+      saved.length === 1 && saved[0].notes === note && saved[0].adjustedRVU === 10 && /^1 row is marked No credit/.test(p.errors[0]) &&
+      tab.entries.length === 1 && tab.entries[0].notes === '2" long, note' && tab.entries[0].modifiers.join() === "-51" &&
+      wallet.entries.length === 2 && wallet.entries.every(e => e.notes === "a\nb") &&
+      !bad.entries.length && /unclosed/i.test(bad.errors[0]), JSON.stringify({ rows: saved.length, notes: saved.map(e => e.notes) }));
+  }
   // The header rows of the app's own exports are READ OUT of the files that
   // write them (by syntax tree: the array h in Settings' expCSV and in
   // History's exportFiltered, procHeaders in the Excel export), not typed
@@ -6482,21 +6495,21 @@ if (sb) {
     JSON.stringify(sb.detectCols(["Credit"])) === JSON.stringify({ date: -1, cpt: -1, desc: -1, rvu: -1, modifier: -1, notes: -1 }),
     (headGaps.length ? "AN EXPORT HEADER ROW CSV IMPORT NO LONGER READS IN FULL: " + headGaps.join("; ") + " | " : "") + JSON.stringify({ settingsCsv: impA.errors, historyCsv: impB.errors, wallet: impW.errors }) + " | " + headsRead);
   // A quoted note with a line break spans physical lines (CRLF too); an Excel
-  // tab paste shifts cells when a description or modifier list holds a comma.
+  // tab paste with an extra tab has more cells than its header.
   const nlCsv = SET_HEAD.join(",") + "\r\n" +
     "2026-10-05,47562,Lap chole,General,10.21,,10.21,0.00," + sb.csvField("AB \"x\"\nhard, case") + ",No credit\r\n" +
     "2026-10-07,49650,Lap hernia,Hernia,6.36,,6.36,0.00,EF,No credit\r\n2026-10-08,49650,Lap hernia,Hernia,6.36,,6.36,350.00," + sb.csvField("no\ncredit") + ",Credited\r\n";
   const tabCsv = XL_HEAD.join("\t") + "\n" +
-    ["2026-10-05", "11042", "Debridement, subcutaneous tissue, first 20 sq cm", "Wound", "Call", "1.01", "-22, -51", "1.4", "0", "AB", "x", "No credit"].join("\t") + "\n";
+    ["2026-10-05", "11042", "Debridement, subcutaneous tissue, first 20 sq cm", "Wound", "Call", "1.01", "-22, -51", "1.4", "0", "AB", "x", "extra", "No credit"].join("\t") + "\n";
   // A bare '"' (Excel leaves it unquoted in a tab paste) never closes a record;
-  // the per-line count keeps the warning from collapsing to 1.
+  // a quote in the middle of a field is literal.
   const quoteCsv = "Date\tCPT\tNotes\tCredit\n2026-10-05\t49650\t2\" incision\tCredited\n2026-10-06\t47562\tAB\tNo credit\n2026-10-07\t47562\tCD\tNo credit\n";
   const impC = sb.parseImport(nlCsv, impMap), impD = sb.parseImport(tabCsv, impMap), impQ = sb.parseImport(quoteCsv, impMap);
-  // The comma-shifted tab paste (impD: the Excel export's Procedures sheet,
+  // The extra-cell tab paste (impD: the Excel export's Procedures sheet,
   // pasted) has more cells than its header, so its adjusted column cannot be
   // trusted: it is never counted as a row that differs, and the first message
   // says it has more cells than the header and asks to check it.
-  check("CSV import: the credit warning counts whole records (multi-line notes), comma-shifted and bare-quote tab pastes; a row shifted by a comma (the Excel export's own sheet, pasted) is never counted as differing - the first message says it has more cells than the header and asks to check it before importing",
+  check("CSV import: count credit per record, preserve bare quotes and flag an extra cell in a tab paste",
     /^2 rows will import at a different wRVU/.test(impC.errors[0] || "") && /^2 rows are marked No credit/.test(impC.errors[1] || "") && noFlag(impC) &&
     impD.errors[0] === "1 row has more cells than the file's header (a comma inside a cell?) and may import with the wrong modifiers or wRVU - check it before importing." && /^1 row is marked No credit/.test(impD.errors[1] || "") && impD.errors.every(m => !RE_WRVU.test(m)) && noFlag(impD) &&
     /^2 rows are marked No credit/.test(impQ.errors[0] || "") && impQ.errors.every(m => !RE_WRVU.test(m)) && noFlag(impQ),
@@ -6559,10 +6572,10 @@ if (sb) {
     const wal3 = t => WAL_H + "2026-10-05,\"19303, 47562-51, 44970-51\",1," + t.toFixed(2) + "\n";
     const walJunk = WAL_H + "2026-10-05,\"12, ab\",1,5.00\n2026-10-06,47562," + Wv("47562").toFixed(2) + "," + Wv("47562").toFixed(2) + "\n";
     const walBoth = "Date,Codes,Total Work RVUs,Total Adjusted Work RVUs,Credit\n2026-10-04,,1,1,Credited\n2026-10-06,47562-22," + Wv("47562").toFixed(2) + "," + (Wv("47562") * 1.2).toFixed(2) + ",No credit\n";
-    // A tab paste with a comma inside a cell: that row has more cells than
+    // A tab paste with an extra tab has more cells than
     // the header, so its figure cannot be read - it is counted apart.
     const TAB_H = ["Date", "CPT", "Description", "Modifiers", "Adjusted wRVU", "Notes"].join("\t") + "\n";
-    const tabRow = (code, desc, adj) => ["2026-10-05", code, desc, "", adj, "AB"].join("\t") + "\n";
+    const tabRow = (code, desc, adj) => ["2026-10-05", code, desc.replace(", ", "\t"), "", adj, "AB"].join("\t") + "\n";
     const unreadOnly = TAB_H + tabRow("47562", "Lap chole, hard", "99.00") + tabRow("44970", "x", Wv("44970").toFixed(2));
     const unreadAndDiff = TAB_H + tabRow("47562", "Lap chole, hard", "99.00") + tabRow("44970", "x", (Wv("44970") + 1).toFixed(2));
     // Two rows set apart; one that differs beside two set apart; two that
@@ -6582,10 +6595,10 @@ if (sb) {
     // total one cent off still counts. A Wallet row with more cells than the
     // header is set apart like any other - once, however many codes it holds,
     // and never compared: a CSV row with a stray cell, and a tab paste, whose
-    // Codes cell splits at its own commas.
+    // Codes cell is followed by an extra tab.
     const walShort = WAL_H + "2026-10-05,\"47562, 475\",1," + (Wv("47562") + 0.01).toFixed(2) + "\n";
     const walExtra = WAL_H + "2026-10-05,\"19303, 47562-51\",1,99.00,extra\n";
-    const walTab = WAL_H.split(",").join("\t") + ["2026-10-05", "19303, 47562-51, 44970-51", "1", "99.00"].join("\t") + "\n";
+    const walTab = WAL_H.split(",").join("\t") + ["2026-10-05", "19303, 47562-51, 44970-51", "", "1", "99.00"].join("\t") + "\n";
     // An RVU Wallet file is priced from the database even when its header has
     // a wRVU-named column (that branch never reads one), so its note must not
     // name "the file's own wRVU column".
@@ -6598,9 +6611,9 @@ if (sb) {
     const ownNone = "Date,CPT,wRVU,Adjusted wRVU\n2026-10-05,47562,,99.00\n2026-10-06,44970,0,99.00\n2026-10-07,49650,x,99.00\n2026-10-08,99999,,5.00\n2026-10-09,99999,x,5.00\n";
     const ownUnknown = "Date,CPT,wRVU\n2026-10-05,99999,3.5\n";
     // The Paste box's layout pasted with tabs: one row that differs, two
-    // whose description holds a comma.
+    // whose description has an extra tab.
     const ownAndTwo = ["Date", "CPT", "Description", "wRVU", "Modifier", "Adjusted wRVU"].join("\t") + "\n" + ["01/15/2025", "47562", "Lap cholecystectomy", "9.95", "22", "11.94"].join("\t") + "\n" +
-      ["01/16/2025", "44970", "Appendectomy, lap", "9.45", "", "9.45"].join("\t") + "\n" + ["01/17/2025", "49650", "Hernia repair, lap", "6.27", "", "6.27"].join("\t") + "\n";
+      ["01/16/2025", "44970", "Appendectomy\tlap", "9.45", "", "9.45"].join("\t") + "\n" + ["01/17/2025", "49650", "Hernia repair\tlap", "6.27", "", "6.27"].join("\t") + "\n";
     // What moved, in words: each case whose answer is not the expected one.
     const offOf = (g, w) => Object.keys(Object.assign({}, w, g)).filter(k => JSON.stringify(g[k]) !== JSON.stringify(w[k])).map(k => k + ": got " + JSON.stringify(g[k]) + ", want " + JSON.stringify(w[k]));
     const got = { same: count(same), old22: count(old22), flat22: count(flat22), now22: count(now22), otherYear: count(otherYear), unknown: count(unknown), blank: count(blank), halfCent: count(halfCent), noAdjCol: count(noAdjCol), wal: count(wal), walNow22: count(walNow22),

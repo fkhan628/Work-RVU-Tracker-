@@ -1436,7 +1436,7 @@ the per-file gates below. Run it after EVERY file change.
   database lacks. When the file's adjusted column shows another figure than
   the row will be stored at, parseImport's FIRST message says for how many
   rows, and the credit note comes second, in both branches. A row with more
-  cells than the header (a comma inside a cell of a tab paste) is not
+  cells than the header (a stray delimiter) is not
   compared and may be stored with the wrong modifiers or wRVU: it is counted
   apart, in the same message, which asks the user to check such rows before
   importing (only a file with an adjusted column gets either count). An RVU
@@ -1450,6 +1450,10 @@ the per-file gates below. Run it after EVERY file change.
   compares, no wRVU column of its own, and Credit last: renaming one of
   those arrays or functions fails the first CSV-import check. check.js's
   ASSET_V floor (72) rises with this table.
+- A11 (ASSET_V 109). Use one record reader for CSV and tab imports.
+  Quoted cells keep doubled quotes and embedded line breaks. The header
+  chooses the delimiter. Preserve commas in tab cells and bare quotes
+  inside words. Reject an unclosed quote before offering a partial file.
 
 ## Working protocol
 

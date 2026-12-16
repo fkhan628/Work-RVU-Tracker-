@@ -4718,7 +4718,6 @@ function csvField(val) {
 }
 
 // --- CSV Parse (same as before) ---
-function parseLine(line) { const r = []; let cur = "", inQ = false; for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '"') inQ = !inQ; else if ((c === ',' || c === '\t') && !inQ) { r.push(cur.trim()); cur = ""; } else cur += c; } r.push(cur.trim()); return r; }
 function normH(h) { return h.toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function detectCols(headers) {
   const m = { date: -1, cpt: -1, desc: -1, rvu: -1, modifier: -1, notes: -1 };
@@ -4731,34 +4730,42 @@ function extractCPT(val) { if (!val) return null; const x = val.replace(/[^0-9]/
 function extractMods(val) { if (!val) return []; const known = MODIFIERS.map(m => m.code); const mods = []; (val.match(/[-]?\d{2}/g) || []).forEach(raw => { const c = raw.startsWith('-') ? raw : '-' + raw; if (known.includes(c)) mods.push(c); }); return [...new Set(mods)]; }
 
 function parseImport(text, cptMap) {
-  const lines = text.split('\n').filter(l => l.trim());
+  // Read a logical record once for pricing, credit and the saved text.
+  // Only a quote at the start of a cell opens a quoted field.
+  var lines = [], row = [], cell = "", quoted = false, wasQuoted = false;
+  var sep = text.split(/\r\n?|\n/, 1)[0].indexOf("\t") >= 0 ? "\t" : ",";
+  for (var pos = 0; pos <= text.length; pos++) {
+    var ch = text.charAt(pos);
+    if (quoted) {
+      if (!ch) return { entries: [], errors: ["Unclosed quote. Check the file before importing."], mapping: null, headers: [] };
+      if (ch !== '"') cell += ch;
+      else if (text.charAt(pos + 1) === '"') { cell += '"'; pos++; }
+      else quoted = false;
+    } else if (ch === '"' && !cell && !wasQuoted) {
+      quoted = true; wasQuoted = true;
+    } else if (ch === sep || ch === "\r" || ch === "\n" || !ch) {
+      row.push(wasQuoted ? cell : cell.trim());
+      cell = ""; wasQuoted = false;
+      if (ch !== sep) {
+        if (row.length > 1 || row[0]) lines.push(row);
+        row = [];
+        if (ch === "\r" && text.charAt(pos + 1) === "\n") pos++;
+      }
+    } else cell += ch;
+  }
   if (lines.length < 2) return { entries: [], errors: ['Not enough data rows'], mapping: null, headers: [] };
-  const headers = parseLine(lines[0]);
+  const headers = lines[0];
   const hNorm = headers.map(h => normH(h));
   // The app's own exports carry a Credit column. CSV import never turns it
   // back into a no-credit mark (import is not a writer of the flag); it warns
   // instead, so a re-import cannot silently credit no-credit cases. The note
   // goes first, or right after the wRVU note below when there is one: the
   // Import preview shows only the first few messages.
-  // Counted over whole records AND physical lines, keeping the larger (an
-  // undercount is the silent case): csvField keeps a line break inside a
-  // quoted note, splitting one record across lines (a record is open while
-  // its '"' count is odd - inner quotes are doubled), while a bare '"' in a
-  // tab paste never closes a record. Credit is LAST in every app export, so
-  // the last cell counts too: an Excel tab paste shifts cells when a
-  // description holds a comma.
+  // Credit is last in our exports. Keep the extra-cell warning fallback.
   var creditCol = hNorm.indexOf("credit"), ncRows = 0;
-  if (creditCol >= 0) {
-    var isNC = function(c) { return normH(c[creditCol] || "") === "nocredit" || normH(c[c.length - 1]) === "nocredit"; };
-    var rec = null, byLine = 0, byRec = 0;
-    lines.slice(1).forEach(function(l) {
-      if (isNC(parseLine(l))) byLine++;
-      rec = rec === null ? l : rec + "\n" + l;
-      if (rec.split('"').length % 2 === 1) { if (isNC(parseLine(rec))) byRec++; rec = null; }
-    });
-    if (rec !== null && isNC(parseLine(rec))) byRec++;
-    ncRows = Math.max(byLine, byRec);
-  }
+  if (creditCol >= 0) lines.slice(1).forEach(function(c) {
+    if (normH(c[creditCol] || "") === "nocredit" || normH(c[c.length - 1]) === "nocredit") ncRows++;
+  });
   var creditNote = ncRows > 0 ? ncRows + " row" + (ncRows === 1 ? " is" : "s are") + " marked No credit and will import as CREDITED - to keep the marks, restore the JSON export or the encrypted backup in Settings instead." : "";
   // Import never takes a row's ADJUSTED wRVU from the file (the app's
   // exports: "Adjusted wRVU"; RVU Wallet: "Total Adjusted Work RVUs"): every
@@ -4835,7 +4842,7 @@ function parseImport(text, cptMap) {
     let unmatched = 0;
 
     for (let i = 1; i < lines.length; i++) {
-      const cols = parseLine(lines[i]);
+      const cols = lines[i];
       if (cols.length < 3) continue;
 
       const date = dateCol >= 0 ? parseDate2(cols[dateCol]) : todayLocal();
@@ -4906,12 +4913,12 @@ function parseImport(text, cptMap) {
   }
 
   // Generic CSV parser (non-RVU Wallet format)
-  if (mapping.cpt === -1) { var first = parseLine(lines[1]); first.forEach(function(v, i) { if (mapping.cpt === -1 && /^\d{5}$/.test(v.trim())) mapping.cpt = i; }); }
+  if (mapping.cpt === -1) { var first = lines[1]; first.forEach(function(v, i) { if (mapping.cpt === -1 && /^\d{5}$/.test(v.trim())) mapping.cpt = i; }); }
   if (mapping.cpt === -1) return { entries: [], errors: ['Could not detect CPT code column.'], mapping: mapping, headers: headers };
   var entries = [], errors = []; var unmatched2 = 0;
   fileBase = mapping.rvu >= 0;
   for (var i = 1; i < lines.length; i++) {
-    var cols = parseLine(lines[i]); if (cols.length < 2) continue;
+    var cols = lines[i]; if (cols.length < 2) continue;
     var code = extractCPT(mapping.cpt >= 0 ? cols[mapping.cpt] : '');
     if (!code) { errors.push('Row ' + (i + 1) + ': No valid CPT code'); continue; }
     var date = mapping.date >= 0 ? parseDate2(cols[mapping.date]) : todayLocal();
