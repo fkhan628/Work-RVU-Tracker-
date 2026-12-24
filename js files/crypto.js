@@ -1,4 +1,3 @@
-if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});}
 if(!window.CMS_RAW) window.CMS_RAW=[];
 
 // =======================================
