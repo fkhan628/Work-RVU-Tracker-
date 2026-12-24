@@ -298,6 +298,16 @@ check("utils.js defines SK", !!skMatch);
 check("crypto.js DATA_KEY === utils.js SK", !!dkMatch && !!skMatch && dkMatch[1] === skMatch[1],
   (dkMatch ? dkMatch[1] : "(missing)") + " vs " + (skMatch ? skMatch[1] : "(missing)"));
 
+// 5b-2. The apps on this web address share it with this one, and their service
+// workers deliver their notifications. Up to ASSET_V 132 crypto.js removed
+// every worker on the address at each launch, which turned those off.
+{
+  const touchesWorkers = src => /serviceWorker|\bgetRegistrations?\b|\bunregister\b/.test(src);
+  const hits = jsFiles.filter(f => touchesWorkers(fs.readFileSync(path.join(JS_DIR, f), "utf8")));
+  if (touchesWorkers(fs.readFileSync(path.join(APP, "index.html"), "utf8"))) hits.push("index.html");
+  check("service workers: no js file and not index.html looks up or removes them", hits.length === 0, hits.join(", "));
+}
+
 // 5c. Store-field parity: every top-level field in utils.js defState() must
 // also be carried by loadData() and by Settings' finishRestore - a field
 // missing from either is silently WIPED on the next reload or restore.

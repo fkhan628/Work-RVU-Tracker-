@@ -1568,6 +1568,14 @@ page still loads the original JSX sources and its own pinned compiler.
   empty one cannot shrink. Never put appearance in S.dateInput (5f-21i).
   Desktop browsers cannot show this; check it on an iPhone.
 
+- ASSET_V 133 (service workers). The other apps on this web address share it
+  with this one, and their service workers deliver their notifications. Never
+  look up or unregister a service worker here: until ASSET_V 132 the first
+  line of crypto.js removed every one on the address at each launch, which
+  turned those apps' notifications off until they were opened again (check.js
+  5b-2). This app registers no worker of its own. If it ever does, register
+  it with this app's folder as its scope and touch only that one.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
