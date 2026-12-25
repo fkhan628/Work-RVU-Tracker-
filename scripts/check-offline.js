@@ -13,12 +13,13 @@ const listOf = name => new RegExp("var " + name + " = \\[([^\\]]*)\\]").exec(htm
 const HOME = "https://x.test/Work-RVU-Tracker-/", V = Number(/var ASSET_V = "(\d+)"/.exec(html)[1]);
 const pageOf = v => '<script>var ASSET_V = "' + v + '";</script>';
 // stores: the browser's caches by name; net(url) returns { body, status, redirected }, null (no signal) or "hang"
+let full = false;
 const boot = (stores, net, src) => {
   const on = {}, asked = [], timers = [], pages = [HOME + "index.html", "https://x.test/Call-Schedule-App/"];
   const res = (r) => ({ ok: (r.status || 200) < 400, status: r.status || 200, redirected: !!r.redirected, body: r.body, clone: () => res(r), text: async () => r.body });
   const store = n => stores[n] = stores[n] || new Map();
   const caches = {
-    open: async n => { const m = store(n); return { match: async u => m.get(u), put: async (u, r) => { m.set(u, r); }, keys: async () => [...m.keys()].map(url => ({ url })), delete: async u => m.delete(u) }; },
+    open: async n => { const m = store(n); return { match: async u => m.get(u), put: async (u, r) => { if (full) throw new Error("no space"); m.set(u, r); }, keys: async () => [...m.keys()].map(url => ({ url })), delete: async u => m.delete(u) }; },
     keys: async () => Object.keys(stores),
     delete: async n => delete stores[n]
   };
@@ -88,6 +89,19 @@ const body = async p => { try { const r = await p; return r ? r.body : undefined
   want("a missing copy is saved again", !(await shut()));
   await boot(stores, online(V)).fire("message", { data: { rvuVersion: V + 1 } });
   want("a newer page that says so shuts the copy too", await shut());
+
+  stores = {};
+  await boot(stores, online(V)).fire("install", {});
+  let calls = 0;
+  const newerTab = () => { if (calls++) return null; stores["rvu-versions-run"] = new Map([[HOME + "ran/" + (V + 1), {}]]); return "hang"; };
+  want("nor when another tab opens the newer one during the wait", await body(boot(stores, newerTab).go(HOME)) === "failed");
+
+  stores = {};
+  await boot(stores, online(V)).fire("install", {});
+  full = true;
+  want("a full phone still opens a newer live page", await body(boot(stores, online(V + 1)).go(HOME)) === pageOf(V + 1));
+  full = false;
+  want("and drops the copy it could not mark as old", await shut());
 
   stores = {};
   const partly = boot(stores, url => /app\.js/.test(url) ? null : online(V)(url));

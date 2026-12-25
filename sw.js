@@ -89,9 +89,11 @@ function save() {
 }
 
 // One entry per version, so that two workers noting at once cannot undo each
-// other the way a single "newest" value could.
+// other the way a single "newest" value could. If a newer one can't be noted
+// (the phone is full), the copy goes instead: deleting needs no space.
 function note(version) {
-  return caches.open(SEEN).then(function (c) { return c.put(HOME + "ran/" + version, new Response("")); });
+  return caches.open(SEEN).then(function (c) { return c.put(HOME + "ran/" + version, new Response("")); })
+    .catch(function () { return version > VERSION ? caches.delete(CACHE) : null; });
 }
 
 // The saved page, unless a newer version has run on this phone.
@@ -99,7 +101,7 @@ function savedPage() {
   return caches.open(SEEN).then(function (c) { return c.keys(); }).then(function (ran) {
     var newer = ran.some(function (r) { return Number(r.url.split("/ran/")[1]) > VERSION; });
     return newer ? undefined : saved(PAGE);
-  });
+  }).catch(function () {});
 }
 
 // Older copies go only when a page of this version has finished loading and no
@@ -132,10 +134,12 @@ function openPage(request) {
     if (!copy) return fetch(request);
     var tooSlow = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, WAIT_MS); });
     return Promise.race([livePage(), tooSlow]).then(function (live) {
-      if (!live) return copy;
-      return live.version > VERSION ? note(live.version).then(function () { return live.res; }) : live.res;
+      // Asked again: another tab may have opened a newer version meanwhile.
+      if (!live) return savedPage().then(function (still) { return still || fetch(request); });
+      var open = function () { return live.res; };
+      return live.version > VERSION ? note(live.version).then(open, open) : open();
     });
-  }, function () { return fetch(request); });
+  });
 }
 
 // Any saved version: the address carries ?v=, so it can only be the right one.
