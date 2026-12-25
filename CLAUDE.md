@@ -1592,7 +1592,8 @@ page still loads the original JSX sources and its own pinned compiler.
     it holds only locked data and no key. The backup FILE keeps both. A new
     entry field that can identify a patient must be taken out here too.
   - A restore puts back the initials and notes of cases still on the phone
-    (autoBackupMerge), then goes through restoreFromText like every other.
+    (autoBackupMerge; missing procedures of the same patient take the same
+    initials, so a case never splits), then goes through restoreFromText like every other.
   - The store only adds copies. It refuses an empty app, and a phone with less
     than half the items of its last copy waits for "Back Up Anyway"; Home says
     so. For each phone it keeps the 3 newest copies, one for each of the 14
