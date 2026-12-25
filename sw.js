@@ -102,11 +102,14 @@ function savedPage() {
   });
 }
 
-// Older copies go at the next launch, not when this worker takes over: a page
-// of the older version may still be loading its scripts from them.
+// Older copies go only when a page of this version has finished loading and no
+// other page of the app is open: one of an older version may still be loading
+// its scripts from them.
 function tidy() {
   if (self.registration.installing || self.registration.waiting) return Promise.resolve();
-  return caches.keys().then(function (names) {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (open) {
+    return open.filter(function (w) { return w.url.indexOf(HOME) === 0; }).length > 1 ? [] : caches.keys();
+  }).then(function (names) {
     return Promise.all(names.filter(function (n) { return n.indexOf(PREFIX) === 0 && n !== CACHE; })
       .map(function (n) { return caches.delete(n); }));
   });
@@ -164,7 +167,6 @@ self.addEventListener("fetch", function (event) {
     var bare = href.split("#")[0].split("?")[0];
     if (bare !== HOME && bare !== PAGE) return;
     event.respondWith(openPage(request));
-    event.waitUntil(tidy().catch(function () {}));
   } else if (OURS[href] || href.indexOf(HOME + "js%20") === 0) {
     event.respondWith(openFile(request));
   }
@@ -176,5 +178,5 @@ self.addEventListener("fetch", function (event) {
 self.addEventListener("message", function (event) {
   var running = event.data && event.data.rvuVersion;
   if (typeof running !== "number") return;
-  event.waitUntil(note(running).then(function () { return running === VERSION ? save() : null; }).catch(function () {}));
+  event.waitUntil(note(running).then(function () { return running === VERSION ? save().then(tidy) : null; }).catch(function () {}));
 });

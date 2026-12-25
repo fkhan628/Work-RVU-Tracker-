@@ -14,7 +14,7 @@ const HOME = "https://x.test/Work-RVU-Tracker-/", V = Number(/var ASSET_V = "(\d
 const pageOf = v => '<script>var ASSET_V = "' + v + '";</script>';
 // stores: the browser's caches by name; net(url) returns { body, status, redirected }, null (no signal) or "hang"
 const boot = (stores, net, src) => {
-  const on = {}, asked = [], timers = [];
+  const on = {}, asked = [], timers = [], pages = [HOME + "index.html", "https://x.test/Call-Schedule-App/"];
   const res = (r) => ({ ok: (r.status || 200) < 400, status: r.status || 200, redirected: !!r.redirected, body: r.body, clone: () => res(r), text: async () => r.body });
   const store = n => stores[n] = stores[n] || new Map();
   const caches = {
@@ -28,7 +28,7 @@ const boot = (stores, net, src) => {
     const a = net(url);
     return a === "hang" ? new Promise(() => {}) : a ? Promise.resolve(res(a)) : Promise.reject(new TypeError("no signal"));
   };
-  const self = { location: { href: HOME + "sw.js" }, registration: {}, clients: { claim: async () => {} }, skipWaiting: async () => {}, addEventListener: (k, f) => { on[k] = f; } };
+  const self = { location: { href: HOME + "sw.js" }, registration: {}, clients: { claim: async () => {}, matchAll: async () => pages.map(url => ({ url })) }, skipWaiting: async () => {}, addEventListener: (k, f) => { on[k] = f; } };
   require("vm").runInNewContext(src || swSrc, { self, caches, fetch: fetchFake, Response: function (b) { this.body = b; }, URL, Promise, Number, setTimeout: f => { timers.push(f); }, console });
   const fire = async (kind, ev) => {
     const waits = []; let answer;
@@ -39,7 +39,7 @@ const boot = (stores, net, src) => {
     await Promise.all(waits);
     return out;
   };
-  return { self, asked, fire, go: (url, mode, method) => fire("fetch", { request: { url, mode: mode || "navigate", method: method || "GET" } }) };
+  return { self, asked, pages, fire, go: (url, mode, method) => fire("fetch", { request: { url, mode: mode || "navigate", method: method || "GET" } }) };
 };
 const online = v => url => ({ body: /index\.html$/.test(url) ? pageOf(v) : "live " + url });
 const CACHE_NOW = "rvu-offline-" + V + "-" + /var BUILD = "(\w+)"/.exec(swSrc)[1];
@@ -60,7 +60,13 @@ const body = async p => { try { const r = await p; return r ? r.body : undefined
   want("no signal: the page opens", await body(w.go(HOME)) === pageOf(V));
   want("no signal: with or without index.html and a query", await body(w.go(HOME + "index.html?a=1#b")) === pageOf(V));
   want("no signal: its scripts open", await body(w.go(HOME + "js%20build/app.js?v=" + V, "no-cors")) === "live " + HOME + "js%20build/app.js?v=" + V);
-  want("a launch clears this app's older copies only", !stores["rvu-offline-1-old"] && !!stores["dsg-x"]);
+  const loaded = () => w.fire("message", { data: { rvuVersion: V } });
+  w.pages.push(HOME);
+  await loaded();
+  want("older copies stay while another page of the app is open", !!stores["rvu-offline-1-old"]);
+  w.pages.pop();
+  await loaded();
+  want("a page that has loaded clears this app's older copies only", !stores["rvu-offline-1-old"] && !!stores["dsg-x"]);
   want("other apps, other folders and sent data pass by", await w.go("https://x.test/Call-Schedule-App/") === undefined &&
     await w.go("https://x.test/Call-Schedule-App/config.js", "no-cors") === undefined && await w.go(HOME + "server/x") === undefined &&
     await w.go("https://api.test/rest", "cors") === undefined && await w.go(HOME, "navigate", "POST") === undefined);
@@ -95,8 +101,10 @@ const body = async p => { try { const r = await p; return r ? r.body : undefined
   const nw = boot(stores, online(V + 1), next);
   await nw.fire("install", {});
   nw.self.registration.installing = {};
-  await nw.go(HOME);
+  await nw.fire("message", { data: { rvuVersion: V + 1 } });
   want("no clearing while another version is being saved", Object.keys(stores).filter(n => /^rvu-offline-/.test(n)).length === 2);
+  nw.self.registration.installing = null;
+  await nw.go(HOME);
   want("a page still loading gets its own version's scripts", /v=\d+$/.test(await body(nw.go(HOME + "js%20build/log.js?v=" + V, "no-cors"))) &&
     !nw.asked.some(a => a.url === HOME + "js%20build/log.js?v=" + V));
   console.log(bad.length ? bad.join("; ") : "ok");
