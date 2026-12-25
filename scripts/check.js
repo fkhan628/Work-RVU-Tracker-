@@ -11345,11 +11345,11 @@ if (sb) {
       // Labels from an earlier restore still here never swallow another patient,
       // whatever is left on the phone (every subset, two procedures a patient).
       const ids = ["1", "2", "3", "4", "5", "6"], day = "2026-12-05", bad = [];
-      const sets = [["Pt1", "Pt2", "Pt3"], ["Pt2", "Pt3", "Pt1"], ["QZ", "Pt1", "WX"], ["Pt3", "Pt2", "AB"], ["pt2", "Pt1", "Pt4"]];
+      const sets = [["A", "QZ", "b"], ["1", "Pt1", "2"], ["Pt1", "Pt2", "Pt3"], ["Pt2", "Pt3", "Pt1"], ["QZ", "Pt1", "WX"], ["Pt3", "Pt2", "AB"], ["pt2", "Pt1", "Pt4"]];
       sets.forEach(who => { for (let mask = 0; mask < 64; mask++) {
         const full = ids.map((id, i) => mk(id, day, who[i >> 1], "")), back2 = a.autoBackupMerge(a.autoBackupData({ ...d, entries: full }), { ...d, entries: full.filter((e, i) => mask & (1 << i)) }).entries;
         const groups = back2.map(e => (e.encounterId || "").toUpperCase());
-        if (new Set(groups).size !== 3 || [0, 2, 4].some(i => groups[i] !== groups[i + 1]) || full.some((e, i) => (mask & (1 << i)) && back2[i].encounterId !== e.encounterId)) bad.push(who.join() + ":" + mask);
+        if (a.countEncounters(back2) !== a.countEncounters(full) || new Set(groups).size !== 3 || [0, 2, 4].some(i => groups[i] !== groups[i + 1]) || full.some((e, i) => (mask & (1 << i)) && back2[i].encounterId !== e.encounterId)) bad.push(who.join() + ":" + mask);
       } });
       out.apart = bad.length === 0;
       // Another tab changed the saved data: a stale copy is never sent.

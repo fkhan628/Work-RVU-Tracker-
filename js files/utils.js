@@ -1366,7 +1366,7 @@ function backupFileName(today) { return "rvu-backup-" + (isYMD(today) ? today : 
 //   backup FILE still does.
 // - The store only adds copies. It refuses an empty app, and a far smaller one
 //   until the person agrees.
-var AUTO_BACKUP = { url: "", key: "" };
+var AUTO_BACKUP = { url: "https://xqongyahdnkozqunpwmu.supabase.co", key: "sb_publishable_FzkFvEF-BZK9xOogSAxoIw_UQUxNpYu" };
 // Per device, OUTSIDE the data store and every backup, like BACKUP_STAMP_KEY.
 // Only these helpers touch it (check.js).
 var AUTO_BACKUP_KEY = "rvu-auto-backup";
@@ -1414,13 +1414,17 @@ function backupItemCount(d) { return d.entries.length + (d.payShifts || []).leng
 // The copy that leaves the phone: patient initials and case notes taken out.
 // Procedures of one patient on one date share a label (Pt1, Pt2...), so they
 // stay one case after a restore.
+// A one-letter ID gets a one-letter label: the app counts each of its
+// procedures as a case of its own (encounterKey), and must still do so.
+var AUTO_BACKUP_SHORT = "123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function autoBackupLabel(n, id) { return id && String(id).length === 1 && AUTO_BACKUP_SHORT[n - 1] || "Pt" + n; }
 function autoBackupData(d) {
   var labels = {}, count = {};
   return { ...d, entries: d.entries.map(function(e) {
     var next = { ...e }, who = encounterKey(e) || (e.encounterId ? e.date + "|" + e.encounterId : "");
     delete next.encounterId; delete next.notes;
     if (who) {
-      if (!Object.prototype.hasOwnProperty.call(labels, who)) { count[e.date] = (count[e.date] || 0) + 1; labels[who] = "Pt" + count[e.date]; }
+      if (!Object.prototype.hasOwnProperty.call(labels, who)) { count[e.date] = (count[e.date] || 0) + 1; labels[who] = autoBackupLabel(count[e.date], e.encounterId); }
       next.encounterId = labels[who];
     }
     return next;
@@ -1454,7 +1458,7 @@ function autoBackupMerge(copy, data) {
     if (!e || !e.encounterId || ownOf(e)) return;
     var k = e.date + "|" + e.encounterId, name = e.encounterId;
     if (names[k]) return;
-    for (var n = 1; has(used, taken(e.date, name)); n++) name = "Pt" + n;
+    for (var n = 1; has(used, taken(e.date, name)); n++) name = autoBackupLabel(n, e.encounterId);
     names[k] = name; used[taken(e.date, name)] = true;
   });
   return { ...copy, entries: copy.entries.map(function(e) {
