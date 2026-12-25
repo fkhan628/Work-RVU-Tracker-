@@ -1019,7 +1019,8 @@ page still loads the original JSX sources and its own pinned compiler.
   documentation says PHI needs a signed BAA and a HIPAA-enabled
   organisation, and its documented path for a web page is a back end. Each
   scanner's first statement is `if (!SCAN_ENABLED) return;`, before the key
-  is decrypted, and the app's one fetch is log.js fetchWithTimeout's, called
+  is decrypted, and the app's one fetch (besides the automatic backup's,
+  utils.js autoBackupCall) is log.js fetchWithTimeout's, called
   only by sendScan, the ONE request, which only the three scanners call (S2).
   The model is the ONE constant utils.js SCAN_MODEL ("claude-sonnet-5-5", a
   pinned snapshot): change it, and its pin, when Anthropic's deprecations
@@ -1074,7 +1075,8 @@ page still loads the original JSX sources and its own pinned compiler.
   BACKUP_STAMP_KEY ("rvu-last-backup"): per device, OUTSIDE the data store
   (never a defState/loadData/finishRestore field, never in a backup), and
   only the utils.js helpers readBackupStamp/markBackupSaved/
-  snoozeBackupNudge/backupNudgeDue touch it. Never name it
+  snoozeBackupNudge/backupNudgeDue touch it (an automatic copy stamps it too,
+  ASSET_V 134). Never name it
   rvu-backup/rvu-backup-time (deleted on every load). navigator.share runs
   directly from its own tap (iOS gesture rule; one sheet at a time), never
   after the async encrypt - in settings.js and in directorships.js alike.
@@ -1575,6 +1577,35 @@ page still loads the original JSX sources and its own pinned compiler.
   turned those apps' notifications off until they were opened again (check.js
   5b-2). This app registers no worker of its own. If it ever does, register
   it with this app's folder as its scope and touch only that one.
+
+- ASSET_V 134 (automatic backup). Off for everyone until a person turns it on
+  in More, and the card is hidden while utils.js AUTO_BACKUP.url is blank, as
+  it is in this build. Setup steps are in README.
+  - The phone locks each copy with a random recovery code and sends it to a
+    small Supabase store (server/auto-backup.sql). The store knows only a
+    one-way key made from the code. Never use the PIN for a copy kept off the
+    phone, and never send or log the recovery code.
+  - A copy never carries patient initials or case notes (autoBackupData);
+    procedures of one patient on one date share a label, Pt1, Pt2 and so on.
+    Sending them is the owner's decision, like the note scanners: HHS counts a
+    company that stores health information as a business associate even when
+    it holds only locked data and no key. The backup FILE keeps both. A new
+    entry field that can identify a patient must be taken out here too.
+  - A restore puts back the initials and notes of cases still on the phone
+    (autoBackupMerge), then goes through restoreFromText like every other.
+  - The store only adds copies. It refuses an empty app, and a phone with less
+    than half the items of its last copy waits for "Back Up Anyway"; Home says
+    so. For each phone it keeps the 3 newest copies, one for each of the 14
+    newest days with a copy and one for each of the 12 newest months.
+  - A copy goes 20 s after the last change, when the app goes to the
+    background and when the phone is back online, only from a tab whose saved
+    data is current (storeCurrent). Unchanged data goes once a week, which
+    keeps the "Last backup" date true.
+  - The state is one per-phone key, AUTO_BACKUP_KEY ("rvu-auto-backup"),
+    outside the store and every backup, touched only by utils.js. Reset App
+    clears it and leaves the copies.
+  - autoBackupCall is the one request besides the scanners' (check.js S2, AB1,
+    AB2). An applied server file is never edited; add a new one.
 
 ## Working protocol
 

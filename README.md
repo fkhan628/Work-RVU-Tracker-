@@ -20,6 +20,7 @@ A mobile-first Progressive Web App for physicians to track surgical procedure wo
 - **Directorships** — log directorship hours by month and create each month's time-sheet PDF. A directorship without a built-in layout uses the Plain sheet, and can keep your own form (a PDF or photo) on the phone beside it.
 - **Offline-first** — all data stored in browser `localStorage` (a Plain directorship's own form in IndexedDB); works without a network connection after first load.
 - **Backup & Restore** — save the whole dataset as a PIN-encrypted backup, either as a file or as a copied code, and restore it from either. A Plain directorship's own form is not included: upload it again on a new phone.
+- **Automatic backup (optional, not switched on yet)** — locked copies kept off the phone, sent by themselves after changes and opened only with a recovery code. Patient initials and case notes are left out. See [Automatic backup](#automatic-backup).
 - **PIN lock** — a required PIN lock, plus AES-GCM encrypted storage for an optional API key.
 - **Dark and light modes** — theme auto-persists across sessions.
 
@@ -51,6 +52,7 @@ js files/
   settings.js           # Settings, backup/restore, theme toggle
   directorships.js      # Directorships: hour log + monthly time-sheet PDFs (nav-less view)
   app.js                # ErrorBoundary, App root, Nav, render entry point
+server/                 # Automatic backup's database part and its tests (not switched on yet)
 ```
 
 ### Load order
@@ -70,6 +72,19 @@ js files/
 - **Flex-column layout.** The root is a flex column with a scrollable content area and a `flex-shrink: 0` nav bar. This keeps the nav pinned to the bottom on all mobile browsers without the bugs that come from `position: fixed` + `100vh` on iOS Safari.
 - **Error boundaries everywhere.** Each view is wrapped in its own React error boundary so a crash in one tab can't take down the whole app. A global window error handler logs unhandled exceptions.
 - **Crash recovery.** A "last known good" copy of the data is kept in `localStorage` (refreshed every few validated saves). If the live data can't be read, the app loads that snapshot with a loud banner and keeps a single forensic copy of the unreadable data, which is discarded when you dismiss the banner or on the next clean load. The whole-app crash screen's Reset App asks you to type RESET before it erases the data, the snapshot and any uploaded forms.
+
+---
+
+## Automatic backup
+
+The card in More stays hidden until the app knows where the store is. To switch it on:
+
+1. Run `server/auto-backup.sql` once in a Supabase project. `server/auto-backup.test.sql` tests it on an empty local database first.
+2. Add an invite for each person who may start a backup. Make the setup code at least 20 random letters and numbers, without O, I or L, and give it to them privately:
+   `insert into rvu_private.invites (code_hash) values (rvu_private.digest('THECODE'));`
+3. Put the project's address and its publishable key in `AUTO_BACKUP` in `js files/utils.js`, bump `ASSET_V` and publish.
+
+Each person then opens More, saves the recovery code the app shows somewhere off the phone, and types the setup code. On a new phone, the recovery code alone lists and restores the copies. Nobody, including whoever runs the store, can open a copy without it.
 
 ---
 

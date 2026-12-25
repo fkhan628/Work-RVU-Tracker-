@@ -55,12 +55,27 @@ function Dashboard(_ref) {
     _useState4 = _slicedToArray(_useState3, 2),
     backupStamp = _useState4[0],
     setBackupStamp = _useState4[1];
+  // An automatic copy can finish, or be held back, while Home is open.
+  var _useState5 = useState(autoBackupHeld),
+    _useState6 = _slicedToArray(_useState5, 2),
+    backupHeld = _useState6[0],
+    setBackupHeld = _useState6[1];
+  useEffect(function () {
+    var again = function again() {
+      setBackupStamp(readBackupStamp());
+      setBackupHeld(autoBackupHeld());
+    };
+    window.addEventListener("rvu-auto-backup", again);
+    return function () {
+      window.removeEventListener("rvu-auto-backup", again);
+    };
+  }, []);
   // Directorships month-end reminder: dismissed per month, per device, in a
   // key OUTSIDE the store (utils.js readDirReminder / dismissDirReminder).
-  var _useState5 = useState(readDirReminder),
-    _useState6 = _slicedToArray(_useState5, 2),
-    dirHide = _useState6[0],
-    setDirHide = _useState6[1];
+  var _useState7 = useState(readDirReminder),
+    _useState8 = _slicedToArray(_useState7, 2),
+    dirHide = _useState8[0],
+    setDirHide = _useState8[1];
 
   // Calculate year boundaries based on selection. LOCAL midnights
   // (localDateYMD): new Date("YYYY-MM-DD") is UTC midnight - the evening
@@ -712,7 +727,26 @@ function Dashboard(_ref) {
     })
   }, (clinicOther >= 0 ? "+" : "") + clinicOther.toFixed(1)), /*#__PURE__*/React.createElement("span", {
     style: yearDetail
-  }, "across ", overlapKeys.length, " overlapping month", overlapKeys.length === 1 ? "" : "s"))), backupDue && /*#__PURE__*/React.createElement("div", {
+  }, "across ", overlapKeys.length, " overlapping month", overlapKeys.length === 1 ? "" : "s"))), backupHeld && /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      if (openBackup) openBackup();
+    },
+    style: _objectSpread(_objectSpread({}, homeLink), {}, {
+      width: "100%",
+      padding: "0 4px",
+      marginTop: -6,
+      marginBottom: 12,
+      color: "var(--global-90)",
+      display: "flex",
+      alignItems: "center"
+    })
+  }, /*#__PURE__*/React.createElement("span", null, "Automatic backup is paused: this phone holds far fewer items than the last copy"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      marginLeft: 6,
+      fontSize: 13,
+      lineHeight: 1
+    }
+  }, "\u203A")), backupDue && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "0 4px",
       marginTop: -6,
