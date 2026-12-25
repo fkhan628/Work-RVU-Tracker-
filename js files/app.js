@@ -44,9 +44,11 @@ class ErrorBoundary extends React.Component {
               // Only the whole-app boundary offers it (per-view boundaries
               // keep Retry + Go Home), so a crash on one tab can't lead to
               // wiping all data.
-              var typed = prompt("This ERASES ALL app data on this phone (procedures, settings, call pay, directorship hours, signature and uploaded forms). If you can, export a backup from More first.\n\nType RESET to erase everything:");
+              var typed = prompt("This ERASES ALL app data on this phone (procedures, settings, call pay, directorship hours, signature and uploaded forms). If you can, export a backup from More first." +
+                (typeof readAutoBackup === "function" && readAutoBackup() ? " Automatic copies stay, and only your recovery code opens them." : "") + "\n\nType RESET to erase everything:");
               if (typed !== null && typed.trim().toUpperCase() === "RESET") {
                 try { localStorage.removeItem(SK); localStorage.removeItem(LAST_GOOD_KEY); } catch(e) {}
+                try { if (typeof autoBackupForget === "function") autoBackupForget(); } catch(e) {}
                 try { dirFormFilesErase().then(function() { location.reload(); }); } catch(e) { location.reload(); }
               }
             },
@@ -57,6 +59,21 @@ class ErrorBoundary extends React.Component {
     }
     return this.props.children;
   }
+}
+
+// Automatic backup (utils.js autoBackupSend): 20 s after the last change, and
+// at once when the app goes to the background or the phone is back online.
+// Does nothing until a person has turned it on in More.
+function useAutoBackup(data, ready) {
+  useEffect(function() {
+    if (!ready || typeof autoBackupSend !== "function") return;
+    var run = function() { autoBackupSend(data); };
+    var hidden = function() { if (document.visibilityState === "hidden") run(); };
+    var t = setTimeout(run, 20 * 1000);
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("online", run);
+    return function() { clearTimeout(t); document.removeEventListener("visibilitychange", hidden); window.removeEventListener("online", run); };
+  }, [data, ready]);
 }
 
 // =======================================
@@ -139,6 +156,7 @@ function App() {
     runStoreTask(function() { saveData(data, true); }, function() { setSavePaused(true); });
   }, [data, loaded, savePaused]);
   const upd = fn => { storeRevision.current++; setData(prev => ({ ...fn(prev) })); };
+  useAutoBackup(data, loaded && !savePaused);
 
   // Scroll content to top on view change
   useEffect(function() {

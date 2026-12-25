@@ -41,6 +41,12 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       }
     } catch(e) {}
   }, []);
+  // An automatic copy can finish while More is open: show its date.
+  useEffect(function() {
+    var again = function() { setBackupStamp(readBackupStamp()); };
+    window.addEventListener("rvu-auto-backup", again);
+    return function() { window.removeEventListener("rvu-auto-backup", again); };
+  }, []);
   // Retire pending jobs and ready files before a changed store paints.
   const fileGeneration = useRef(0);
   var resetBackupFile = function() {
@@ -1261,7 +1267,7 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>Backups are AES-256 encrypted with your PIN. Save the file to iCloud Drive (or anywhere off this phone) and keep it private - it holds patient initials and notes.</div>
       {(function() {
         var due = backupNudgeDue({ date: backupStamp.date }, todayLocal(), data.entries.length + (data.payShifts || []).length + dirEntriesOf(data).length);
-        var txt = backupStamp.date ? "Last backup: " + fmt(backupStamp.date) + (backupStamp.how === "copy" ? " (copied code)" : " (file)") + (due ? " - over 2 weeks ago" : "") : "No backup recorded on this phone yet";
+        var txt = backupStamp.date ? "Last backup: " + fmt(backupStamp.date) + (backupStamp.how === "copy" ? " (copied code)" : backupStamp.how === "auto" ? " (automatic)" : " (file)") + (due ? " - over 2 weeks ago" : "") : "No backup recorded on this phone yet";
         // var(--global-90) is the theme-aware amber (#f59e0b dark, #8a5a00 light).
         return <div style={{ fontSize: 12, marginTop: 6, color: due ? "var(--global-90)" : "var(--text-dim)", fontWeight: due ? 600 : 400 }}>{txt}</div>;
       })()}
@@ -1300,6 +1306,8 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
       </div>}
     </div>
 
+    <AutoBackup data={data} restoreFromText={restoreFromText} />
+
     {/* Share App */}
     <div style={{ ...S.card, border: "1px solid rgba(var(--edge-call-rgb),0.3)" }}>
       <div style={S.cardLabel}>Share App</div>
@@ -1318,5 +1326,152 @@ function Settings({ data, db, cptMap, categories, upd, commitRestore, setView, t
     {/* Which build this phone runs (index.html ASSET_V) - a home-screen app
         can keep an old copy until it is fully closed and reopened. */}
     <div style={{ marginTop: 16, textAlign: "center", fontSize: 11, color: "var(--text-faint)" }}>{"App version " + (typeof ASSET_V === "string" ? ASSET_V : "?")}</div>
+  </div>);
+}
+
+function BackupButton({ onClick, disabled, main, danger, left, children }) {
+  return <button onClick={onClick} className="rvu-action" disabled={!!disabled} style={{ ...(main ? S.saveBtn : danger ? S.dangerBtn : S.secondaryBtn), width: "100%", minWidth: 44, minHeight: 44, marginTop: 8, textAlign: left ? "left" : "center", opacity: disabled ? 0.6 : 1 }}>{children}</button>;
+}
+function BackupField({ label, value, setValue }) {
+  return <input type="text" value={value} onChange={function(e) { setValue(e.target.value); }} aria-label={label} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} style={{ ...S.searchInput, fontFamily: "JetBrains Mono", marginTop: 8 }} />;
+}
+// Automatic backup card (utils.js autoBackup*, server/auto-backup.sql). Shows
+// nothing until this build knows where the store is.
+function AutoBackup({ data, restoreFromText }) {
+  const [st, setSt] = useState(readAutoBackup);
+  const [mode, setMode] = useState("");        // "", "setup" or "find"
+  const [newCode, setNewCode] = useState("");  // memory only, until it is turned on
+  const [invite, setInvite] = useState("");
+  const [typed, setTyped] = useState("");
+  const [copies, setCopies] = useState(null);
+  const [showCode, setShowCode] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  useEffect(function() {
+    var again = function() { setSt(readAutoBackup()); };
+    window.addEventListener("rvu-auto-backup", again);
+    return function() { window.removeEventListener("rvu-auto-backup", again); };
+  }, []);
+  if (!autoBackupAvailable()) return null;
+
+  var OFFLINE = "Could not reach the backup store. Check your connection and try again.";
+  var small = { fontSize: 12, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 };
+  var run = function(label, job) {
+    if (busy) return;
+    setBusy(label); setMsg("");
+    job().catch(function() { setMsg(OFFLINE); }).then(function() { setBusy(""); });
+  };
+  var close = function() { setMode(""); setNewCode(""); setInvite(""); setTyped(""); setMsg(""); };
+  var sent = function(result) {
+    setMsg(result === "sent" ? "Backed up." : result === "empty" ? "Nothing to back up yet. The first copy goes after you log something."
+      : result === "unready" ? "This copy of the app may be out of date. Reload it and try again."
+      : result === "refused" ? "The backup store did not accept the copy. Save a backup file for now." : result === "offline" ? OFFLINE : "");
+  };
+  var send = function(smallerOk) { run("Backing up...", function() { return autoBackupSend(data, { force: true, smallerOk: smallerOk }).then(sent); }); };
+  var startSetup = function() { close(); setNewCode(newRecoveryCode()); setMode("setup"); };
+  var copyCode = function(code) {
+    var no = function() { setMsg("Couldn't copy. Select the code and copy it."); };
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { no(); return; }
+    navigator.clipboard.writeText(recoveryCodeShow(code)).then(function() { setMsg("Recovery code copied. Paste it somewhere off this phone."); }, no);
+  };
+  var turnOn = function() {
+    if (typed.trim().toUpperCase() !== newCode.slice(-4)) { setMsg("The last 4 characters do not match. Check the copy you saved."); return; }
+    run("Turning on...", function() {
+      return autoBackupOpen(newCode, invite).then(function(out) {
+        if (!out || !out.ok) { setMsg("That setup code did not work. Check it and try again."); return; }
+        if (!autoBackupConnect(newCode)) { setMsg("This phone could not save the setting. Free up space and try again."); return; }
+        close();
+        return autoBackupSend(data, { force: true }).then(sent);
+      });
+    });
+  };
+  var openCopies = function(code) {
+    return autoBackupList(code).then(function(list) {
+      if (!Array.isArray(list)) { setCopies(null); return false; }
+      setCopies(list); return true;
+    });
+  };
+  var find = function() {
+    var code = recoveryCodeClean(typed);
+    if (!code) { setMsg("A recovery code has 32 letters and numbers. Check what you typed."); return; }
+    run("Looking...", function() {
+      return openCopies(code).then(function(ok) {
+        if (!ok) { setMsg("No backup matches that code."); return; }
+        if (!autoBackupConnect(code)) { setMsg("This phone could not save the setting. Free up space and try again."); return; }
+        close();
+      });
+    });
+  };
+  var when = function(at) { return new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); };
+  var restore = function(c) {
+    run("Opening the copy...", function() {
+      return autoBackupLoad(st.code, c.id).then(function(copy) {
+        restoreFromText(JSON.stringify(autoBackupMerge(copy, data)), "code", "the automatic copy of " + when(c.at) + " (no patient initials or case notes, except for cases still on this phone)");
+      });
+    });
+  };
+  var turnOff = function() {
+    if (!confirm("Turn off automatic backup on this phone? The copies stay, and only your recovery code opens them. Make sure you have it saved somewhere else.")) return;
+    autoBackupForget(); setCopies(null); setShowCode(false); setMsg("");
+  };
+  var erase = function() {
+    if (!confirm("Delete every automatic copy and turn this off? The copies cannot be brought back. What is on this phone stays.")) return;
+    run("Deleting...", function() { return autoBackupDeleteAll(st.code).then(function() { autoBackupForget(); setCopies(null); setShowCode(false); setMsg("The automatic copies were deleted."); }); });
+  };
+
+  var problem = !st ? "" : st.error === "smaller" ? "Paused: this phone holds far fewer items (" + backupItemCount(data) + ") than the last copy (" + st.items + "). The earlier copies are safe. If something is missing here, restore a copy."
+    : st.error === "unknown" ? "The backup store no longer has these copies. Turn this off, then set it up again."
+    : st.error === "refused" ? "The last copy was not accepted. Save a backup file for now."
+    : st.error === "offline" ? "The last try did not get through. It tries again after your next change or when you reopen the app." : "";
+  var codeBox = function(code) {
+    return (<div>
+      <div style={{ userSelect: "all", WebkitUserSelect: "text", overflowWrap: "anywhere", fontFamily: "JetBrains Mono", fontSize: 16, lineHeight: 1.6, color: "var(--text-primary)", padding: 10, marginTop: 8, borderRadius: 8, background: "var(--bg-inset)", border: "1px solid var(--border-default)" }}>{recoveryCodeShow(code)}</div>
+      <BackupButton onClick={function() { copyCode(code); }}>Copy Recovery Code</BackupButton>
+    </div>);
+  };
+
+  return (<div style={{ ...S.card, border: "1px solid rgba(var(--edge-primary-rgb),0.3)" }}>
+    <div style={S.cardLabel}>Automatic Backup</div>
+    <div style={small}>Keeps locked copies off this phone, sent by itself after changes. Patient initials and case notes are left out; the backup file above still has them. Only your recovery code opens the copies.</div>
+    {st && <div style={{ ...small, color: "var(--text-primary)" }}>{st.date ? "On. Last copy: " + fmt(st.date) + (st.time ? ", " + st.time : "") + "." : "On. No copy sent from this phone yet."}</div>}
+    {problem && <div role="alert" style={{ ...small, color: "var(--global-90)", fontWeight: 600 }}>{problem}</div>}
+
+    {!st && !mode && <div>
+      <BackupButton onClick={startSetup}>Set Up Automatic Backup</BackupButton>
+      <BackupButton onClick={function() { close(); setMode("find"); }}>I Have a Recovery Code</BackupButton>
+    </div>}
+
+    {!st && mode === "setup" && <div>
+      <div style={small}>1. Save this recovery code somewhere off this phone, such as a password manager or on paper. If you lose both the phone and the code, no one can open your copies.</div>
+      {codeBox(newCode)}
+      <div style={{ ...small, marginTop: 12 }}>2. From the copy you saved, type the last 4 characters.</div>
+      <BackupField label="Last 4 characters of the recovery code" value={typed} setValue={setTyped} />
+      <div style={{ ...small, marginTop: 12 }}>3. Type the setup code you were given.</div>
+      <BackupField label="Setup code" value={invite} setValue={setInvite} />
+      <BackupButton main onClick={turnOn} disabled={!!busy || !typed.trim() || !invite.trim()}>{busy || "Turn On"}</BackupButton>
+      <BackupButton onClick={close} disabled={!!busy}>Cancel</BackupButton>
+    </div>}
+
+    {!st && mode === "find" && <div>
+      <div style={small}>Type or paste the recovery code. This phone then lists the copies and keeps backing up to the same place.</div>
+      <BackupField label="Recovery code" value={typed} setValue={setTyped} />
+      <BackupButton main onClick={find} disabled={!!busy || !typed.trim()}>{busy || "Find My Copies"}</BackupButton>
+      <BackupButton onClick={close} disabled={!!busy}>Cancel</BackupButton>
+    </div>}
+
+    {st && <div>
+      {st.error === "smaller" && <BackupButton onClick={function() { if (confirm("Back up this phone as it is now? The earlier copies stay in the list for now.")) send(true); }} disabled={!!busy}>Back Up Anyway</BackupButton>}
+      {st.error !== "smaller" && <BackupButton onClick={function() { send(false); }} disabled={!!busy}>{busy || "Back Up Now"}</BackupButton>}
+      <BackupButton onClick={function() { if (copies) { setCopies(null); return; } run("Looking...", function() { return openCopies(st.code).then(function(ok) { if (!ok) setMsg("The backup store has no copies for this phone's code."); }); }); }} disabled={!!busy}>{copies ? "Hide Copies" : "Restore a Copy"}</BackupButton>
+      {copies && copies.length === 0 && <div style={small}>No copies yet.</div>}
+      {copies && copies.map(function(c) {
+        return <BackupButton key={c.id} onClick={function() { restore(c); }} disabled={!!busy} left>{when(c.at) + " \u00B7 " + c.items + " items" + (c.device === st.device ? "" : " \u00B7 another phone")}</BackupButton>;
+      })}
+      <BackupButton onClick={function() { setShowCode(!showCode); }}>{showCode ? "Hide Recovery Code" : "Show Recovery Code"}</BackupButton>
+      {showCode && codeBox(st.code)}
+      <BackupButton onClick={turnOff} disabled={!!busy}>Turn Off</BackupButton>
+      <BackupButton onClick={erase} disabled={!!busy} danger>Delete All Copies</BackupButton>
+    </div>}
+    {(msg || (busy && st)) && <div role="status" style={{ ...small, color: "var(--text-primary)", textAlign: "center" }}>{msg || busy}</div>}
   </div>);
 }

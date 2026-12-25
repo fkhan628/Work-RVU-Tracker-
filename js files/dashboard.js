@@ -20,6 +20,13 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
   // Backup nudge: per-device stamp outside the store (utils.js). Home remounts
   // on every view switch, so a backup saved in More is picked up on return.
   var [backupStamp, setBackupStamp] = useState(readBackupStamp);
+  // An automatic copy can finish, or be held back, while Home is open.
+  var [backupHeld, setBackupHeld] = useState(autoBackupHeld);
+  useEffect(function() {
+    var again = function() { setBackupStamp(readBackupStamp()); setBackupHeld(autoBackupHeld()); };
+    window.addEventListener("rvu-auto-backup", again);
+    return function() { window.removeEventListener("rvu-auto-backup", again); };
+  }, []);
   // Directorships month-end reminder: dismissed per month, per device, in a
   // key OUTSIDE the store (utils.js readDirReminder / dismissDirReminder).
   var [dirHide, setDirHide] = useState(readDirReminder);
@@ -320,6 +327,11 @@ function Dashboard({ data, db, setView, showComp, toggleComp, openAcute, openCal
         <span style={yearDetail}>across {overlapKeys.length} overlapping month{overlapKeys.length === 1 ? "" : "s"}</span>
       </div>}
     </div>}
+    {/* The automatic backup is waiting for an answer in More. */}
+    {backupHeld && <button onClick={function() { if (openBackup) openBackup(); }} style={{ ...homeLink, width: "100%", padding: "0 4px", marginTop: -6, marginBottom: 12, color: "var(--global-90)", display: "flex", alignItems: "center" }}>
+      <span>Automatic backup is paused: this phone holds far fewer items than the last copy</span>
+      <span style={{ marginLeft: 6, fontSize: 13, lineHeight: 1 }}>{"\u203A"}</span>
+    </button>}
     {/* Backup nudge: 14+ days since this phone saved a backup (or never),
         only with data to lose; the reminder button snoozes it for 7 days. */}
     {backupDue && <div style={{ padding: "0 4px", marginTop: -6, marginBottom: 12, display: "flex", alignItems: "center", gap: 4 }}>

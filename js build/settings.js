@@ -151,6 +151,16 @@ function Settings(_ref) {
       }
     } catch (e) {}
   }, []);
+  // An automatic copy can finish while More is open: show its date.
+  useEffect(function () {
+    var again = function again() {
+      setBackupStamp(readBackupStamp());
+    };
+    window.addEventListener("rvu-auto-backup", again);
+    return function () {
+      window.removeEventListener("rvu-auto-backup", again);
+    };
+  }, []);
   // Retire pending jobs and ready files before a changed store paints.
   var fileGeneration = useRef(0);
   var resetBackupFile = function resetBackupFile() {
@@ -3267,7 +3277,7 @@ function Settings(_ref) {
     var due = backupNudgeDue({
       date: backupStamp.date
     }, todayLocal(), data.entries.length + (data.payShifts || []).length + dirEntriesOf(data).length);
-    var txt = backupStamp.date ? "Last backup: " + fmt(backupStamp.date) + (backupStamp.how === "copy" ? " (copied code)" : " (file)") + (due ? " - over 2 weeks ago" : "") : "No backup recorded on this phone yet";
+    var txt = backupStamp.date ? "Last backup: " + fmt(backupStamp.date) + (backupStamp.how === "copy" ? " (copied code)" : backupStamp.how === "auto" ? " (automatic)" : " (file)") + (due ? " - over 2 weeks ago" : "") : "No backup recorded on this phone yet";
     // var(--global-90) is the theme-aware amber (#f59e0b dark, #8a5a00 light).
     return /*#__PURE__*/React.createElement("div", {
       style: {
@@ -3475,7 +3485,10 @@ function Settings(_ref) {
       marginTop: 8,
       opacity: restoreText.trim() ? 1 : 0.4
     })
-  }, "Restore Data"))), /*#__PURE__*/React.createElement("div", {
+  }, "Restore Data"))), /*#__PURE__*/React.createElement(AutoBackup, {
+    data: data,
+    restoreFromText: restoreFromText
+  }), /*#__PURE__*/React.createElement("div", {
     style: _objectSpread(_objectSpread({}, S.card), {}, {
       border: "1px solid rgba(var(--edge-call-rgb),0.3)"
     })
@@ -3557,4 +3570,374 @@ function Settings(_ref) {
       color: "var(--text-faint)"
     }
   }, "App version " + (typeof ASSET_V === "string" ? ASSET_V : "?")));
+}
+function BackupButton(_ref2) {
+  var onClick = _ref2.onClick,
+    disabled = _ref2.disabled,
+    main = _ref2.main,
+    danger = _ref2.danger,
+    left = _ref2.left,
+    children = _ref2.children;
+  return /*#__PURE__*/React.createElement("button", {
+    onClick: onClick,
+    className: "rvu-action",
+    disabled: !!disabled,
+    style: _objectSpread(_objectSpread({}, main ? S.saveBtn : danger ? S.dangerBtn : S.secondaryBtn), {}, {
+      width: "100%",
+      minWidth: 44,
+      minHeight: 44,
+      marginTop: 8,
+      textAlign: left ? "left" : "center",
+      opacity: disabled ? 0.6 : 1
+    })
+  }, children);
+}
+function BackupField(_ref3) {
+  var label = _ref3.label,
+    value = _ref3.value,
+    setValue = _ref3.setValue;
+  return /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: value,
+    onChange: function onChange(e) {
+      setValue(e.target.value);
+    },
+    "aria-label": label,
+    autoComplete: "off",
+    autoCapitalize: "characters",
+    autoCorrect: "off",
+    spellCheck: false,
+    style: _objectSpread(_objectSpread({}, S.searchInput), {}, {
+      fontFamily: "JetBrains Mono",
+      marginTop: 8
+    })
+  });
+}
+// Automatic backup card (utils.js autoBackup*, server/auto-backup.sql). Shows
+// nothing until this build knows where the store is.
+function AutoBackup(_ref4) {
+  var data = _ref4.data,
+    restoreFromText = _ref4.restoreFromText;
+  var _useState83 = useState(readAutoBackup),
+    _useState84 = _slicedToArray(_useState83, 2),
+    st = _useState84[0],
+    setSt = _useState84[1];
+  var _useState85 = useState(""),
+    _useState86 = _slicedToArray(_useState85, 2),
+    mode = _useState86[0],
+    setMode = _useState86[1]; // "", "setup" or "find"
+  var _useState87 = useState(""),
+    _useState88 = _slicedToArray(_useState87, 2),
+    newCode = _useState88[0],
+    setNewCode = _useState88[1]; // memory only, until it is turned on
+  var _useState89 = useState(""),
+    _useState90 = _slicedToArray(_useState89, 2),
+    invite = _useState90[0],
+    setInvite = _useState90[1];
+  var _useState91 = useState(""),
+    _useState92 = _slicedToArray(_useState91, 2),
+    typed = _useState92[0],
+    setTyped = _useState92[1];
+  var _useState93 = useState(null),
+    _useState94 = _slicedToArray(_useState93, 2),
+    copies = _useState94[0],
+    setCopies = _useState94[1];
+  var _useState95 = useState(false),
+    _useState96 = _slicedToArray(_useState95, 2),
+    showCode = _useState96[0],
+    setShowCode = _useState96[1];
+  var _useState97 = useState(""),
+    _useState98 = _slicedToArray(_useState97, 2),
+    busy = _useState98[0],
+    setBusy = _useState98[1];
+  var _useState99 = useState(""),
+    _useState100 = _slicedToArray(_useState99, 2),
+    msg = _useState100[0],
+    setMsg = _useState100[1];
+  useEffect(function () {
+    var again = function again() {
+      setSt(readAutoBackup());
+    };
+    window.addEventListener("rvu-auto-backup", again);
+    return function () {
+      window.removeEventListener("rvu-auto-backup", again);
+    };
+  }, []);
+  if (!autoBackupAvailable()) return null;
+  var OFFLINE = "Could not reach the backup store. Check your connection and try again.";
+  var small = {
+    fontSize: 12,
+    color: "var(--text-muted)",
+    marginTop: 6,
+    lineHeight: 1.5
+  };
+  var run = function run(label, job) {
+    if (busy) return;
+    setBusy(label);
+    setMsg("");
+    job()["catch"](function () {
+      setMsg(OFFLINE);
+    }).then(function () {
+      setBusy("");
+    });
+  };
+  var close = function close() {
+    setMode("");
+    setNewCode("");
+    setInvite("");
+    setTyped("");
+    setMsg("");
+  };
+  var sent = function sent(result) {
+    setMsg(result === "sent" ? "Backed up." : result === "empty" ? "Nothing to back up yet. The first copy goes after you log something." : result === "unready" ? "This copy of the app may be out of date. Reload it and try again." : result === "refused" ? "The backup store did not accept the copy. Save a backup file for now." : result === "offline" ? OFFLINE : "");
+  };
+  var send = function send(smallerOk) {
+    run("Backing up...", function () {
+      return autoBackupSend(data, {
+        force: true,
+        smallerOk: smallerOk
+      }).then(sent);
+    });
+  };
+  var startSetup = function startSetup() {
+    close();
+    setNewCode(newRecoveryCode());
+    setMode("setup");
+  };
+  var copyCode = function copyCode(code) {
+    var no = function no() {
+      setMsg("Couldn't copy. Select the code and copy it.");
+    };
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      no();
+      return;
+    }
+    navigator.clipboard.writeText(recoveryCodeShow(code)).then(function () {
+      setMsg("Recovery code copied. Paste it somewhere off this phone.");
+    }, no);
+  };
+  var turnOn = function turnOn() {
+    if (typed.trim().toUpperCase() !== newCode.slice(-4)) {
+      setMsg("The last 4 characters do not match. Check the copy you saved.");
+      return;
+    }
+    run("Turning on...", function () {
+      return autoBackupOpen(newCode, invite).then(function (out) {
+        if (!out || !out.ok) {
+          setMsg("That setup code did not work. Check it and try again.");
+          return;
+        }
+        if (!autoBackupConnect(newCode)) {
+          setMsg("This phone could not save the setting. Free up space and try again.");
+          return;
+        }
+        close();
+        return autoBackupSend(data, {
+          force: true
+        }).then(sent);
+      });
+    });
+  };
+  var openCopies = function openCopies(code) {
+    return autoBackupList(code).then(function (list) {
+      if (!Array.isArray(list)) {
+        setCopies(null);
+        return false;
+      }
+      setCopies(list);
+      return true;
+    });
+  };
+  var find = function find() {
+    var code = recoveryCodeClean(typed);
+    if (!code) {
+      setMsg("A recovery code has 32 letters and numbers. Check what you typed.");
+      return;
+    }
+    run("Looking...", function () {
+      return openCopies(code).then(function (ok) {
+        if (!ok) {
+          setMsg("No backup matches that code.");
+          return;
+        }
+        if (!autoBackupConnect(code)) {
+          setMsg("This phone could not save the setting. Free up space and try again.");
+          return;
+        }
+        close();
+      });
+    });
+  };
+  var when = function when(at) {
+    return new Date(at).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    });
+  };
+  var restore = function restore(c) {
+    run("Opening the copy...", function () {
+      return autoBackupLoad(st.code, c.id).then(function (copy) {
+        restoreFromText(JSON.stringify(autoBackupMerge(copy, data)), "code", "the automatic copy of " + when(c.at) + " (no patient initials or case notes, except for cases still on this phone)");
+      });
+    });
+  };
+  var turnOff = function turnOff() {
+    if (!confirm("Turn off automatic backup on this phone? The copies stay, and only your recovery code opens them. Make sure you have it saved somewhere else.")) return;
+    autoBackupForget();
+    setCopies(null);
+    setShowCode(false);
+    setMsg("");
+  };
+  var erase = function erase() {
+    if (!confirm("Delete every automatic copy and turn this off? The copies cannot be brought back. What is on this phone stays.")) return;
+    run("Deleting...", function () {
+      return autoBackupDeleteAll(st.code).then(function () {
+        autoBackupForget();
+        setCopies(null);
+        setShowCode(false);
+        setMsg("The automatic copies were deleted.");
+      });
+    });
+  };
+  var problem = !st ? "" : st.error === "smaller" ? "Paused: this phone holds far fewer items (" + backupItemCount(data) + ") than the last copy (" + st.items + "). The earlier copies are safe. If something is missing here, restore a copy." : st.error === "unknown" ? "The backup store no longer has these copies. Turn this off, then set it up again." : st.error === "refused" ? "The last copy was not accepted. Save a backup file for now." : st.error === "offline" ? "The last try did not get through. It tries again after your next change or when you reopen the app." : "";
+  var codeBox = function codeBox(code) {
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        userSelect: "all",
+        WebkitUserSelect: "text",
+        overflowWrap: "anywhere",
+        fontFamily: "JetBrains Mono",
+        fontSize: 16,
+        lineHeight: 1.6,
+        color: "var(--text-primary)",
+        padding: 10,
+        marginTop: 8,
+        borderRadius: 8,
+        background: "var(--bg-inset)",
+        border: "1px solid var(--border-default)"
+      }
+    }, recoveryCodeShow(code)), /*#__PURE__*/React.createElement(BackupButton, {
+      onClick: function onClick() {
+        copyCode(code);
+      }
+    }, "Copy Recovery Code"));
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: _objectSpread(_objectSpread({}, S.card), {}, {
+      border: "1px solid rgba(var(--edge-primary-rgb),0.3)"
+    })
+  }, /*#__PURE__*/React.createElement("div", {
+    style: S.cardLabel
+  }, "Automatic Backup"), /*#__PURE__*/React.createElement("div", {
+    style: small
+  }, "Keeps locked copies off this phone, sent by itself after changes. Patient initials and case notes are left out; the backup file above still has them. Only your recovery code opens the copies."), st && /*#__PURE__*/React.createElement("div", {
+    style: _objectSpread(_objectSpread({}, small), {}, {
+      color: "var(--text-primary)"
+    })
+  }, st.date ? "On. Last copy: " + fmt(st.date) + (st.time ? ", " + st.time : "") + "." : "On. No copy sent from this phone yet."), problem && /*#__PURE__*/React.createElement("div", {
+    role: "alert",
+    style: _objectSpread(_objectSpread({}, small), {}, {
+      color: "var(--global-90)",
+      fontWeight: 600
+    })
+  }, problem), !st && !mode && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: startSetup
+  }, "Set Up Automatic Backup"), /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: function onClick() {
+      close();
+      setMode("find");
+    }
+  }, "I Have a Recovery Code")), !st && mode === "setup" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: small
+  }, "1. Save this recovery code somewhere off this phone, such as a password manager or on paper. If you lose both the phone and the code, no one can open your copies."), codeBox(newCode), /*#__PURE__*/React.createElement("div", {
+    style: _objectSpread(_objectSpread({}, small), {}, {
+      marginTop: 12
+    })
+  }, "2. From the copy you saved, type the last 4 characters."), /*#__PURE__*/React.createElement(BackupField, {
+    label: "Last 4 characters of the recovery code",
+    value: typed,
+    setValue: setTyped
+  }), /*#__PURE__*/React.createElement("div", {
+    style: _objectSpread(_objectSpread({}, small), {}, {
+      marginTop: 12
+    })
+  }, "3. Type the setup code you were given."), /*#__PURE__*/React.createElement(BackupField, {
+    label: "Setup code",
+    value: invite,
+    setValue: setInvite
+  }), /*#__PURE__*/React.createElement(BackupButton, {
+    main: true,
+    onClick: turnOn,
+    disabled: !!busy || !typed.trim() || !invite.trim()
+  }, busy || "Turn On"), /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: close,
+    disabled: !!busy
+  }, "Cancel")), !st && mode === "find" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: small
+  }, "Type or paste the recovery code. This phone then lists the copies and keeps backing up to the same place."), /*#__PURE__*/React.createElement(BackupField, {
+    label: "Recovery code",
+    value: typed,
+    setValue: setTyped
+  }), /*#__PURE__*/React.createElement(BackupButton, {
+    main: true,
+    onClick: find,
+    disabled: !!busy || !typed.trim()
+  }, busy || "Find My Copies"), /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: close,
+    disabled: !!busy
+  }, "Cancel")), st && /*#__PURE__*/React.createElement("div", null, st.error === "smaller" && /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: function onClick() {
+      if (confirm("Back up this phone as it is now? The earlier copies stay in the list for now.")) send(true);
+    },
+    disabled: !!busy
+  }, "Back Up Anyway"), st.error !== "smaller" && /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: function onClick() {
+      send(false);
+    },
+    disabled: !!busy
+  }, busy || "Back Up Now"), /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: function onClick() {
+      if (copies) {
+        setCopies(null);
+        return;
+      }
+      run("Looking...", function () {
+        return openCopies(st.code).then(function (ok) {
+          if (!ok) setMsg("The backup store has no copies for this phone's code.");
+        });
+      });
+    },
+    disabled: !!busy
+  }, copies ? "Hide Copies" : "Restore a Copy"), copies && copies.length === 0 && /*#__PURE__*/React.createElement("div", {
+    style: small
+  }, "No copies yet."), copies && copies.map(function (c) {
+    return /*#__PURE__*/React.createElement(BackupButton, {
+      key: c.id,
+      onClick: function onClick() {
+        restore(c);
+      },
+      disabled: !!busy,
+      left: true
+    }, when(c.at) + " \xB7 " + c.items + " items" + (c.device === st.device ? "" : " \xB7 another phone"));
+  }), /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: function onClick() {
+      setShowCode(!showCode);
+    }
+  }, showCode ? "Hide Recovery Code" : "Show Recovery Code"), showCode && codeBox(st.code), /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: turnOff,
+    disabled: !!busy
+  }, "Turn Off"), /*#__PURE__*/React.createElement(BackupButton, {
+    onClick: erase,
+    disabled: !!busy,
+    danger: true
+  }, "Delete All Copies")), (msg || busy && st) && /*#__PURE__*/React.createElement("div", {
+    role: "status",
+    style: _objectSpread(_objectSpread({}, small), {}, {
+      color: "var(--text-primary)",
+      textAlign: "center"
+    })
+  }, msg || busy));
 }

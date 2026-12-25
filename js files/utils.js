@@ -1335,12 +1335,13 @@ function backupStampParse(raw) {
   var o = null;
   if (typeof raw === "string") { try { o = JSON.parse(raw); } catch(e) { o = null; } }
   if (!o || typeof o !== "object" || Array.isArray(o)) o = {};
-  return { date: isYMD(o.date) ? o.date : "", how: (o.how === "file" || o.how === "copy") ? o.how : "", snooze: isYMD(o.snooze) ? o.snooze : "" };
+  return { date: isYMD(o.date) ? o.date : "", how: (o.how === "file" || o.how === "copy" || o.how === "auto") ? o.how : "", snooze: isYMD(o.snooze) ? o.snooze : "" };
 }
 function readBackupStamp() { var raw = null; try { raw = localStorage.getItem(BACKUP_STAMP_KEY); } catch(e) { raw = null; } return backupStampParse(raw); }
 function backupStampWrite(st) { try { localStorage.setItem(BACKUP_STAMP_KEY, JSON.stringify(st)); } catch(e) {} return st; }
-// A backup left the app today (file shared/downloaded, or code copied). Clears any snooze.
-function markBackupSaved(how, today) { return backupStampWrite({ date: isYMD(today) ? today : todayLocal(), how: how === "copy" ? "copy" : "file", snooze: "" }); }
+// A backup left the app today (file shared/downloaded, code copied, or an
+// automatic copy stored). Clears any snooze.
+function markBackupSaved(how, today) { return backupStampWrite({ date: isYMD(today) ? today : todayLocal(), how: how === "copy" || how === "auto" ? how : "file", snooze: "" }); }
 // Home's x: hide the nudge for BACKUP_SNOOZE_DAYS and keep the date.
 function snoozeBackupNudge(today) { var st = readBackupStamp(); st.snooze = addDaysYMD(isYMD(today) ? today : todayLocal(), BACKUP_SNOOZE_DAYS); return backupStampWrite(st); }
 // Due when there is something to lose and the last backup is >= 14 days old
@@ -1353,6 +1354,166 @@ function backupNudgeDue(st, today, itemCount) {
   return addDaysYMD(st.date, BACKUP_NUDGE_DAYS) <= today;
 }
 function backupFileName(today) { return "rvu-backup-" + (isYMD(today) ? today : todayLocal()) + ".txt"; }
+
+// Automatic backup (server/auto-backup.sql): a locked copy kept off this
+// phone, sent by itself after changes. Off for everyone until a person sets it
+// up in More, and hidden while AUTO_BACKUP.url is blank.
+// - The recovery code is random and made here. It locks each copy, and the
+//   store knows only a one-way key made from it, so no one can open or find a
+//   copy without the code. This is not the PIN, which is too short for a copy
+//   kept anywhere else.
+// - A copy never carries patient initials or case notes (autoBackupData). The
+//   backup FILE still does.
+// - The store only adds copies. It refuses an empty app, and a far smaller one
+//   until the person agrees.
+var AUTO_BACKUP = { url: "", key: "" };
+// Per device, OUTSIDE the data store and every backup, like BACKUP_STAMP_KEY.
+// Only these helpers touch it (check.js).
+var AUTO_BACKUP_KEY = "rvu-auto-backup";
+var AUTO_BACKUP_RESEND_DAYS = 7;
+var RECOVERY_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function autoBackupAvailable() { return !!(AUTO_BACKUP.url && AUTO_BACKUP.key && window.RVU_CRYPTO && window.crypto && window.crypto.subtle); }
+// What a person typed: any case, spaces or dashes, and the look-alikes O, I, L.
+function recoveryCodeClean(text) {
+  var t = String(text == null ? "" : text).toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  return /^[0-9A-HJKMNP-TV-Z]{32}$/.test(t) ? t : "";
+}
+function recoveryCodeShow(code) { return String(code).replace(/(.{4})(?=.)/g, "$1-"); }
+// 32 letters of 5 bits each (256 divides evenly by 32, so none is favoured).
+function newRecoveryCode() {
+  return Array.from(window.crypto.getRandomValues(new Uint8Array(32))).map(function(b) { return RECOVERY_ALPHABET[b % 32]; }).join("");
+}
+function hexOf(bytes) { return Array.from(new Uint8Array(bytes)).map(function(b) { return b.toString(16).padStart(2, "0"); }).join(""); }
+function sha256Hex(text) { return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(hexOf); }
+function autoBackupVaultKey(code) { return sha256Hex("rvu-auto-backup:" + code); }
+
+// { code, device, date, time, sum, items, error } or null when it is not set up.
+function readAutoBackup() {
+  var o = null;
+  try { o = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY)); } catch(e) { o = null; }
+  if (!o || typeof o !== "object" || !recoveryCodeClean(o.code) || !/^[0-9a-f]{16}$/.test(o.device)) return null;
+  return { code: recoveryCodeClean(o.code), device: o.device, date: isYMD(o.date) ? o.date : "", time: typeof o.time === "string" ? o.time : "",
+    sum: typeof o.sum === "string" ? o.sum : "", items: Number.isFinite(o.items) ? o.items : 0, error: typeof o.error === "string" ? o.error : "" };
+}
+// Settings and Home listen for this event: a copy can finish while they show.
+function autoBackupWrite(st) {
+  try { if (st) localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(st)); else localStorage.removeItem(AUTO_BACKUP_KEY); } catch(e) { return false; }
+  try { window.dispatchEvent(new Event("rvu-auto-backup")); } catch(e) {}
+  return true;
+}
+function autoBackupConnect(code) {
+  return autoBackupWrite({ code: code, device: hexOf(window.crypto.getRandomValues(new Uint8Array(8))), date: "", time: "", sum: "", items: 0, error: "" });
+}
+function autoBackupForget() { return autoBackupWrite(null); }
+
+function autoBackupHeld() { var st = readAutoBackup(); return autoBackupAvailable() && !!st && st.error === "smaller"; }
+
+// Things a person would miss, the same count the Home reminder uses.
+function backupItemCount(d) { return d.entries.length + (d.payShifts || []).length + dirEntriesOf(d).length; }
+
+// The copy that leaves the phone: patient initials and case notes taken out.
+// Procedures of one patient on one date share a label (Pt1, Pt2...), so they
+// stay one case after a restore.
+function autoBackupData(d) {
+  var labels = {}, count = {};
+  return { ...d, entries: d.entries.map(function(e) {
+    var next = { ...e }, who = encounterKey(e) || (e.encounterId ? e.date + "|" + e.encounterId : "");
+    delete next.encounterId; delete next.notes;
+    if (who) {
+      if (!Object.prototype.hasOwnProperty.call(labels, who)) { count[e.date] = (count[e.date] || 0) + 1; labels[who] = "Pt" + count[e.date]; }
+      next.encounterId = labels[who];
+    }
+    return next;
+  }) };
+}
+// Restoring one: a case still on this phone keeps its own initials and notes.
+function autoBackupMerge(copy, data) {
+  var here = {};
+  data.entries.forEach(function(e) { if (e && e.id != null) here[String(e.id)] = e; });
+  return { ...copy, entries: copy.entries.map(function(e) {
+    var own = e && e.id != null && Object.prototype.hasOwnProperty.call(here, String(e.id)) ? here[String(e.id)] : null;
+    if (!own || own.date !== e.date || own.cptCode !== e.cptCode) return e;
+    var next = { ...e };
+    delete next.encounterId;
+    if (own.encounterId) next.encounterId = own.encounterId;
+    if (own.notes) next.notes = own.notes;
+    return next;
+  }) };
+}
+
+// THE request. args hold the vault key and, for a save, the locked copy.
+function autoBackupCall(name, args) {
+  var controller = new AbortController();
+  var timer = setTimeout(function() { controller.abort(); }, 60 * 1000);
+  var fail = function() { throw new Error("offline"); };
+  return fetch(AUTO_BACKUP.url + "/rest/v1/rpc/" + name, {
+    method: "POST", headers: { "Content-Type": "application/json", apikey: AUTO_BACKUP.key },
+    body: JSON.stringify(args), signal: controller.signal, cache: "no-store", referrerPolicy: "no-referrer"
+  }).then(function(res) { if (!res.ok) fail(); return res.json(); }).then(function(out) { clearTimeout(timer); return out; },
+    function() { clearTimeout(timer); fail(); });
+}
+
+// Sends a copy if one is due. Resolves to "sent", "same", "off", "empty",
+// "unready" (this copy of the app may be stale or damaged) or a problem:
+// "offline", "smaller", "unknown" (the store has no such vault), "refused".
+function autoBackupSendNow(d, options) {
+  var opt = options || {}, st = readAutoBackup();
+  if (!st || !autoBackupAvailable()) return Promise.resolve("off");
+  if (pendingRecovery || !validateData(d) || backupProblem(d) || !storeCurrent()) return Promise.resolve("unready");
+  var items = backupItemCount(d);
+  if (!(items > 0)) return Promise.resolve("empty");
+  // The person may turn it off, or connect another code, while this runs.
+  var finish = function(result, changes) {
+    var now = readAutoBackup();
+    if (!now || now.code !== st.code || now.device !== st.device) return "off";
+    autoBackupWrite({ ...now, ...changes });
+    return result;
+  };
+  var text = JSON.stringify(autoBackupData(d)), sum = "";
+  return sha256Hex(text).then(function(s) {
+    sum = s;
+    // Unchanged: still send one a week, which also proves the store has it.
+    if (!opt.force && st.sum === sum && !st.error && st.date && todayLocal() < addDaysYMD(st.date, AUTO_BACKUP_RESEND_DAYS)) return "same";
+    // Already refused for being far smaller: wait for the person.
+    if (!opt.force && st.error === "smaller" && items * 2 < st.items) return "smaller";
+    return Promise.all([autoBackupVaultKey(st.code), window.RVU_CRYPTO.encrypt(st.code, text)]).then(function(r) {
+      return autoBackupCall("rvu_backup_save", { p_key: r[0], p_device: st.device, p_items: items, p_body: JSON.stringify(r[1]), p_smaller_ok: opt.smallerOk === true });
+    }).then(function(out) {
+      if (out && out.ok) {
+        // The stamp goes first: finish() tells the screens to read both.
+        var now = readAutoBackup();
+        if (now && now.code === st.code && now.device === st.device) markBackupSaved("auto", todayLocal());
+        return finish("sent", { sum: sum, items: items, error: "", date: todayLocal(), time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) });
+      }
+      if (out && out.error === "smaller") return finish("smaller", { error: "smaller", items: out.items });
+      return finish(out && out.error === "unknown" ? "unknown" : "refused", { error: out && out.error === "unknown" ? "unknown" : "refused" });
+    });
+  }).catch(function() { return finish("offline", { error: st.error === "smaller" ? "smaller" : "offline" }); });
+}
+// One at a time, in order.
+var _autoBackupQueue = Promise.resolve();
+function autoBackupSend(d, options) {
+  var run = _autoBackupQueue.then(function() { return autoBackupSendNow(d, options); }).catch(function() { return "unready"; });
+  _autoBackupQueue = run;
+  return run;
+}
+// Starts a new vault. Repeating it after a lost reply is safe.
+function autoBackupOpen(code, invite) {
+  return autoBackupVaultKey(code).then(function(key) { return autoBackupCall("rvu_backup_open", { p_key: key, p_invite: String(invite || "") }); });
+}
+// Newest first: [{ id, at, items, device }], or null when no vault matches.
+function autoBackupList(code) {
+  return autoBackupVaultKey(code).then(function(key) { return autoBackupCall("rvu_backup_list", { p_key: key }); });
+}
+function autoBackupLoad(code, id) {
+  return autoBackupVaultKey(code).then(function(key) { return autoBackupCall("rvu_backup_load", { p_key: key, p_id: id }); }).then(function(body) {
+    if (typeof body !== "string") throw new Error("missing");
+    return window.RVU_CRYPTO.decrypt(code, JSON.parse(body)).then(function(text) { return JSON.parse(text); });
+  });
+}
+function autoBackupDeleteAll(code) {
+  return autoBackupVaultKey(code).then(function(key) { return autoBackupCall("rvu_backup_delete", { p_key: key }); });
+}
 
 // One raw copy at most. A paused recovery keeps the original in SK
 // even if this extra copy cannot fit. Clear only after a clean load

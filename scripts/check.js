@@ -409,7 +409,7 @@ check("Settings PIN hint: input types into hintDraft only, seeded from the store
 // deletes on load (rvu-backup / rvu-backup-time) or any other key's name.
 const bkKey = (utils.match(/var BACKUP_STAMP_KEY = "([^"]+)"/) || [])[1];
 const BK_RESERVED = ["rvu-backup", "rvu-backup-time", "rvu-tracker-last-good", "rvu-tracker-last-good-time", "rvu-tracker-data-corrupt", "rvu-theme", "rvu-theme-css",
-  "rvu-pin-hint", "rvu-pin-hash", "rvu-pin-salt", "rvu-pin-session", "rvu-callfix-kept", "rvu-bio-pin", "rvu-bio-pass", "rvu-bio-enabled", "rvu-bio-cred", "rvu-dir-reminder"].concat(skMatch ? [skMatch[1]] : []);
+  "rvu-pin-hint", "rvu-pin-hash", "rvu-pin-salt", "rvu-pin-session", "rvu-callfix-kept", "rvu-bio-pin", "rvu-bio-pass", "rvu-bio-enabled", "rvu-bio-cred", "rvu-dir-reminder", "rvu-auto-backup"].concat(skMatch ? [skMatch[1]] : []);
 check("backup stamp key defined and distinct from every other storage key", !!bkKey && BK_RESERVED.indexOf(bkKey) === -1, String(bkKey));
 const bkLeak = jsFiles.filter(f => f !== "utils.js" && /BACKUP_STAMP_KEY|rvu-last-backup/.test(fs.readFileSync(path.join(JS_DIR, f), "utf8")));
 check("only utils.js touches the backup stamp key", !!bkKey && bkLeak.length === 0 && utils.split('"' + bkKey + '"').length === 2, bkLeak.join(", "));
@@ -2420,8 +2420,8 @@ function paintDeclaration(line) {
   const moreSrc = fs.readFileSync(path.join(JS_DIR, "settings.js"), "utf8");
   check("5f-13c: More captions, disabled labels, red actions and Share App text on their theme surfaces",
     readablePages("settings.js", 1) &&
-    (moreSrc.match(/disabled=\{/g) || []).length === 8 &&
-    (moreSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 8 &&
+    (moreSrc.match(/disabled=\{!!disabled\}|<button [^\n]*disabled=\{/g) || []).length === 9 &&
+    (moreSrc.match(/className="rvu-action" disabled=\{/g) || []).length === 9 &&
     !/var\(--accent-(red|violet-deep)\)/.test(moreSrc) &&
     (moreSrc.match(/var\(--accent-red-soft\)/g) || []).length === 10 &&
     /onClick=\{doShare\}[^\n]*color: "var\(--accent-violet\)"/.test(moreSrc) &&
@@ -2883,7 +2883,7 @@ function paintDeclaration(line) {
 
   // 5f-26. Only the two category chip declarations in the values editor stay compact.
   const more = srcs["settings.js"];
-  if (moreButtons !== 59 || moreChips !== 2) moreIssues.push(moreButtons + " buttons, " + moreChips + " chip declarations");
+  if (moreButtons !== 60 || moreChips !== 2) moreIssues.push(moreButtons + " buttons, " + moreChips + " chip declarations");
   if (!more.includes('<button onClick={openRow} aria-expanded={isOpen}') ||
       !more.includes('aria-pressed={isMe}') || !more.includes('aria-label={"Remove partner " + nm}') ||
       !more.includes('aria-label={"Delete template " + t.name}')) moreIssues.push("month or roster actions");
@@ -3616,13 +3616,13 @@ function paintDeclaration(line) {
   check("5f-21d: Trends report month and Older select use full-size fields in wrapping rows", !trendsFields.length, trendsFields.join(", "));
 
   // 5f-21e. Include the conditional editors and the selectable backup text.
-  const moreFields = fieldIssues("settings", 16);
+  const moreFields = fieldIssues("settings", 17);
   const moreForm = readStyleFile("settings");
   if (!moreForm.includes('gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr))"') ||
       !/<label key=\{nm\}[^\n]*>\s*<span [^\n]*overflowWrap: "anywhere"[^\n]*>\{nm\}<\/span>\s*<input [^\n]*value=\{shiftsDraft\[nm\][^\n]*flexShrink: 0, width: 80/.test(moreForm))
     moreFields.push("acute names and shifts");
   if (!/value=\{rvuDraft [^\n]*flexShrink: 0, width: 90/.test(moreForm)) moreFields.push("decimal editor width");
-  check("5f-21e: all 16 More fields including wrapping acute labels, decimal inputs and paste areas", !moreFields.length, moreFields.join(", "));
+  check("5f-21e: all 17 More fields including wrapping acute labels, decimal inputs and paste areas", !moreFields.length, moreFields.join(", "));
 
   // 5f-21f. Include site and shift drafts and both rate editors.
   const payFields = fieldIssues("callpay", 21);
@@ -3818,7 +3818,7 @@ fs.readdirSync(path.join(APP, "scripts")).filter(f => /\.js$/.test(f)).forEach(f
     formLeak.length === 0 && formOut.length === 0 && formCalls.length === 0 && utils.split('"rvu-forms"').length === 2 && /^function DirFormFile\(\{ dirId \}\)/.test(formFileSrc) && !/\bupd\b|\bsetData\b|\bdata\b|saveData|setItem/.test(formFileSrc) &&
     dirCode.split("<DirFormFile ").length === 3 && dirCode.split("DirFormFile").length === 4 && dirCode.indexOf('{x.form === "plain" && <DirFormFile dirId={x.id} />}') !== -1 && dirCode.indexOf('{model.form === "plain" && <div style={S.card}><DirFormFile dirId={dirId} /></div>}') !== -1 &&
     dirCode.split("dirFormFileRemove(").length === 3 && formFileSrc.split("dirFormFileRemove(").length === 2 && formFileSrc.split("dirFormFileSave(").length === 2 && confirmAt !== -1 && removeAt > confirmAt && FORM_PINS.length === 0 &&
-    appFormSrc.split("dirFormFilesErase").length === 2 && /typed\.trim\(\)\.toUpperCase\(\) === "RESET"\) \{\s*try \{ localStorage\.removeItem\(SK\); localStorage\.removeItem\(LAST_GOOD_KEY\); \} catch\(e\) \{\}\s*try \{ dirFormFilesErase\(\)\.then\(function\(\) \{ location\.reload\(\); \}\); \} catch\(e\) \{ location\.reload\(\); \}\s*\}/.test(appFormSrc) && appFormSrc.indexOf("directorship hours, signature and uploaded forms") !== -1 &&
+    appFormSrc.split("dirFormFilesErase").length === 2 && /typed\.trim\(\)\.toUpperCase\(\) === "RESET"\) \{\s*try \{ localStorage\.removeItem\(SK\); localStorage\.removeItem\(LAST_GOOD_KEY\); \} catch\(e\) \{\}\s*try \{ if \(typeof autoBackupForget === "function"\) autoBackupForget\(\); \} catch\(e\) \{\}\s*try \{ dirFormFilesErase\(\)\.then\(function\(\) \{ location\.reload\(\); \}\); \} catch\(e\) \{ location\.reload\(\); \}\s*\}/.test(appFormSrc) && appFormSrc.indexOf("directorship hours, signature and uploaded forms") !== -1 &&
     FORM_NAMES.every(t => indexFormSrc.indexOf(t) === -1),
     JSON.stringify({ leak: formLeak, out: formOut, calls: formCalls, pins: FORM_PINS, removeAt, confirmAt }));
   // G9c: Plain's wiring. jsPDF cannot run here, so the sheet itself is pinned by
@@ -3898,7 +3898,9 @@ fs.readdirSync(path.join(APP, "scripts")).filter(f => /\.js$/.test(f)).forEach(f
     !!utilsAst && sigOut.length === 0 && sigBodyBad.length === 0, JSON.stringify({ sigOut: sigOut, sigBodyBad: sigBodyBad }));
   // G5 (per file): encrypt/decrypt call sites through ANY receiver
   // (window.RVU_CRYPTO or the dirCrypto() alias); crypto.js is pinned above.
-  const CRYPTO_CALLS = { "utils.js": [2, 2], "settings.js": [1, 2] }, cryptoOff = [];
+  // The third utils.js pair locks the automatic copies with the recovery code,
+  // not the PIN, so a new PIN flow leaves it alone.
+  const CRYPTO_CALLS = { "utils.js": [3, 3], "settings.js": [1, 2] }, cryptoOff = [];
   jsFiles.filter(f => f !== "crypto.js").forEach(f => {
     const a = astOf(f); if (!a) { cryptoOff.push(f + ":parse"); return; }
     const c = { encrypt: 0, decrypt: 0 };
@@ -3906,7 +3908,7 @@ fs.readdirSync(path.join(APP, "scripts")).filter(f => /\.js$/.test(f)).forEach(f
     const w = CRYPTO_CALLS[f] || [0, 0];
     if (c.encrypt !== w[0] || c.decrypt !== w[1]) cryptoOff.push(f + "=" + c.encrypt + "/" + c.decrypt);
   });
-  check("directorships G5 (per file): .encrypt(/.decrypt( call sites utils 2/2, settings 1/2, 0 elsewhere - a new PIN flow must re-encrypt settings.encryptedApiKey AND dirSignatureEnc (CLAUDE.md)", cryptoOff.length === 0, cryptoOff.join(", "));
+  check("directorships G5 (per file): .encrypt(/.decrypt( call sites utils 3/3, settings 1/2, 0 elsewhere - a new PIN flow must re-encrypt settings.encryptedApiKey AND dirSignatureEnc (CLAUDE.md)", cryptoOff.length === 0, cryptoOff.join(", "));
   // G14: the review fixes in the screens - the Review model follows the date,
   // both signature views key on the ciphertext, Save ignores a double tap,
   // opening a screen clears Log errors, Mark handed off survives a lock, the
@@ -6530,7 +6532,7 @@ if (sb) {
     const order=["Logged, no credit (","Call pay (","Directorships (","Call + clinic (derived)","My acute share (","Clinic + other (derived)","No backup recorded","Comp YTD","Recent Procedures"].map(s=>src.indexOf(s,src.indexOf("Quiet derived lines")));
     const base=findDeclared(ast,"homeLink");
     check("C6: Home keeps secondary rows in order, aligns values and gives existing links disclosure buttons plus labelled snooze",
-      links.length===9&&links.every(b=>(/yearLink|homeLink|minHeight: 44/.test(b))&&(/disclosure|203[aA]/.test(b)))&&
+      links.length===10&&links.every(b=>(/yearLink|homeLink|minHeight: 44/.test(b))&&(/disclosure|203[aA]/.test(b)))&&
       base&&src.slice(base.start,base.end).includes("minHeight: 44")&&nodes.some(b=>b.includes(">Remind me in a week</button>")&&b.includes("minHeight: 44"))&&
       (src.match(/\.\.\.yearValue/g)||[]).length===6&&order.every((p,i)=>p>=0&&(!i||p>order[i-1])),JSON.stringify({links:links.length,order}));
   }
@@ -10835,7 +10837,13 @@ if (sb) {
         first.consequent.type === "ReturnStatement" && !first.consequent.argument;
       if (fns[n] && !ok) bad.push(n + "'s first statement is not `if (!SCAN_ENABLED) return;`");
     });
-    Object.keys(asts).forEach(f => callsTo(asts[f], "fetch").forEach(c => { if (!(f === "log.js" && inside(c, fns.fetchWithTimeout))) bad.push(f + " line " + c.loc.start.line + ": a fetch call outside log.js fetchWithTimeout"); }));
+    const abCall = findDeclared(asts["utils.js"], "autoBackupCall");
+    Object.keys(asts).forEach(f => callsTo(asts[f], "fetch").forEach(c => { if (!(f === "log.js" && inside(c, fns.fetchWithTimeout)) && !(f === "utils.js" && inside(c, abCall))) bad.push(f + " line " + c.loc.start.line + ": a fetch call outside log.js fetchWithTimeout and utils.js autoBackupCall"); }));
+    if (!abCall || callsTo(asts["utils.js"], "fetch").length !== 1) bad.push("utils.js autoBackupCall does not hold exactly one fetch call");
+    // The automatic backup's request. Its contents are tested by value (AB2).
+    Object.keys(asts).forEach(f => callsTo(asts[f], "autoBackupCall").forEach(c => {
+      if (f !== "utils.js" || !["autoBackupSendNow", "autoBackupOpen", "autoBackupList", "autoBackupLoad", "autoBackupDeleteAll"].some(n => inside(c, findDeclared(asts[f], n)))) bad.push(f + " line " + c.loc.start.line + ": an unexpected autoBackupCall");
+    }));
     const inFwt = callsTo(logAst, "fetch").filter(c => inside(c, fns.fetchWithTimeout)).length;
     const fwt = callsTo(logAst, "fetchWithTimeout"), ss = callsTo(logAst, "sendScan"), keys = callsTo(logAst, "getDecryptedApiKey");
     if (inFwt !== 1) bad.push(inFwt + " fetch calls in fetchWithTimeout, want 1");
@@ -10843,7 +10851,7 @@ if (sb) {
     if (!(ss.length === 3 && SCANNERS.every(n => ss.filter(c => inside(c, fns[n])).length === 1))) bad.push("sendScan is called " + ss.length + " time(s) - want once in each of " + SCANNERS.join(", "));
     if (!(keys.length === 3 && SCANNERS.every(n => keys.filter(c => inside(c, fns[n])).length === 1))) bad.push("log.js decrypts the key " + keys.length + " time(s) - want once in each scanner");
     Object.keys(asts).filter(f => f !== "log.js").forEach(f => { if (callsTo(asts[f], "getDecryptedApiKey").length) bad.push(f + " decrypts the API key"); });
-    check("scanners S2: no note leaves the browser while scanning is off - each scanner's first statement is `if (!SCAN_ENABLED) return;`; the app's one fetch call is log.js fetchWithTimeout's, which only sendScan calls, which only the three scanners call (once each), and only they decrypt the key",
+    check("scanners S2: no note leaves the browser while scanning is off - each scanner's first statement is `if (!SCAN_ENABLED) return;`; besides the automatic backup's (utils.js autoBackupCall), the app's one fetch call is log.js fetchWithTimeout's, which only sendScan calls, which only the three scanners call (once each), and only they decrypt the key",
       bad.length === 0, bad.join("; "));
   }
 
@@ -11254,6 +11262,94 @@ if (sb) {
   let oX2 = {}; try { oX2 = JSON.parse(outX2); } catch (e) { oX2 = {}; }
   check("xlsx X2: loadXLSX - one in-flight promise and tag (XLSX_SRC, SRI, crossOrigin); a hung CDN times out with the connection message and the guard resets; a late finish of a timed-out tag never clears a retry's guard; error and no-global rejected; success clears the timer and is cached; a late load that defines XLSX serves the next tap and an in-flight retry",
     ["same", "timeout", "retry", "guardKept", "error", "noInit", "ok", "cached", "lateServesNext", "lateDuringRetry"].every(k => oX2[k] === true), outX2);
+}
+
+// AB. Automatic backup (utils.js autoBackup*, server/auto-backup.sql).
+{
+  const leak = jsFiles.filter(f => f !== "utils.js" && /AUTO_BACKUP_KEY|["']rvu-auto-backup["'](?!, again)/.test(fs.readFileSync(path.join(JS_DIR, f), "utf8")));
+  const row = (/var AUTO_BACKUP = \{ url: "([^"]*)", key: "([^"]*)" \};/.exec(utils) || []);
+  check("AB1: only utils.js reads or writes the automatic backup's per-phone key; the store address is blank or https with a publishable key, never a secret one",
+    leak.length === 0 && /var AUTO_BACKUP_KEY = "rvu-auto-backup";/.test(utils) && row.length === 3 &&
+    ((row[1] === "" && row[2] === "") || (/^https:\/\/[a-z0-9.-]+$/.test(row[1]) && /^sb_publishable_/.test(row[2]))), leak.join(", "));
+  // Real utils.js and crypto.js, a fake store with the server's rules, no network.
+  const probeAB = `
+    const fs = require("fs"), vm = require("vm");
+    const el = () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, classList: { contains: () => false }, addEventListener: () => {}, querySelector: () => null });
+    const store = { vaults: {}, invites: { GOOD: 1 }, down: false, sent: [] };
+    const phone = () => {
+      const mem = {}, win = { crypto: globalThis.crypto, dispatchEvent: () => {}, addEventListener: () => {} };
+      const doc = { createElement: el, getElementById: el, querySelector: () => null, addEventListener: () => {}, head: el(), body: el() };
+      const ctx = vm.createContext({ console: { log: () => {}, warn: () => {}, error: () => {} }, React: {}, window: win, document: doc, crypto: globalThis.crypto,
+        TextEncoder, TextDecoder, AbortController, Event, btoa, atob, setTimeout: () => 0, clearTimeout: () => {}, navigator: {}, location: { hostname: "x" },
+        sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+        localStorage: { getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } },
+        fetch: (url, o) => {
+          if (store.down) return Promise.reject(new Error("net"));
+          const fn = url.split("/").pop(), a = JSON.parse(o.body); store.sent.push(o.body);
+          const v = store.vaults[a.p_key]; let out = null;
+          if (fn === "rvu_backup_open") { if (v || store.invites[a.p_invite]-- > 0) { store.vaults[a.p_key] = v || []; out = { ok: true }; } else out = { error: "invite" }; }
+          if (fn === "rvu_backup_list") out = v ? v.map(c => ({ id: c.id, at: "2026-12-25T12:00:00Z", items: c.p_items, device: c.p_device })).reverse() : null;
+          if (fn === "rvu_backup_load") out = v ? v.filter(c => c.id === a.p_id)[0].p_body : null;
+          if (fn === "rvu_backup_delete") { delete store.vaults[a.p_key]; out = { ok: true }; }
+          if (fn === "rvu_backup_save") {
+            const last = v && v[v.length - 1];
+            if (!v) out = { error: "unknown" };
+            else if (last && a.p_items * 2 < last.p_items && !a.p_smaller_ok) out = { error: "smaller", items: last.p_items };
+            else { v.push({ ...a, id: v.length + 1 }); out = { ok: true }; }
+          }
+          return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(JSON.stringify(out))) });
+        } });
+      vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx); vm.runInContext(fs.readFileSync(process.argv[2], "utf8"), ctx); vm.runInContext(fs.readFileSync(process.argv[3], "utf8"), ctx);
+      ctx.AUTO_BACKUP = { url: "https://store.invalid", key: "sb_publishable_x" };
+      return { ctx, mem };
+    };
+    (async () => {
+      const out = {}, J = JSON.stringify;
+      const A = phone(), a = A.ctx, d = a.loadData();
+      const mk = (id, date, who, notes) => ({ id: id, date: date, cptCode: "47562", description: "Lap chole", category: "GB", baseRVU: 10, adjustedRVU: 10, modifiers: [], isCall: false, encounterId: who, notes: notes });
+      d.entries = [mk("1", "2026-12-01", "QZ", "QZ secretword"), mk("2", "2026-12-01", "QZ", ""), mk("3", "2026-12-01", "WX", ""), mk("4", "2026-12-02", undefined, "VK secretword")];
+      const base = J(d);
+      out.off = await a.autoBackupSend(d) === "off" && !store.sent.length;
+      const code = a.newRecoveryCode();
+      out.code = a.recoveryCodeClean(a.recoveryCodeShow(code).toLowerCase()) === code && a.recoveryCodeClean(code.slice(1)) === "" && a.recoveryCodeClean("OIL" + "0".repeat(29)) === "011" + "0".repeat(29) && a.newRecoveryCode() !== code;
+      out.invite = (await a.autoBackupOpen(code, "BAD")).error === "invite" && (await a.autoBackupOpen(code, "GOOD")).ok && (await a.autoBackupOpen(code, "GOOD")).ok;
+      a.autoBackupConnect(code);
+      out.empty = await a.autoBackupSend({ ...d, entries: [] }, { force: true }) === "empty";
+      out.sent = await a.autoBackupSend(d) === "sent" && a.readBackupStamp().how === "auto" && J(d) === base && await a.autoBackupSend(d) === "same";
+      const all = store.sent.join(" ");
+      const plain = J(a.autoBackupData(d));
+      out.private = !/secretword|QZ|WX|VK/.test(plain) && all.indexOf(code) === -1 && all.indexOf("47562") === -1 && all.indexOf("entries") === -1;
+      out.cases = a.countEncounters(a.autoBackupData(d).entries) === a.countEncounters(d.entries);
+      const small = { ...d, entries: d.entries.slice(0, 1) };
+      out.smaller = await a.autoBackupSend(small) === "smaller" && a.autoBackupHeld() && await a.autoBackupSend(small) === "smaller" && (await a.autoBackupList(code)).length === 1;
+      out.recovers = await a.autoBackupSend(d) === "sent" && !a.autoBackupHeld();
+      out.agreed = await a.autoBackupSend(small, { force: true, smallerOk: true }) === "sent" && (await a.autoBackupList(code)).length === 3;
+      store.down = true; const e = { ...d, entries: d.entries.concat([mk("5", "2026-12-03", "TT", "")]) };
+      out.offline = await a.autoBackupSend(e) === "offline" && a.readAutoBackup().error === "offline"; store.down = false;
+      out.retry = await a.autoBackupSend(e) === "sent" && a.readAutoBackup().error === "";
+      // A new phone: only the recovery code.
+      const B = phone(), b = B.ctx, none = b.loadData();
+      out.wrong = await b.autoBackupList(b.newRecoveryCode()) === null;
+      b.autoBackupConnect(code);
+      const first = (await b.autoBackupList(code)).pop(), copy = await b.autoBackupLoad(code, first.id), back = b.autoBackupMerge(copy, none);
+      b.repairData(back, true);
+      out.restored = b.validateData(back) && !b.backupProblem(back, true) && back.entries.length === 4 && back.entries[0].encounterId === back.entries[1].encounterId && back.entries[2].encounterId !== back.entries[0].encounterId && back.entries[0].adjustedRVU === 10;
+      // The same phone: cases still here keep their initials and notes.
+      const kept = a.autoBackupMerge(await a.autoBackupLoad(code, first.id), { ...d, entries: d.entries.slice(0, 1) });
+      out.merged = kept.entries[0].encounterId === "QZ" && kept.entries[0].notes === "QZ secretword" && kept.entries[2].notes === undefined;
+      // Another tab changed the saved data: a stale copy is never sent.
+      const n = store.sent.length; A.mem["rvu-tracker-data"] = "newer";
+      out.stale = await a.autoBackupSend(d, { force: true }) === "unready" && store.sent.length === n;
+      await b.autoBackupDeleteAll(code);
+      out.gone = await b.autoBackupSend(back) === "unknown" && b.readAutoBackup().error === "unknown";
+      b.autoBackupForget(); out.forgot = b.readAutoBackup() === null && !("rvu-auto-backup" in B.mem);
+      console.log(J(out));
+    })().catch(e => { console.log(JSON.stringify({ threw: String(e && e.stack) })); });`;
+  let outAB = "", oAB = {};
+  try { outAB = require("child_process").execFileSync(process.execPath, ["-e", probeAB, path.join(JS_DIR, "cpt-data.js"), path.join(JS_DIR, "crypto.js"), path.join(JS_DIR, "utils.js")], { encoding: "utf8" }).trim(); oAB = JSON.parse(outAB); }
+  catch (e) { outAB = outAB || "error: " + e.message; }
+  check("AB2: automatic backup by value - off until turned on; an invite starts a vault; the copy sent holds no initials, notes, readable case or recovery code, and keeps cases apart; an empty app sends nothing, a far smaller one waits for the person; a stale tab never sends; it retries after no connection; a new phone restores with the code alone; cases still here keep their initials",
+    ["off", "code", "invite", "empty", "sent", "private", "cases", "smaller", "recovers", "agreed", "offline", "retry", "wrong", "restored", "merged", "stale", "gone", "forgot"].every(k => oAB[k] === true), outAB);
 }
 
 console.log("");
