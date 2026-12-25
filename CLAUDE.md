@@ -78,6 +78,10 @@ page still loads the original JSX sources and its own pinned compiler.
 
 - **Every deploy that changes any js file must bump ASSET_V** in
   index.html. Build reports must state the new value.
+- `.github/workflows/test.yml` runs `npm run check`, the server SQL tests and
+  `scripts/check-version.js` (a changed script needs a higher ASSET_V) on
+  every pull request and on main. The job is named `tests`; a ruleset on main
+  may require that name, so keep it.
 - Ship each new theme role in styles.js one deploy before a Babel file
   uses it. Wait at least 15 minutes from live (roles at ASSET_V 104,
   views at 105). Screens that must paint without styles.js need a local

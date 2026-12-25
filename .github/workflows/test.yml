@@ -1,0 +1,52 @@
+name: Tests
+
+# Runs on every pull request, and again on main. GitHub Pages publishes whatever is on
+# main by itself, so this only holds a change back if main is set to require it:
+# Settings > Rules > Rulesets, required status check "tests" (README "Automatic tests").
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Pinned to the full commit of each tag, so a moved tag can't change what runs here.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the version check compares with what was there before
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+
+      - name: The app's checks
+        run: npm run check
+
+      - name: A changed script comes with a new ASSET_V
+        if: always() && github.event_name != 'workflow_dispatch'
+        env:
+          # A pull request is checked out merged into main: its first parent is main.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: node scripts/check-version.js "$BASE"
+
+      - name: The backup's server side, on an empty database
+        if: always()
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb backup_test
+          sudo -u postgres psql -q -d backup_test -c 'create role anon; create role authenticated;'
+          cat server/auto-backup.sql server/auto-backup.test.sql | sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d backup_test

@@ -130,10 +130,16 @@ Use the preview server for local testing. For iPhone testing, deploy the static 
 
 Every local script URL and the CPT preload take their version from `ASSET_V` in index.html. Plain files use `js files/<name>.js?v=<ASSET_V>` and compiled views use `js build/<name>.js?v=<ASSET_V>`.
 
-- **Every deploy that changes any js file must bump ASSET_V**, and the build report states the new value. `npm run check` confirms the constant exists, but it can't know whether you bumped it.
+- **Every deploy that changes any js file must bump ASSET_V**, and the build report states the new value. `npm run check` confirms the constant exists; the test on GitHub fails if a script changed and the number didn't go up.
 - Without a bump, GitHub Pages' cache headers (about 10 minutes) still let a change through eventually. Until then, a phone can run old and new files side by side, which can white-screen when files depend on each other.
 - The CDN libraries (React, ReactDOM, and the lazily loaded SheetJS and jsPDF) are pinned to exact versions with SRI hashes, so they never change underneath the app. Bumping a pinned version means recomputing its hash.
 - Rebuild edited JSX before refreshing the local preview. The preview server sends `Cache-Control: no-store`.
+
+### Automatic tests
+
+GitHub runs `.github/workflows/test.yml` on every pull request and on `main`: `npm run check`, the backup's server tests on an empty database, and a check that a changed script comes with a higher `ASSET_V` (`node scripts/check-version.js <base commit>` runs that one locally).
+
+GitHub Pages publishes `main` whether or not the tests pass. To hold a failing change back, `main` needs a ruleset (Settings > Rules > Rulesets) that requires the status check `tests`. That is free for a public repository.
 
 ### Editing gotchas
 
