@@ -11337,6 +11337,11 @@ if (sb) {
       // The same phone: cases still here keep their initials and notes.
       const kept = a.autoBackupMerge(await a.autoBackupLoad(code, first.id), { ...d, entries: d.entries.slice(0, 1) });
       out.merged = kept.entries[0].encounterId === "QZ" && kept.entries[0].notes === "QZ secretword" && kept.entries[2].notes === undefined;
+      // ...and the missing procedures of the same patient take the same initials.
+      const local = [d.entries[0], mk("9", "2026-12-03", undefined, "VK note"), mk("8", "2026-12-04", "AB", ""), mk("7", "2026-12-04", "AB", "")];
+      const three = { ...d, entries: [d.entries[0], d.entries[1], d.entries[2], local[1], mk("6", "2026-12-03", "VK", ""), local[2], local[3], mk("5", "2026-12-04", "AB", "")] };
+      const m = a.autoBackupMerge(a.autoBackupData(three), { ...d, entries: [local[0], local[1], local[2], { ...local[3], encounterId: "CD" }] }).entries.map(e => e.encounterId);
+      out.together = J(m) === J(["QZ", "QZ", "Pt2", null, "VK", "AB", "CD", "Pt1"]);
       // Another tab changed the saved data: a stale copy is never sent.
       const n = store.sent.length; A.mem["rvu-tracker-data"] = "newer";
       out.stale = await a.autoBackupSend(d, { force: true }) === "unready" && store.sent.length === n;
@@ -11348,8 +11353,8 @@ if (sb) {
   let outAB = "", oAB = {};
   try { outAB = require("child_process").execFileSync(process.execPath, ["-e", probeAB, path.join(JS_DIR, "cpt-data.js"), path.join(JS_DIR, "crypto.js"), path.join(JS_DIR, "utils.js")], { encoding: "utf8" }).trim(); oAB = JSON.parse(outAB); }
   catch (e) { outAB = outAB || "error: " + e.message; }
-  check("AB2: automatic backup by value - off until turned on; an invite starts a vault; the copy sent holds no initials, notes, readable case or recovery code, and keeps cases apart; an empty app sends nothing, a far smaller one waits for the person; a stale tab never sends; it retries after no connection; a new phone restores with the code alone; cases still here keep their initials",
-    ["off", "code", "invite", "empty", "sent", "private", "cases", "smaller", "recovers", "agreed", "offline", "retry", "wrong", "restored", "merged", "stale", "gone", "forgot"].every(k => oAB[k] === true), outAB);
+  check("AB2: automatic backup by value - off until turned on; an invite starts a vault; the copy sent holds no initials, notes, readable case or recovery code, and keeps cases apart; an empty app sends nothing, a far smaller one waits for the person; a stale tab never sends; it retries after no connection; a new phone restores with the code alone; cases still here keep their initials, and so do the rest of the same patient's",
+    ["off", "code", "invite", "empty", "sent", "private", "cases", "smaller", "recovers", "agreed", "offline", "retry", "wrong", "restored", "merged", "together", "stale", "gone", "forgot"].every(k => oAB[k] === true), outAB);
 }
 
 console.log("");

@@ -1427,12 +1427,25 @@ function autoBackupData(d) {
   }) };
 }
 // Restoring one: a case still on this phone keeps its own initials and notes.
+// Procedures missing here that share its label get the same initials, so one
+// patient never splits into two - unless the ones still here now disagree.
 function autoBackupMerge(copy, data) {
-  var here = {};
+  var here = {}, names = {};
   data.entries.forEach(function(e) { if (e && e.id != null) here[String(e.id)] = e; });
-  return { ...copy, entries: copy.entries.map(function(e) {
+  var ownOf = function(e) {
     var own = e && e.id != null && Object.prototype.hasOwnProperty.call(here, String(e.id)) ? here[String(e.id)] : null;
-    if (!own || own.date !== e.date || own.cptCode !== e.cptCode) return e;
+    return own && own.date === e.date && own.cptCode === e.cptCode ? own : null;
+  };
+  var labelOf = function(e) { return e.date + "|" + e.encounterId; };
+  copy.entries.forEach(function(e) {
+    var own = ownOf(e);
+    if (!own || !e.encounterId) return;
+    var name = own.encounterId || (encounterKey(own) ? own.notes.substring(0, 2).trim() : ""), k = labelOf(e);
+    names[k] = Object.prototype.hasOwnProperty.call(names, k) && names[k].toUpperCase() !== name.toUpperCase() ? "" : name;
+  });
+  return { ...copy, entries: copy.entries.map(function(e) {
+    var own = ownOf(e);
+    if (!own) return e && e.encounterId && names[labelOf(e)] ? { ...e, encounterId: names[labelOf(e)] } : e;
     var next = { ...e };
     delete next.encounterId;
     if (own.encounterId) next.encounterId = own.encounterId;
