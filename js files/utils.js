@@ -1430,22 +1430,36 @@ function autoBackupData(d) {
 // Procedures missing here that share its label get the same initials, so one
 // patient never splits into two - unless the ones still here now disagree.
 function autoBackupMerge(copy, data) {
-  var here = {}, names = {};
+  // here: this phone's cases by id. names: a label's initials ("" = they
+  // disagree). used: identities taken on each date, "date|NAME".
+  var here = {}, names = {}, used = {};
+  var has = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   data.entries.forEach(function(e) { if (e && e.id != null) here[String(e.id)] = e; });
   var ownOf = function(e) {
-    var own = e && e.id != null && Object.prototype.hasOwnProperty.call(here, String(e.id)) ? here[String(e.id)] : null;
+    var own = e && e.id != null && has(here, String(e.id)) ? here[String(e.id)] : null;
     return own && own.date === e.date && own.cptCode === e.cptCode ? own : null;
   };
-  var labelOf = function(e) { return e.date + "|" + e.encounterId; };
+  var nameOf = function(e) { return e.encounterId || (encounterKey(e) ? e.notes.substring(0, 2).trim() : ""); };
+  var taken = function(date, name) { return date + "|" + name.toUpperCase(); };
   copy.entries.forEach(function(e) {
     var own = ownOf(e);
-    if (!own || !e.encounterId) return;
-    var name = own.encounterId || (encounterKey(own) ? own.notes.substring(0, 2).trim() : ""), k = labelOf(e);
-    names[k] = Object.prototype.hasOwnProperty.call(names, k) && names[k].toUpperCase() !== name.toUpperCase() ? "" : name;
+    if (!own) return;
+    var name = nameOf(own), k = e.date + "|" + e.encounterId;
+    if (name) used[taken(e.date, name)] = true;
+    if (e.encounterId) names[k] = has(names, k) && names[k].toUpperCase() !== name.toUpperCase() ? "" : name;
+  });
+  // A label left over (nobody of that patient is here) must not match a name
+  // already taken: this phone may hold labels from an earlier restore.
+  copy.entries.forEach(function(e) {
+    if (!e || !e.encounterId || ownOf(e)) return;
+    var k = e.date + "|" + e.encounterId, name = e.encounterId;
+    if (names[k]) return;
+    for (var n = 1; has(used, taken(e.date, name)); n++) name = "Pt" + n;
+    names[k] = name; used[taken(e.date, name)] = true;
   });
   return { ...copy, entries: copy.entries.map(function(e) {
     var own = ownOf(e);
-    if (!own) return e && e.encounterId && names[labelOf(e)] ? { ...e, encounterId: names[labelOf(e)] } : e;
+    if (!own) return e && e.encounterId ? { ...e, encounterId: names[e.date + "|" + e.encounterId] } : e;
     var next = { ...e };
     delete next.encounterId;
     if (own.encounterId) next.encounterId = own.encounterId;

@@ -11342,6 +11342,16 @@ if (sb) {
       const three = { ...d, entries: [d.entries[0], d.entries[1], d.entries[2], local[1], mk("6", "2026-12-03", "VK", ""), local[2], local[3], mk("5", "2026-12-04", "AB", "")] };
       const m = a.autoBackupMerge(a.autoBackupData(three), { ...d, entries: [local[0], local[1], local[2], { ...local[3], encounterId: "CD" }] }).entries.map(e => e.encounterId);
       out.together = J(m) === J(["QZ", "QZ", "Pt2", null, "VK", "AB", "CD", "Pt1"]);
+      // Labels from an earlier restore still here never swallow another patient,
+      // whatever is left on the phone (every subset, two procedures a patient).
+      const ids = ["1", "2", "3", "4", "5", "6"], day = "2026-12-05", bad = [];
+      const sets = [["Pt1", "Pt2", "Pt3"], ["Pt2", "Pt3", "Pt1"], ["QZ", "Pt1", "WX"], ["Pt3", "Pt2", "AB"], ["pt2", "Pt1", "Pt4"]];
+      sets.forEach(who => { for (let mask = 0; mask < 64; mask++) {
+        const full = ids.map((id, i) => mk(id, day, who[i >> 1], "")), back2 = a.autoBackupMerge(a.autoBackupData({ ...d, entries: full }), { ...d, entries: full.filter((e, i) => mask & (1 << i)) }).entries;
+        const groups = back2.map(e => (e.encounterId || "").toUpperCase());
+        if (new Set(groups).size !== 3 || [0, 2, 4].some(i => groups[i] !== groups[i + 1]) || full.some((e, i) => (mask & (1 << i)) && back2[i].encounterId !== e.encounterId)) bad.push(who.join() + ":" + mask);
+      } });
+      out.apart = bad.length === 0;
       // Another tab changed the saved data: a stale copy is never sent.
       const n = store.sent.length; A.mem["rvu-tracker-data"] = "newer";
       out.stale = await a.autoBackupSend(d, { force: true }) === "unready" && store.sent.length === n;
@@ -11354,7 +11364,7 @@ if (sb) {
   try { outAB = require("child_process").execFileSync(process.execPath, ["-e", probeAB, path.join(JS_DIR, "cpt-data.js"), path.join(JS_DIR, "crypto.js"), path.join(JS_DIR, "utils.js")], { encoding: "utf8" }).trim(); oAB = JSON.parse(outAB); }
   catch (e) { outAB = outAB || "error: " + e.message; }
   check("AB2: automatic backup by value - off until turned on; an invite starts a vault; the copy sent holds no initials, notes, readable case or recovery code, and keeps cases apart; an empty app sends nothing, a far smaller one waits for the person; a stale tab never sends; it retries after no connection; a new phone restores with the code alone; cases still here keep their initials, and so do the rest of the same patient's",
-    ["off", "code", "invite", "empty", "sent", "private", "cases", "smaller", "recovers", "agreed", "offline", "retry", "wrong", "restored", "merged", "together", "stale", "gone", "forgot"].every(k => oAB[k] === true), outAB);
+    ["off", "code", "invite", "empty", "sent", "private", "cases", "smaller", "recovers", "agreed", "offline", "retry", "wrong", "restored", "merged", "together", "apart", "stale", "gone", "forgot"].every(k => oAB[k] === true), outAB);
 }
 
 console.log("");
