@@ -86,9 +86,9 @@ page still loads the original JSX sources and its own pinned compiler.
   uses it. Wait at least 15 minutes from live (roles at ASSET_V 104,
   views at 105). Screens that must paint without styles.js need a local
   fallback for every theme role they use (H6).
-- Deploy index.html, the four plain scripts, ten JSX sources and ten
+- Deploy index.html, sw.js, the four plain scripts, ten JSX sources and ten
   matching outputs together. Keep both directories published for cached
-  pages. Verify all 25 files and check both launch paths when changing
+  pages. Verify all 26 files and check both launch paths when changing
   the loader. Rebuild and bump ASSET_V again for any forward correction.
 - Day/Night call pay ships in two commits: the READER (ASSET_V 37 -
   utils.js payEffKey / payRateIsTyped / payShiftIsTyped, a null `effective`
@@ -1579,8 +1579,29 @@ page still loads the original JSX sources and its own pinned compiler.
   look up or unregister a service worker here: until ASSET_V 132 the first
   line of crypto.js removed every one on the address at each launch, which
   turned those apps' notifications off until they were opened again (check.js
-  5b-2). This app registers no worker of its own. If it ever does, register
-  it with this app's folder as its scope and touch only that one.
+  5b-2). Since ASSET_V 135 this app has a worker of its own, registered for
+  its own folder. Touch only that one.
+
+- ASSET_V 135 (opens without a signal). sw.js keeps one complete copy of the
+  boot files, React included, all of one version, each checked against its
+  hash. It never sees or stores the user's data.
+  - `npm run build` writes sw.js's file list from index.html. Run it after
+    changing ANY boot file, index.html, manifest.json or an icon; check.js
+    fails when the list is stale. A deploy whose sw.js does not match its files
+    leaves phones without an offline copy until the next one.
+  - With a signal the page comes from the network. The copy opens only when
+    the network fails, answers with something else (a Wi-Fi sign-in page) or
+    takes over 3 s.
+  - An older copy never opens after a newer version has run: the copy is
+    retired as soon as a newer page is handed out or says it is running
+    (an older build can drop what a newer one wrote). So ASSET_V only goes
+    up, a revert included: ship it as a forward build.
+  - Never remove sw.js or its registration to turn this off: phones keep the
+    worker they have. Ship an sw.js whose activate deletes the "rvu-offline-"
+    caches and has no fetch handler.
+  - scripts/check-offline.js runs the real sw.js on stand-ins (check.js 5b-3).
+    It cannot show an iPhone's behaviour: check there after editing sw.js.
+    Close the app fully, turn on airplane mode, open it.
 
 - ASSET_V 134 (automatic backup). Off for everyone until a person turns it on
   in More with a setup code. Blanking utils.js AUTO_BACKUP.url hides the card

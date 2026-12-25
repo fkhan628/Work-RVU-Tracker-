@@ -18,7 +18,7 @@ A mobile-first Progressive Web App for physicians to track surgical procedure wo
 - **Call pay** — log call shifts per site with dated rate versions (stipend, call-in fees, hourly, Day/Night shift types); month and year totals stay separate from wRVU compensation.
 - **Acute care** — enter each month's acute pool and partner shifts to see your share.
 - **Directorships** — log directorship hours by month and create each month's time-sheet PDF. A directorship without a built-in layout uses the Plain sheet, and can keep your own form (a PDF or photo) on the phone beside it.
-- **Offline-first** — all data stored in browser `localStorage` (a Plain directorship's own form in IndexedDB); works without a network connection after first load.
+- **Offline-first** — all data stored in browser `localStorage` (a Plain directorship's own form in IndexedDB); opens without a network connection once it has been opened with one (`sw.js` keeps a copy of the app's files, never of your data). The first Excel import or export, the time-sheet PDFs, the note scanners and the automatic backup still need a connection.
 - **Backup & Restore** — save the whole dataset as a PIN-encrypted backup, either as a file or as a copied code, and restore it from either. A Plain directorship's own form is not included: upload it again on a new phone.
 - **Automatic backup (optional, needs a setup code)** — locked copies kept off the phone, sent by themselves after changes and opened only with a recovery code. Patient initials and case notes are left out. See [Automatic backup](#automatic-backup).
 - **PIN lock** — a required PIN lock, plus AES-GCM encrypted storage for an optional API key.
@@ -33,6 +33,7 @@ The app loads index.html and 14 local scripts. Edit the sources in `js files/`. 
 ```
 index.html              # Shell: loads scripts in order, startup watchdog
 manifest.json           # PWA manifest (name, icons, theme, scope)
+sw.js                   # Opens the app without a signal; its file list is written by npm run build
 icon-192.png            # PWA icon (Android/Chrome)
 icon-512.png            # PWA icon (Android/Chrome, also used for iOS)
 README.md               # This file
@@ -60,12 +61,12 @@ server/                 # Automatic backup's database part and its tests
 1. React 18.3.1 and ReactDOM (UMD, from unpkg, with a same-hash jsdelivr fallback)
 2. Plain scripts from `js files/` run in order during parsing. Keep `crypto`, `cpt-data`, `utils` and `styles` free of JSX. The views must avoid redeclaring their global names.
 3. Precompiled classic scripts from `js build/` follow in order. The sequence is `dashboard`, `log`, `analytics`, `history`, `compare`, `acute`, `callpay`, `settings`, `directorships`, `app`.
-4. All local script URLs carry `?v=ASSET_V` - a hand-bumped constant in index.html's head. **Every deploy that changes any js file must bump ASSET_V** (build reports state the new value). Browsers cache and revalidate per GitHub Pages headers (~10-min max-age), so updates propagate even without a bump; the bump forces immediate refetch.
+4. All local script URLs carry `?v=ASSET_V` - a hand-bumped constant in index.html's head. **Every deploy that changes any js file must bump ASSET_V** (build reports state the new value). With a signal the page itself always comes from the network, so an update arrives on the first launch after a deploy. The bump is what makes a phone fetch and save the new scripts.
 5. SheetJS xlsx 0.20.1 is **not loaded at boot** - Compare's Excel upload and Settings' Excel export lazy-load it via `loadXLSX()` (utils.js) with the same pinned SRI hash and a 15 s timeout. jsPDF 4.2.1 (the Directorships time-sheet PDF) is lazy too: `loadPDF()` tries unpkg, then the same path and hash on jsdelivr, 15 s per host.
 
 ### Design principles
 
-- **Build locally.** After editing a JSX source, run `npm run build`, then `npm run check`. Commit the sources and generated scripts together. The check recompiles every view and rejects missing, stale or extra output.
+- **Build locally.** After editing any app file (a JSX source, a plain script, `index.html`, `manifest.json` or an icon), run `npm run build`, then `npm run check`. Commit the sources and generated scripts together. The check recompiles every view and rejects missing, stale or extra output.
 - **ASCII-clean app code.** Use Unicode escapes such as `\u2014` in the source.
 - **Data separated from logic.** The browser loads `cpt-data.js` directly.
 - **HTML-safe CPT descriptions.** Descriptions containing raw `<` or `>` (e.g., "hernia < 3 cm") are Unicode-escaped (`\u003c`, `\u003e`) to prevent HTML parser corruption when embedded in `<script>` tags.
