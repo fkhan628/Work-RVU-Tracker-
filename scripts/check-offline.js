@@ -28,7 +28,7 @@ const boot = (stores, net, src) => {
     const a = net(url);
     return a === "hang" ? new Promise(() => {}) : a ? Promise.resolve(res(a)) : Promise.reject(new TypeError("no signal"));
   };
-  const self = { location: { href: HOME + "sw.js" }, registration: {}, clients: { claim: async () => {}, matchAll: async () => pages.map(url => ({ url })) }, skipWaiting: async () => {}, addEventListener: (k, f) => { on[k] = f; } };
+  const self = { location: { href: HOME + "sw.js" }, clients: { claim: async () => {}, matchAll: async () => pages.map(url => ({ url })) }, skipWaiting: async () => {}, addEventListener: (k, f) => { on[k] = f; } };
   require("vm").runInNewContext(src || swSrc, { self, caches, fetch: fetchFake, Response: function (b) { this.body = b; }, URL, Promise, Number, setTimeout: f => { timers.push(f); }, console });
   const fire = async (kind, ev) => {
     const waits = []; let answer;
@@ -100,10 +100,8 @@ const body = async p => { try { const r = await p; return r ? r.body : undefined
   const next = swSrc.replace("var VERSION = " + V + ";", "var VERSION = " + (V + 1) + ";").split("?v=" + V).join("?v=" + (V + 1));
   const nw = boot(stores, online(V + 1), next);
   await nw.fire("install", {});
-  nw.self.registration.installing = {};
-  await nw.fire("message", { data: { rvuVersion: V + 1 } });
-  want("no clearing while another version is being saved", Object.keys(stores).filter(n => /^rvu-offline-/.test(n)).length === 2);
-  nw.self.registration.installing = null;
+  await boot(stores, online(V)).fire("message", { data: { rvuVersion: V } });
+  want("an older worker never clears a newer copy", Object.keys(stores).filter(n => /^rvu-offline-/.test(n)).length === 2);
   await nw.go(HOME);
   want("a page still loading gets its own version's scripts", /v=\d+$/.test(await body(nw.go(HOME + "js%20build/log.js?v=" + V, "no-cors"))) &&
     !nw.asked.some(a => a.url === HOME + "js%20build/log.js?v=" + V));

@@ -104,13 +104,13 @@ function savedPage() {
 
 // Older copies go only when a page of this version has finished loading and no
 // other page of the app is open: one of an older version may still be loading
-// its scripts from them.
+// its scripts from them. Only lower version numbers: a newer worker may be
+// saving its copy at this very moment.
 function tidy() {
-  if (self.registration.installing || self.registration.waiting) return Promise.resolve();
   return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (open) {
     return open.filter(function (w) { return w.url.indexOf(HOME) === 0; }).length > 1 ? [] : caches.keys();
   }).then(function (names) {
-    return Promise.all(names.filter(function (n) { return n.indexOf(PREFIX) === 0 && n !== CACHE; })
+    return Promise.all(names.filter(function (n) { return n.indexOf(PREFIX) === 0 && parseInt(n.slice(PREFIX.length), 10) < VERSION; })
       .map(function (n) { return caches.delete(n); }));
   });
 }
