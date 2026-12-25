@@ -1579,8 +1579,8 @@ page still loads the original JSX sources and its own pinned compiler.
   it with this app's folder as its scope and touch only that one.
 
 - ASSET_V 134 (automatic backup). Off for everyone until a person turns it on
-  in More, and the card is hidden while utils.js AUTO_BACKUP.url is blank, as
-  it is in this build. Setup steps are in README.
+  in More with a setup code. Blanking utils.js AUTO_BACKUP.url hides the card
+  and stops every copy. Setup steps are in README.
   - The phone locks each copy with a random recovery code and sends it to a
     small Supabase store (server/auto-backup.sql). The store knows only a
     one-way key made from the code. Never use the PIN for a copy kept off the
