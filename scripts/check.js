@@ -300,12 +300,29 @@ check("crypto.js DATA_KEY === utils.js SK", !!dkMatch && !!skMatch && dkMatch[1]
 
 // 5b-2. The apps on this web address share it with this one, and their service
 // workers deliver their notifications. Up to ASSET_V 132 crypto.js removed
-// every worker on the address at each launch, which turned those off.
+// every worker on the address at each launch, which turned those off. This
+// app's own worker (sw.js, 5b-3) is registered once, for its own folder.
 {
   const touchesWorkers = src => /serviceWorker|\bgetRegistrations?\b|\bunregister\b/.test(src);
   const hits = jsFiles.filter(f => touchesWorkers(fs.readFileSync(path.join(JS_DIR, f), "utf8")));
-  if (touchesWorkers(fs.readFileSync(path.join(APP, "index.html"), "utf8"))) hits.push("index.html");
-  check("service workers: no js file and not index.html looks up or removes them", hits.length === 0, hits.join(", "));
+  const own = 'navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" })';
+  const rest = html.replace(own, "").replace("if (!navigator.serviceWorker || location.protocol !== \"https:\") return;", "");
+  if (html.split(own).length !== 2 || touchesWorkers(rest)) hits.push("index.html");
+  check("service workers: no js file touches them, and index.html only registers sw.js for this folder", hits.length === 0, hits.join(", "));
+}
+
+// 5b-3. sw.js opens the app without a signal (CLAUDE.md "ASSET_V 135");
+// scripts/check-offline.js runs it.
+{
+  const swSrc = fs.readFileSync(path.join(APP, "sw.js"), "utf8").replace(/\r\n/g, "\n");
+  let fresh = "";
+  try { const b = require("./build.js"); fresh = b.offline(b.compile()).toString("utf8"); } catch (e) { fresh = e.message; }
+  check("sw.js lists this version's files and hashes (npm run build)", swSrc === fresh);
+
+  let out = "";
+  try { out = require("child_process").execFileSync(process.execPath, [path.join(__dirname, "check-offline.js"), APP], { encoding: "utf8", timeout: 20000 }).trim(); }
+  catch (e) { out = "error: " + e.message; }
+  check("sw.js: opens without a signal, updates at once, never an older version after a newer one, and leaves the other apps alone", out === "ok", out);
 }
 
 // 5c. Store-field parity: every top-level field in utils.js defState() must
