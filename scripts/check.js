@@ -11353,7 +11353,12 @@ if (sb) {
       } });
       out.apart = bad.length === 0;
       // Another tab changed the saved data: a stale copy is never sent.
-      const n = store.sent.length; A.mem["rvu-tracker-data"] = "newer";
+      const n = store.sent.length, held = A.mem["rvu-tracker-data"], mine = A.mem["rvu-auto-backup"], lock = a.window.RVU_CRYPTO.encrypt;
+      // ...not even when that happens, or it is turned off, while the copy is being locked.
+      const during = async change => { a.window.RVU_CRYPTO.encrypt = (...x) => lock(...x).then(r => { change(); return r; }); const r = await a.autoBackupSend(d, { force: true }); a.window.RVU_CRYPTO.encrypt = lock; return r; };
+      out.midway = await during(() => a.autoBackupForget()) === "off" && store.sent.length === n; A.mem["rvu-auto-backup"] = mine;
+      out.midway = out.midway && await during(() => { A.mem["rvu-tracker-data"] = "newer"; }) === "unready" && store.sent.length === n;
+      A.mem["rvu-tracker-data"] = held; a.loadData(); A.mem["rvu-tracker-data"] = "newer";
       out.stale = await a.autoBackupSend(d, { force: true }) === "unready" && store.sent.length === n;
       await b.autoBackupDeleteAll(code);
       out.gone = await b.autoBackupSend(back) === "unknown" && b.readAutoBackup().error === "unknown";
@@ -11364,7 +11369,7 @@ if (sb) {
   try { outAB = require("child_process").execFileSync(process.execPath, ["-e", probeAB, path.join(JS_DIR, "cpt-data.js"), path.join(JS_DIR, "crypto.js"), path.join(JS_DIR, "utils.js")], { encoding: "utf8" }).trim(); oAB = JSON.parse(outAB); }
   catch (e) { outAB = outAB || "error: " + e.message; }
   check("AB2: automatic backup by value - off until turned on; an invite starts a vault; the copy sent holds no initials, notes, readable case or recovery code, and keeps cases apart; an empty app sends nothing, a far smaller one waits for the person; a stale tab never sends; it retries after no connection; a new phone restores with the code alone; cases still here keep their initials, and so do the rest of the same patient's",
-    ["off", "code", "invite", "empty", "sent", "private", "cases", "smaller", "recovers", "agreed", "offline", "retry", "wrong", "restored", "merged", "together", "apart", "stale", "gone", "forgot"].every(k => oAB[k] === true), outAB);
+    ["off", "code", "invite", "empty", "sent", "private", "cases", "smaller", "recovers", "agreed", "offline", "retry", "wrong", "restored", "merged", "together", "apart", "midway", "stale", "gone", "forgot"].every(k => oAB[k] === true), outAB);
 }
 
 console.log("");

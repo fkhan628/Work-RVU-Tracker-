@@ -1508,8 +1508,14 @@ function autoBackupSendNow(d, options) {
     // Already refused for being far smaller: wait for the person.
     if (!opt.force && st.error === "smaller" && items * 2 < st.items) return "smaller";
     return Promise.all([autoBackupVaultKey(st.code), window.RVU_CRYPTO.encrypt(st.code, text)]).then(function(r) {
+      // Locking takes a moment. Another tab may have saved meanwhile, or the
+      // person may have turned this off.
+      var now = readAutoBackup();
+      if (!now || now.code !== st.code || now.device !== st.device) return { stop: "off" };
+      if (!storeCurrent()) return { stop: "unready" };
       return autoBackupCall("rvu_backup_save", { p_key: r[0], p_device: st.device, p_items: items, p_body: JSON.stringify(r[1]), p_smaller_ok: opt.smallerOk === true });
     }).then(function(out) {
+      if (out && out.stop) return out.stop;
       if (out && out.ok) {
         // The stamp goes first: finish() tells the screens to read both.
         var now = readAutoBackup();
