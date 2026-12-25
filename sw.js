@@ -10,18 +10,19 @@
 //   after WAIT_MS
 //
 // NEVER an older version over newer data. An older build can drop what a newer
-// one wrote (CLAUDE.md "Deploy rules"), so the moment this worker hands out, or
-// hears of, a page newer than its copy, the copy is retired. Until the newer
-// one is saved, the app needs a signal, as it always did.
+// one wrote (CLAUDE.md "Deploy rules"), so every version that runs is noted for
+// good (SEEN), and a copy older than the newest one noted never opens, however
+// late it was saved. Until the newer one is saved, the app needs a signal, as
+// it always did.
 //
 // Other apps share this web address. This file handles only its own folder and
-// deletes only caches whose names start with PREFIX.
+// deletes only caches whose names start with PREFIX (SEEN's does not).
 "use strict";
 
 // BUILT by npm run build from index.html and the files it loads. Do not edit.
 var VERSION = 135;
-var BUILD = "4287d93b";
-var INDEX = {"url":"index.html","sri":"sha384-Dvjcq15YOlj09z+27WKE2wS3RqS+j6Do6yg8SY9Eck/IAHsZPqQhnWgeC8gEEu75"};
+var BUILD = "e4ae8056";
+var INDEX = {"url":"index.html","sri":"sha384-h4EjwBUj9EX0tT5g6qGCcJwi4n9KAFEx16Pz9QuikWtUib8Unsx7nCVKuGvCeTbB"};
 var FILES = [
   {"url":"https://unpkg.com/react@18.3.1/umd/react.production.min.js","sri":"sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"},
   {"url":"https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js","sri":"sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"},
@@ -47,6 +48,7 @@ var FILES = [
 
 var PREFIX = "rvu-offline-";
 var CACHE = PREFIX + VERSION + "-" + BUILD;
+var SEEN = "rvu-versions-run";
 var WAIT_MS = 3000;
 var HOME = new URL("./", self.location.href).href;
 var PAGE = HOME + "index.html";
@@ -86,8 +88,18 @@ function save() {
   });
 }
 
-function retire() {
-  return caches.open(CACHE).then(function (c) { return c.delete(PAGE, { ignoreVary: true }); });
+// One entry per version, so that two workers noting at once cannot undo each
+// other the way a single "newest" value could.
+function note(version) {
+  return caches.open(SEEN).then(function (c) { return c.put(HOME + "ran/" + version, new Response("")); });
+}
+
+// The saved page, unless a newer version has run on this phone.
+function savedPage() {
+  return caches.open(SEEN).then(function (c) { return c.keys(); }).then(function (ran) {
+    var newer = ran.some(function (r) { return Number(r.url.split("/ran/")[1]) > VERSION; });
+    return newer ? undefined : saved(PAGE);
+  });
 }
 
 // Older copies go at the next launch, not when this worker takes over: a page
@@ -113,12 +125,12 @@ function livePage() {
 }
 
 function openPage(request) {
-  return saved(PAGE).then(function (copy) {
+  return savedPage().then(function (copy) {
     if (!copy) return fetch(request);
     var tooSlow = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, WAIT_MS); });
     return Promise.race([livePage(), tooSlow]).then(function (live) {
       if (!live) return copy;
-      return live.version > VERSION ? retire().then(function () { return live.res; }) : live.res;
+      return live.version > VERSION ? note(live.version).then(function () { return live.res; }) : live.res;
     });
   }, function () { return fetch(request); });
 }
@@ -164,6 +176,5 @@ self.addEventListener("fetch", function (event) {
 self.addEventListener("message", function (event) {
   var running = event.data && event.data.rvuVersion;
   if (typeof running !== "number") return;
-  if (running > VERSION) event.waitUntil(retire());
-  else if (running === VERSION) event.waitUntil(save().catch(function () {}));
+  event.waitUntil(note(running).then(function () { return running === VERSION ? save() : null; }).catch(function () {}));
 });

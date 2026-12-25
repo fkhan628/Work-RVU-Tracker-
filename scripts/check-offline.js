@@ -18,7 +18,7 @@ const boot = (stores, net, src) => {
   const res = (r) => ({ ok: (r.status || 200) < 400, status: r.status || 200, redirected: !!r.redirected, body: r.body, clone: () => res(r), text: async () => r.body });
   const store = n => stores[n] = stores[n] || new Map();
   const caches = {
-    open: async n => { const m = store(n); return { match: async u => m.get(u), put: async (u, r) => { m.set(u, r); }, delete: async u => m.delete(u) }; },
+    open: async n => { const m = store(n); return { match: async u => m.get(u), put: async (u, r) => { m.set(u, r); }, keys: async () => [...m.keys()].map(url => ({ url })), delete: async u => m.delete(u) }; },
     keys: async () => Object.keys(stores),
     delete: async n => delete stores[n]
   };
@@ -29,7 +29,7 @@ const boot = (stores, net, src) => {
     return a === "hang" ? new Promise(() => {}) : a ? Promise.resolve(res(a)) : Promise.reject(new TypeError("no signal"));
   };
   const self = { location: { href: HOME + "sw.js" }, registration: {}, clients: { claim: async () => {} }, skipWaiting: async () => {}, addEventListener: (k, f) => { on[k] = f; } };
-  require("vm").runInNewContext(src || swSrc, { self, caches, fetch: fetchFake, URL, Promise, Number, setTimeout: f => { timers.push(f); }, console });
+  require("vm").runInNewContext(src || swSrc, { self, caches, fetch: fetchFake, Response: function (b) { this.body = b; }, URL, Promise, Number, setTimeout: f => { timers.push(f); }, console });
   const fire = async (kind, ev) => {
     const waits = []; let answer;
     on[kind](Object.assign({ waitUntil: p => waits.push(p), respondWith: p => { answer = p; } }, ev));
@@ -71,11 +71,17 @@ const body = async p => { try { const r = await p; return r ? r.body : undefined
   want("with a signal the live page wins, also a rolled-back one", await body(boot(stores, online(V - 1)).go(HOME)) === pageOf(V - 1) && stores[CACHE_NOW].has(HOME + "index.html"));
 
   want("a newer live page opens at once", await body(boot(stores, online(V + 1)).go(HOME)) === pageOf(V + 1));
-  want("and the older copy never opens again", !stores[CACHE_NOW].has(HOME + "index.html") && await body(boot(stores, () => null).go(HOME)) === "failed");
+  const shut = async () => await body(boot(stores, () => null).go(HOME)) === "failed";
+  want("and the older copy never opens again", await shut());
+  delete stores[CACHE_NOW];
   await boot(stores, online(V)).fire("message", { data: { rvuVersion: V } });
-  want("a missing copy is saved again", stores[CACHE_NOW].has(HOME + "index.html"));
+  want("not even when it is saved after the newer one ran", stores[CACHE_NOW].has(HOME + "index.html") && await shut());
+
+  stores = {};
+  await boot(stores, online(V)).fire("message", { data: { rvuVersion: V } });
+  want("a missing copy is saved again", !(await shut()));
   await boot(stores, online(V)).fire("message", { data: { rvuVersion: V + 1 } });
-  want("a newer page that says so retires the copy too", !stores[CACHE_NOW].has(HOME + "index.html"));
+  want("a newer page that says so shuts the copy too", await shut());
 
   stores = {};
   const partly = boot(stores, url => /app\.js/.test(url) ? null : online(V)(url));
@@ -90,7 +96,7 @@ const body = async p => { try { const r = await p; return r ? r.body : undefined
   await nw.fire("install", {});
   nw.self.registration.installing = {};
   await nw.go(HOME);
-  want("no clearing while another version is being saved", Object.keys(stores).length === 2);
+  want("no clearing while another version is being saved", Object.keys(stores).filter(n => /^rvu-offline-/.test(n)).length === 2);
   want("a page still loading gets its own version's scripts", /v=\d+$/.test(await body(nw.go(HOME + "js%20build/log.js?v=" + V, "no-cors"))) &&
     !nw.asked.some(a => a.url === HOME + "js%20build/log.js?v=" + V));
   console.log(bad.length ? bad.join("; ") : "ok");

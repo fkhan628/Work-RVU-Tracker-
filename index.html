@@ -135,7 +135,7 @@
     window.addEventListener("load", function () {
       if (!navigator.serviceWorker || location.protocol !== "https:") return;
       navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).then(function (own) {
-        if (own.active) own.active.postMessage({ rvuVersion: Number(ASSET_V) });
+        [own.installing, own.waiting, own.active].forEach(function (w) { if (w) w.postMessage({ rvuVersion: Number(ASSET_V) }); });
       }).catch(function () {});
     });
   </script>

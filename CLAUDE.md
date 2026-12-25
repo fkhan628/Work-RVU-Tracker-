@@ -1592,13 +1592,14 @@ page still loads the original JSX sources and its own pinned compiler.
   - With a signal the page comes from the network. The copy opens only when
     the network fails, answers with something else (a Wi-Fi sign-in page) or
     takes over 3 s.
-  - An older copy never opens after a newer version has run: the copy is
-    retired as soon as a newer page is handed out or says it is running
-    (an older build can drop what a newer one wrote). So ASSET_V only goes
-    up, a revert included: ship it as a forward build.
+  - An older copy never opens after a newer version has run (an older build
+    can drop what a newer one wrote): every version that runs is noted in the
+    cache "rvu-versions-run", and a copy older than the newest one noted stays
+    shut. So ASSET_V only goes up, a revert included: ship it as a forward
+    build, or phones lose the offline copy.
   - Never remove sw.js or its registration to turn this off: phones keep the
     worker they have. Ship an sw.js whose activate deletes the "rvu-offline-"
-    caches and has no fetch handler.
+    caches (keep "rvu-versions-run") and has no fetch handler.
   - scripts/check-offline.js runs the real sw.js on stand-ins (check.js 5b-3).
     It cannot show an iPhone's behaviour: check there after editing sw.js.
     Close the app fully, turn on airplane mode, open it.
