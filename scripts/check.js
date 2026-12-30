@@ -9792,8 +9792,8 @@ if (sb) {
       { id: "icu", name: "ICU Co-Director", shortName: "ICU", org: "MercyOne Genesis Davenport", form: "genesis", printName: "Faraz Khan, MD", emplNo: "", costCtr: "", rate: 210, maxHours: 8 },
       { id: "trauma", name: "Trauma Medical Director", shortName: "Trauma", org: "MercyOne Genesis Silvis - Illini", form: "genesis", printName: "Faraz Khan, MD", emplNo: "", costCtr: "", rate: 200, maxHours: 4.25 },
       { id: "wound", name: "Wound Care Program Director", shortName: "Wound", org: "Select Specialty Hospital - Quad Cities", form: "select", printName: "Faraz Khan, MD", rate: 215, maxHours: 8,
-        selectHeader: { hospital: "Select Specialty Hospital - Quad Cities", programType: "Wound Care", physicianName: "Faraz Khan, MD", contractingParty: "MercyOne Genesis Health Group",
-          remitAddress: ["1228 E Rusholme St. Suite 3020", "Davenport, IA 52803"], glNo: "150-6700-64931", hospitalNo: "" } }
+        selectHeader: { hospital: "SSH-Quad Cities", programType: "Wound Care", physicianName: "Faraz Khan, MD", contractingParty: "MercyOne Genesis Health Group",
+          remitAddress: ["1227 East Rusholme Street", "Davenport, IA 52803"], glNo: "150-6700-64931", hospitalNo: "" } }
     ];
     // Silent repair: no banner, no loss text.
     const quiet = (fn) => { const realA = sb.showDataAlert, seen = []; sb.showDataAlert = m => seen.push(String(m)); try { return { r: fn(), seen: seen }; } finally { sb.showDataAlert = realA; } };
@@ -10113,7 +10113,7 @@ if (sb) {
       ent("w4", "wound", "2026-10-23", 60, "s_staff_ed"), ent("w5", "wound", "2026-10-30", 120, "s_outcomes")];
     const m21 = sb.dirFormModel(dstore({ dirEntries: wList }), "wound", "2026-10", "2026-11-02"), m21f = sb.dirFormModel(dstore({}), "wound", "2027-02", "2027-03-02");
     check("directorships T21: Wound October model - Total Hours 8, $1,720.00, remit lines, weekly totals, row 9 detail, 10 rows; Feb 2027 W5 blank",
-      m21.totalText === "8" && m21.header.totalDue === "$1,720.00" && J(m21.header.remit) === J(["1228 E Rusholme St. Suite 3020", "Davenport, IA 52803"]) &&
+      m21.totalText === "8" && m21.header.totalDue === "$1,720.00" && J(m21.header.remit) === J(["1227 East Rusholme Street", "Davenport, IA 52803"]) &&
       J(m21.weekText) === J(["2", "1.5", "1.5", "1", "2"]) && m21.rows[8].detailText === "Regional wound care committee" && m21.rows.length === 10 &&
       m21.header.periodMonth === "OCTOBER" && m21.header.periodYear === "2026" && m21.header.glNo === "150-6700-64931" && m21.ok === true &&
       J(m21.weeks.map(w => w.label)) === J(["10/1-10/7", "10/8-10/14", "10/15-10/21", "10/22-10/28", "10/29-10/31"]) &&

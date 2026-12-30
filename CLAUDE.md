@@ -139,7 +139,7 @@ page still loads the original JSX sources and its own pinned compiler.
 - A second exception, chosen by the owner on 2026-10-15, is limited to
   the built-in DIRECTORSHIP_PRESET in utils.js and check.js's copy and
   worked-example tests of it. It allows exactly: the owner's own name,
-  the organization names, the clinic remit address, the GL number, the
+  the organization names, the remit address, the GL number, the
   hourly rates and monthly hour caps, and the Settings load label "Load
   built-in directorships (Faraz Khan)". It is opt-in on a fresh install
   too ("More than one user" below). Everything else stays forbidden
@@ -1638,6 +1638,9 @@ page still loads the original JSX sources and its own pinned compiler.
   Select rows, weeks and wording. A 28-day February has four week columns, not
   a blank fifth; drawSelect divides the table by the weeks the month has
   (check.js G15). Review keeps its striped W5.
+  The Wound preset's hospital name and remit address are the 2027 sheet's (owner,
+  2026-12-30). A phone that already holds the directorship keeps its own until
+  edited in Directorships; nothing migrates them.
 
 ## Working protocol
 

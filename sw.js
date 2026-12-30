@@ -21,14 +21,14 @@
 
 // BUILT by npm run build from index.html and the files it loads. Do not edit.
 var VERSION = 136;
-var BUILD = "54b85190";
+var BUILD = "5b64bc31";
 var INDEX = {"url":"index.html","sri":"sha384-tUaeugtIOSOCo7RVIIKR12m0QySsURQhWYGhErU4sABUDfdEJP0PwifyH1CZL8iD"};
 var FILES = [
   {"url":"https://unpkg.com/react@18.3.1/umd/react.production.min.js","sri":"sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"},
   {"url":"https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js","sri":"sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"},
   {"url":"js%20files/crypto.js?v=136","sri":"sha384-d52B3VO5tb+ES/GWdjn23qazba06AVZDVZ4dhcHW+snoG76cmHFFPPBXPNuPdtMs"},
   {"url":"js%20files/cpt-data.js?v=136","sri":"sha384-hBk3HoRhl7pE9v7nzcw9O5qwg8E2jp/LJqXkWcmi8c6PQRySB3/fikMalrvXr3pY"},
-  {"url":"js%20files/utils.js?v=136","sri":"sha384-ACHRscbnMMrBgSVwCyHmi7YcydTqkYqeTGKfItAM6H/VPL6C4FviWqzznQppgVt0"},
+  {"url":"js%20files/utils.js?v=136","sri":"sha384-l9fjJf4KBwyNfTyP/z5rRg0usPLWGcWYBZsFuC8tM8oAWPINycuKE6RkmlxhpXSy"},
   {"url":"js%20files/styles.js?v=136","sri":"sha384-zgtwkp73+ZSGjHvsvkVBPahfH4z9OnMYYACW6tEXE7kO8dZXu4VkbH6F8eyqYYFs"},
   {"url":"js%20build/dashboard.js?v=136","sri":"sha384-RGbSf0fzwYAqmqLyB654UeB5ISXofWMTyLkN9UkmDI/yyonjhZ600/t4qpFNinVa"},
   {"url":"js%20build/log.js?v=136","sri":"sha384-Q9oltyVo+QT/nWpMGQKAD3SvJnmUFQTkv7+HRJwXIoPTo7uh70FHzxhHg6TIab69"},
