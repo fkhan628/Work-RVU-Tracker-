@@ -3902,6 +3902,11 @@ fs.readdirSync(path.join(APP, "scripts")).filter(f => /\.js$/.test(f)).forEach(f
     /dirHandoffMark\([^;]*p\.hash\)/.test(shB) && shB.indexOf("model.hash") === -1 &&
     dirCode.indexOf('useEffect(function() { setPdf(null); setDone(""); setMsg(""); }, [model.hash, dirId, ym]);') !== -1 &&
     dirCode.indexOf("useEffect(function() { setPdf(null); }, [model.generatedYMD]);") !== -1 && dirCode.indexOf("model.generatedYMD, dirId") === -1);
+  // G15: the hospital's own Select form has four week columns in a 28-day February.
+  check("directorships G15: the Select PDF draws one column per week the month has (labels, totals and rules), never a fixed five",
+    drawB[1].indexOf("var wks = m.weeks.filter(function(w) { return !!w.label; }), colW = (S_.x1 - S_.left) / wks.length;") !== -1 &&
+    (drawB[1].match(/m\.weeks/g) || []).length === 1 && (drawB[1].match(/wks\.forEach\(/g) || []).length === 2 &&
+    drawB[1].indexOf("for (var w = 1; w < wks.length; w++) doc.line(wx(w), 130, wx(w), tb);") !== -1);
   // G4 (utils side): dirSignatureEnc only inside the allowed top-level
   // functions; the load and PIN-binding bodies never touch storage, upd or console.
   const SIG_FNS = ["defState", "loadData", "repairData", "validateData", "dirSignatureSave", "dirSignatureRemove", "dirSignatureLoad", "dirHasSignature", "dirSigKey", "dirRestoreNote"];

@@ -1634,6 +1634,11 @@ page still loads the original JSX sources and its own pinned compiler.
   - autoBackupCall is the one request besides the scanners' (check.js S2, AB1,
     AB2). An applied server file is never edited; add a new one.
 
+- ASSET_V 136 (2027 Select form). The hospital's 2027 sheets match the built-in
+  Select rows, weeks and wording. A 28-day February has four week columns, not
+  a blank fifth; drawSelect divides the table by the weeks the month has
+  (check.js G15). Review keeps its striped W5.
+
 ## Working protocol
 
 Small approved batches; plan first for architecture changes (index.html is
