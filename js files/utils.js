@@ -1054,7 +1054,7 @@ function defaultPaySites() { return JSON.parse(JSON.stringify(DEFAULT_PAY_SITES)
 function payLoadBuiltIns(prev) { return prev && Array.isArray(prev.paySites) && prev.paySites.length > 0 ? prev : { ...prev, paySites: defaultPaySites() }; }
 // Built-in directorships - the owner's three medical directorships, made
 // public by the owner's choice (2026-10-15; see CLAUDE.md): his name, the
-// organization names, the clinic remit address, the GL number, the hourly
+// organization names, the remit address, the GL number, the hourly
 // rates and the monthly hour caps. OPT-IN: they reach a store only through
 // the Settings button (dirRestoreBuiltIns) or a "Restore <name>" link, never
 // defState or repairData (CLAUDE.md: more than one user). A MISSING field and
@@ -1066,8 +1066,8 @@ var DIRECTORSHIP_PRESET = [
   { id: "icu", name: "ICU Co-Director", shortName: "ICU", org: "MercyOne Genesis Davenport", form: "genesis", printName: "Faraz Khan, MD", emplNo: "", costCtr: "", rate: 210, maxHours: 8 },
   { id: "trauma", name: "Trauma Medical Director", shortName: "Trauma", org: "MercyOne Genesis Silvis - Illini", form: "genesis", printName: "Faraz Khan, MD", emplNo: "", costCtr: "", rate: 200, maxHours: 4.25 },
   { id: "wound", name: "Wound Care Program Director", shortName: "Wound", org: "Select Specialty Hospital - Quad Cities", form: "select", printName: "Faraz Khan, MD", rate: 215, maxHours: 8,
-    selectHeader: { hospital: "Select Specialty Hospital - Quad Cities", programType: "Wound Care", physicianName: "Faraz Khan, MD", contractingParty: "MercyOne Genesis Health Group",
-      remitAddress: ["1228 E Rusholme St. Suite 3020", "Davenport, IA 52803"], glNo: "150-6700-64931", hospitalNo: "" } }
+    selectHeader: { hospital: "SSH-Quad Cities", programType: "Wound Care", physicianName: "Faraz Khan, MD", contractingParty: "MercyOne Genesis Health Group",
+      remitAddress: ["1227 East Rusholme Street", "Davenport, IA 52803"], glNo: "150-6700-64931", hospitalNo: "" } }
 ];
 function defaultDirectorships() { return JSON.parse(JSON.stringify(DIRECTORSHIP_PRESET)); }
 // Group features with nothing in them are hidden on an empty store (CLAUDE.md:

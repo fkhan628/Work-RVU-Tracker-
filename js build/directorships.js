@@ -1994,11 +1994,16 @@ function DirReview(_ref2) {
     doc.text(DIR_GENESIS_FOOTER, 28, 581);
   };
   var drawSelect = function drawSelect(doc, L, m, url) {
+    // A 28-day February has four weeks, and the hospital's own form then prints four columns.
+    var wks = m.weeks.filter(function (w) {
+        return !!w.label;
+      }),
+      colW = (S_.x1 - S_.left) / wks.length;
     var wc = function wc(w) {
-        return S_.left + (S_.x1 - S_.left) / 5 * (w + 0.5);
+        return S_.left + colW * (w + 0.5);
       },
       wx = function wx(w) {
-        return S_.left + (S_.x1 - S_.left) / 5 * w;
+        return S_.left + colW * w;
       };
     doc.setTextColor(0, 0, 0);
     doc.setDrawColor(0, 0, 0);
@@ -2060,7 +2065,7 @@ function DirReview(_ref2) {
     });
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);
-    m.weeks.forEach(function (w, i) {
+    wks.forEach(function (w, i) {
       doc.text("WEEK " + w.week, wc(i), 139, {
         align: "center"
       });
@@ -2130,7 +2135,7 @@ function DirReview(_ref2) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
     doc.text("TOTAL TIME SPENT ON DUTIES PER WEEK", 33, tt + 15);
-    m.weeks.forEach(function (w, i) {
+    wks.forEach(function (w, i) {
       doc.setFontSize(7.5);
       doc.text("WEEK " + w.week, wc(i), tt + 10, {
         align: "center"
@@ -2143,7 +2148,7 @@ function DirReview(_ref2) {
     var tb = tt + S_.totalH;
     doc.line(S_.x0, tb, S_.x1, tb);
     doc.line(S_.left, 130, S_.left, tb);
-    for (var w = 1; w < 5; w++) doc.line(wx(w), 130, wx(w), tb);
+    for (var w = 1; w < wks.length; w++) doc.line(wx(w), 130, wx(w), tb);
     doc.setLineWidth(1.25);
     doc.rect(S_.x0, 130, S_.x1 - S_.x0, tb - 130, "S");
     var off = Math.max(0, tb - 666);

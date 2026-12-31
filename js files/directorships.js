@@ -663,7 +663,9 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
     doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.text(DIR_GENESIS_FOOTER, 28, 581);
   };
   var drawSelect = function(doc, L, m, url) {
-    var wc = function(w) { return S_.left + (S_.x1 - S_.left) / 5 * (w + 0.5); }, wx = function(w) { return S_.left + (S_.x1 - S_.left) / 5 * w; };
+    // A 28-day February has four weeks, and the hospital's own form then prints four columns.
+    var wks = m.weeks.filter(function(w) { return !!w.label; }), colW = (S_.x1 - S_.left) / wks.length;
+    var wc = function(w) { return S_.left + colW * (w + 0.5); }, wx = function(w) { return S_.left + colW * w; };
     doc.setTextColor(0, 0, 0); doc.setDrawColor(0, 0, 0);
     doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(DIR_SELECT_TITLE, 306, 44, { align: "center" });
     doc.setFontSize(10); doc.text("TYPE OF PROGRAM: " + m.header.programType, 306, 60, { align: "center" });
@@ -682,7 +684,7 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
     var rx = 177.5 - tw / 2; runs.forEach(function(r) { doc.setFont("helvetica", r[1]); doc.text(r[0], rx, 143); rx += doc.getTextWidth(r[0]); });
     doc.setFont("helvetica", "normal"); doc.text("RESPONSIBILITIES / DUTIES", 177.5, 167, { align: "center" });
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5);
-    m.weeks.forEach(function(w, i) { doc.text("WEEK " + w.week, wc(i), 139, { align: "center" }); doc.text(w.label, wc(i), 150, { align: "center" }); doc.text("# OF", wc(i), 160, { align: "center" }); doc.text("HOURS", wc(i), 168, { align: "center" }); });
+    wks.forEach(function(w, i) { doc.text("WEEK " + w.week, wc(i), 139, { align: "center" }); doc.text(w.label, wc(i), 150, { align: "center" }); doc.text("# OF", wc(i), 160, { align: "center" }); doc.text("HOURS", wc(i), 168, { align: "center" }); });
     // Rows
     var y = S_.top;
     doc.setLineWidth(0.75); doc.line(S_.x0, y, S_.x1, y);
@@ -710,11 +712,11 @@ function DirReview({ data, upd, dirId, ym, showComp, eye, onClose }) {
     // Totals row
     var tt = y;
     doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("TOTAL TIME SPENT ON DUTIES PER WEEK", 33, tt + 15);
-    m.weeks.forEach(function(w, i) { doc.setFontSize(7.5); doc.text("WEEK " + w.week, wc(i), tt + 10, { align: "center" }); doc.setFontSize(10); doc.text(m.weekText[i], wc(i), tt + 29, { align: "center" }); });
+    wks.forEach(function(w, i) { doc.setFontSize(7.5); doc.text("WEEK " + w.week, wc(i), tt + 10, { align: "center" }); doc.setFontSize(10); doc.text(m.weekText[i], wc(i), tt + 29, { align: "center" }); });
     var tb = tt + S_.totalH;
     doc.line(S_.x0, tb, S_.x1, tb);
     doc.line(S_.left, 130, S_.left, tb);
-    for (var w = 1; w < 5; w++) doc.line(wx(w), 130, wx(w), tb);
+    for (var w = 1; w < wks.length; w++) doc.line(wx(w), 130, wx(w), tb);
     doc.setLineWidth(1.25); doc.rect(S_.x0, 130, S_.x1 - S_.x0, tb - 130, "S");
     var off = Math.max(0, tb - 666);
     var at = fitText(doc, DIR_SELECT_ATTEST, 552, "helvetica", "normal", [9, 8.75, 8.5, 8, 7.5], 1);

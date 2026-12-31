@@ -20,26 +20,26 @@
 "use strict";
 
 // BUILT by npm run build from index.html and the files it loads. Do not edit.
-var VERSION = 135;
-var BUILD = "e4ae8056";
-var INDEX = {"url":"index.html","sri":"sha384-h4EjwBUj9EX0tT5g6qGCcJwi4n9KAFEx16Pz9QuikWtUib8Unsx7nCVKuGvCeTbB"};
+var VERSION = 136;
+var BUILD = "5b64bc31";
+var INDEX = {"url":"index.html","sri":"sha384-tUaeugtIOSOCo7RVIIKR12m0QySsURQhWYGhErU4sABUDfdEJP0PwifyH1CZL8iD"};
 var FILES = [
   {"url":"https://unpkg.com/react@18.3.1/umd/react.production.min.js","sri":"sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"},
   {"url":"https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js","sri":"sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"},
-  {"url":"js%20files/crypto.js?v=135","sri":"sha384-d52B3VO5tb+ES/GWdjn23qazba06AVZDVZ4dhcHW+snoG76cmHFFPPBXPNuPdtMs"},
-  {"url":"js%20files/cpt-data.js?v=135","sri":"sha384-hBk3HoRhl7pE9v7nzcw9O5qwg8E2jp/LJqXkWcmi8c6PQRySB3/fikMalrvXr3pY"},
-  {"url":"js%20files/utils.js?v=135","sri":"sha384-ACHRscbnMMrBgSVwCyHmi7YcydTqkYqeTGKfItAM6H/VPL6C4FviWqzznQppgVt0"},
-  {"url":"js%20files/styles.js?v=135","sri":"sha384-zgtwkp73+ZSGjHvsvkVBPahfH4z9OnMYYACW6tEXE7kO8dZXu4VkbH6F8eyqYYFs"},
-  {"url":"js%20build/dashboard.js?v=135","sri":"sha384-RGbSf0fzwYAqmqLyB654UeB5ISXofWMTyLkN9UkmDI/yyonjhZ600/t4qpFNinVa"},
-  {"url":"js%20build/log.js?v=135","sri":"sha384-Q9oltyVo+QT/nWpMGQKAD3SvJnmUFQTkv7+HRJwXIoPTo7uh70FHzxhHg6TIab69"},
-  {"url":"js%20build/analytics.js?v=135","sri":"sha384-psoCgdXsgG/tx14eN+TEd44CS06h/kNhEhvStriaZnkxOpBMa02/cULsuhgRPFrF"},
-  {"url":"js%20build/history.js?v=135","sri":"sha384-qvA84BMKc94kT1PlBScMue244ieiMh2JGUdLrpDvOtDQxKDD+rqrYEQnNtmeBG0+"},
-  {"url":"js%20build/compare.js?v=135","sri":"sha384-p+Kr+gpPRwoOOP8rFOSbfNGfwyPK+lB/2OiUHr6FN794EOgPrBQe2RRAbIkT7m3P"},
-  {"url":"js%20build/acute.js?v=135","sri":"sha384-1zylPVhJ6UwBnoCGsnszCNTnzI00ZJX/uRr0Bg/dnuNeawTuC38hxt9tDlW027XE"},
-  {"url":"js%20build/callpay.js?v=135","sri":"sha384-NAJ3FXQvLTm/J3RysrbxpFgWCofvVFRM9NQ4zjLgT554Ktq2CRjhQoVZUXEeTjgB"},
-  {"url":"js%20build/settings.js?v=135","sri":"sha384-YiUneculxoprB0G/UryoQu6DcFmYKinM9PgMhwonAG47GKne12KYKuO1E9DkzWzW"},
-  {"url":"js%20build/directorships.js?v=135","sri":"sha384-VRFQdRs45uH4ZfxabCEmmZPw0eJA+G6RjjdPc15ZcIz/W3DMrpVQVQAIUtzcE4RG"},
-  {"url":"js%20build/app.js?v=135","sri":"sha384-iX3g0JMuS/j0rtHsgaXORTmuhCK5l2uSPfsUOUl9Bch2lku2R0GtKlabqYeeGzec"},
+  {"url":"js%20files/crypto.js?v=136","sri":"sha384-d52B3VO5tb+ES/GWdjn23qazba06AVZDVZ4dhcHW+snoG76cmHFFPPBXPNuPdtMs"},
+  {"url":"js%20files/cpt-data.js?v=136","sri":"sha384-hBk3HoRhl7pE9v7nzcw9O5qwg8E2jp/LJqXkWcmi8c6PQRySB3/fikMalrvXr3pY"},
+  {"url":"js%20files/utils.js?v=136","sri":"sha384-l9fjJf4KBwyNfTyP/z5rRg0usPLWGcWYBZsFuC8tM8oAWPINycuKE6RkmlxhpXSy"},
+  {"url":"js%20files/styles.js?v=136","sri":"sha384-zgtwkp73+ZSGjHvsvkVBPahfH4z9OnMYYACW6tEXE7kO8dZXu4VkbH6F8eyqYYFs"},
+  {"url":"js%20build/dashboard.js?v=136","sri":"sha384-RGbSf0fzwYAqmqLyB654UeB5ISXofWMTyLkN9UkmDI/yyonjhZ600/t4qpFNinVa"},
+  {"url":"js%20build/log.js?v=136","sri":"sha384-Q9oltyVo+QT/nWpMGQKAD3SvJnmUFQTkv7+HRJwXIoPTo7uh70FHzxhHg6TIab69"},
+  {"url":"js%20build/analytics.js?v=136","sri":"sha384-psoCgdXsgG/tx14eN+TEd44CS06h/kNhEhvStriaZnkxOpBMa02/cULsuhgRPFrF"},
+  {"url":"js%20build/history.js?v=136","sri":"sha384-qvA84BMKc94kT1PlBScMue244ieiMh2JGUdLrpDvOtDQxKDD+rqrYEQnNtmeBG0+"},
+  {"url":"js%20build/compare.js?v=136","sri":"sha384-p+Kr+gpPRwoOOP8rFOSbfNGfwyPK+lB/2OiUHr6FN794EOgPrBQe2RRAbIkT7m3P"},
+  {"url":"js%20build/acute.js?v=136","sri":"sha384-1zylPVhJ6UwBnoCGsnszCNTnzI00ZJX/uRr0Bg/dnuNeawTuC38hxt9tDlW027XE"},
+  {"url":"js%20build/callpay.js?v=136","sri":"sha384-NAJ3FXQvLTm/J3RysrbxpFgWCofvVFRM9NQ4zjLgT554Ktq2CRjhQoVZUXEeTjgB"},
+  {"url":"js%20build/settings.js?v=136","sri":"sha384-YiUneculxoprB0G/UryoQu6DcFmYKinM9PgMhwonAG47GKne12KYKuO1E9DkzWzW"},
+  {"url":"js%20build/directorships.js?v=136","sri":"sha384-b9A3r56ic8cBLtNjzRZ29IszSJg98NFXD5yTYoZRmTIq+hIxfMq5XW6KDNfykGFv"},
+  {"url":"js%20build/app.js?v=136","sri":"sha384-iX3g0JMuS/j0rtHsgaXORTmuhCK5l2uSPfsUOUl9Bch2lku2R0GtKlabqYeeGzec"},
   {"url":"manifest.json","sri":"sha384-BzgxQ2v/TsrfgN13yRsD1qYaSq08SI1mxl/IiKaLyRy2/p9QTxYdGecdsCKI37y+"},
   {"url":"icon-192.png","sri":"sha384-ZVh3F3YCmkHFk70BDQk8i5PY0hfUzzg7Q8iYChcC1gO1X78YHZBTClBzSx7xtHb6"},
   {"url":"icon-512.png","sri":"sha384-7NgqHQvKMEGzV7lLHCyQHtDqmriKlZYPOeqe6Nft3B8QM0EYlJ+GYiH82I10G7Hv"}
